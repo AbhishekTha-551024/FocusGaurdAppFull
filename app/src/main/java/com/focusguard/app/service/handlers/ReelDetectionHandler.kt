@@ -2,9 +2,11 @@ package com.focusguard.app.service.handlers
 
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.blockers.ReelBlocker
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.data.repository.isShortFormContentBlocked
+import com.focusguard.app.service.utils.DebugTraceLog
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,12 +32,11 @@ class ReelDetectionHandler @Inject constructor(
         isOverlayShowing: Boolean
     ): ReelBlockAction? {
         if (!reelBlocker.isTargetPackage(pkg)) return null
-
-        val isPlatformBlocked = isReelBlockedForPkg(pkg)
-        if (!isPlatformBlocked) return null
+        if (!isReelBlockedForPkg(pkg)) return null
 
         if (reelBlocker.isReelsOrShortsDetected(e, rootNode, pkg)) {
             if (!isOverlayShowing && isDebounceElapsed) {
+                if (BuildConfig.DEBUG) DebugTraceLog.d("Reel.blocked pkg=$pkg")
                 val targetLabel = when (pkg) {
                     ReelBlocker.INSTAGRAM_PACKAGE -> "Instagram Reels"
                     ReelBlocker.FACEBOOK_PACKAGE, ReelBlocker.FACEBOOK_LITE_PACKAGE -> "Facebook Reels"
