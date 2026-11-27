@@ -95,6 +95,10 @@ internal class ServiceRuntime(
             onUpdateLastOverlayDismiss = { timestamp, pkg ->
                 timestamps.lastOverlayDismissTimestamp = timestamp
                 timestamps.lastDismissedPackage = pkg
+                // Clear the transient block debounce once an overlay actually dismissed so a rapid
+                // retry in the same app (e.g., reopening Reels right after dismissal) is evaluated
+                // immediately instead of waiting out the start-of-block window.
+                timestamps.lastBlockTimestamp = 0L
             }
         )
     }

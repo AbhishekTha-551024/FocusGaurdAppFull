@@ -101,12 +101,52 @@ function Go-Page3 {
 }
 
 function Wait-OverlayClear {
-    for ($w = 0; $w -lt 14; $w++) {
-        $win = (Invoke-Adb @("shell", "dumpsys", "window", "windows") | Select-String -Pattern "TYPE_ACCESSIBILITY_OVERLAY|FocusGuardOverlay")
+    for ($w = 0; $w -lt 25; $w++) {
+        $win = (Invoke-Adb @("shell", "dumpsys", "window", "windows") | Select-String -Pattern "com\.focusguard\.app.*type=2032|FocusGuardOverlay")
         if (($win | Measure-Object).Count -eq 0) { break }
-        Start-Sleep -Milliseconds 500
+        Start-Sleep -Milliseconds 400
     }
     Start-Sleep -Milliseconds 300
+}
+
+function Resolve-DeviceAdminRowCoords {
+    param([string]$OutFile)
+    $defaultPts = @{ Neighbor = @(540, 393); FocusGuard = @(540, 994) }
+    try {
+        Invoke-Adb @("shell", 'am start -W -S -n "com.android.settings/.Settings\$DeviceAdminSettingsActivity"') | Out-Null
+        Start-Sleep -Milliseconds 1200
+        Invoke-Adb @("shell", "uiautomator dump /sdcard/fg_devadmin_fixture.xml") | Out-Null
+        Invoke-Adb @("pull", "/sdcard/fg_devadmin_fixture.xml", $OutFile) | Out-Null
+        Invoke-Adb @("shell", "input", "keyevent", "3") | Out-Null
+        if (Test-Path $OutFile) {
+            [xml]$doc = Get-Content $OutFile
+            $rows = @()
+            foreach ($n in $doc.SelectNodes("//node[@clickable='true']")) {
+                $desc = $n.GetAttribute("content-desc")
+                $txt = $n.GetAttribute("text")
+                $childTexts = ($n.SelectNodes(".//node[@text!='']") | ForEach-Object { $_.GetAttribute("text") }) -join " "
+                $label = "$desc $txt $childTexts".Trim()
+                $b = $n.GetAttribute("bounds")
+                if ($label -and $b -match "\[(\d+),(\d+)\]\[(\d+),(\d+)\]") {
+                    $cx = [int](([int]$Matches[1] + [int]$Matches[3]) / 2)
+                    $cy = [int](([int]$Matches[2] + [int]$Matches[4]) / 2)
+                    if ($cy -gt 280 -and $cy -lt 2150) {
+                        $rows += [pscustomobject]@{ Label = $label; X = $cx; Y = $cy }
+                    }
+                }
+            }
+            $fgRow = $rows | Where-Object { $_.Label -match "FocusGuard" } | Select-Object -First 1
+            $nbRow = $rows | Where-Object { $_.Label -notmatch "FocusGuard|Back" } | Select-Object -First 1
+            if ($fgRow -and $nbRow) {
+                return @{
+                    Neighbor = @($nbRow.X, $nbRow.Y)
+                    NeighborLabel = $nbRow.Label
+                    FocusGuard = @($fgRow.X, $fgRow.Y)
+                }
+            }
+        }
+    } catch {}
+    return $defaultPts
 }
 
 function Check-Canary {
@@ -122,13 +162,15 @@ function Check-Canary {
     return [pscustomobject]@{ Count = $count; Trace = $traceLines }
 }
 
+# Capture dynamic Device Admin row coordinates BEFORE rebind/canary (Test Validity Rule 1: never run uiautomator dump during measured batches)
+$devAdminCoords = Resolve-DeviceAdminRowCoords -OutFile (Join-Path $outDir "devadmin_fixture.xml")
+Write-Host "RESOLVED_DEVADMIN_COORDS: Neighbor=($($devAdminCoords.Neighbor[0]),$($devAdminCoords.Neighbor[1])) [$($devAdminCoords.NeighborLabel)] FocusGuard=($($devAdminCoords.FocusGuard[0]),$($devAdminCoords.FocusGuard[1]))"
+
 $perms = Get-PermStatus
 Write-Host "PERMS_AFTER_INSTALL: A11y=$($perms.A11yOn) Admin=$($perms.AdminOn) Overlay=$($perms.OverlayOn)"
 
-if (-not $perms.A11yOn) {
-    Write-Host "Accessibility dropped after update -> rebinding FocusGuard service..."
-    Rebind-FocusGuardA11y
-}
+# Rebind after fixture uiautomator dump (or dropped A11y after update) before running CANARY and measured batches
+Rebind-FocusGuardA11y
 Enable-FgDebugLogs
 
 $canary = Check-Canary
@@ -255,12 +297,12 @@ $fgA11yBlocked = $fgA11yOverlay -or ($fgA11yFocus -match "Launcher")
 Write-Host "A_NEIGHBOR_FALSE=$nA11yBlocked (N_FOCUS=$nA11yFocus) | A_FG_BLOCKED=$fgA11yBlocked | A_OVERLAY=$fgA11yOverlay | A_FOCUS=$fgA11yFocus"
 Wait-OverlayClear
 
-# D: Device Admin Settings (Neighbor Alarmy (500,420) + FocusGuard (500,990))
+# D: Device Admin Settings (dynamically resolved Neighbor + FocusGuard rows)
 Go-Page1
 Clear-FgTrace
 Invoke-Adb @("shell", 'am start -W -S -n "com.android.settings/.Settings\$DeviceAdminSettingsActivity"') | Out-Null
 Start-Sleep -Milliseconds 1200
-Invoke-Adb @("shell", "input", "tap", "500", "420") | Out-Null
+Invoke-Adb @("shell", "input", "tap", "$($devAdminCoords.Neighbor[0])", "$($devAdminCoords.Neighbor[1])") | Out-Null
 Start-Sleep -Milliseconds 1100
 $nAdminTrace = Get-FgTrace
 $nAdminFocus = (Invoke-Adb @("shell", "dumpsys", "window") | Select-String -Pattern "mCurrentFocus") -join " | "
@@ -269,7 +311,7 @@ $nAdminBlocked = (($nAdminTrace | Select-String -Pattern "Overlay\.addView SUCCE
 Clear-FgTrace
 Invoke-Adb @("shell", 'am start -W -S -n "com.android.settings/.Settings\$DeviceAdminSettingsActivity"') | Out-Null
 Start-Sleep -Milliseconds 1100
-Invoke-Adb @("shell", "input", "tap", "500", "990") | Out-Null
+Invoke-Adb @("shell", "input", "tap", "$($devAdminCoords.FocusGuard[0])", "$($devAdminCoords.FocusGuard[1])") | Out-Null
 Start-Sleep -Milliseconds 1400
 $fgAdminTrace = Get-FgTrace
 $fgAdminFocus = (Invoke-Adb @("shell", "dumpsys", "window") | Select-String -Pattern "mCurrentFocus") -join " | "

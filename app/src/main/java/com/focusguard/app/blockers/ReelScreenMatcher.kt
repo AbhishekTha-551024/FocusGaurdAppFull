@@ -1,52 +1,6 @@
 package com.focusguard.app.blockers
 
 import com.focusguard.app.core.model.ReelTargetRegistry
-import kotlin.math.max
-import kotlin.math.min
-
-internal data class ReelBounds(
-    val left: Int,
-    val top: Int,
-    val right: Int,
-    val bottom: Int
-) {
-    val width: Int get() = right - left
-    val height: Int get() = bottom - top
-
-    fun isOnScreenFullScreen(screenWidth: Int, screenHeight: Int): Boolean {
-        if (screenWidth <= 0 || screenHeight <= 0 || width <= 0 || height <= 0) return false
-        val visibleW = min(right, screenWidth) - max(left, 0)
-        val visibleH = min(bottom, screenHeight) - max(top, 0)
-        return visibleW >= (screenWidth * 0.70f) && visibleH >= (screenHeight * 0.65f)
-    }
-
-    fun isVisibleOnScreen(screenWidth: Int, screenHeight: Int): Boolean {
-        if (screenWidth <= 0 || screenHeight <= 0 || width <= 0 || height <= 0) return false
-        val visibleW = min(right, screenWidth) - max(left, 0)
-        val visibleH = min(bottom, screenHeight) - max(top, 0)
-        return visibleW > 0 && visibleH > 0
-    }
-}
-
-internal data class ReelNodeSnapshot(
-    val className: String? = null,
-    val viewId: String? = null,
-    val text: String? = null,
-    val contentDescription: String? = null,
-    val isSelected: Boolean = false,
-    val isScrollable: Boolean = false,
-    val bounds: ReelBounds = ReelBounds(0, 0, 0, 0),
-    val children: List<ReelNodeSnapshot> = emptyList()
-)
-
-internal data class ReelEventSignals(
-    val packageName: String,
-    val className: String = "",
-    val contentDescription: String = "",
-    val texts: List<String> = emptyList(),
-    val sourceViewId: String = "",
-    val sourceBounds: ReelBounds? = null
-)
 
 /**
  * Pure Kotlin, version-tolerant short-form video detector.
@@ -69,9 +23,40 @@ internal object ReelScreenMatcher {
 
         if (root != null && matchesVersionedViewIds(root, pkg, screenWidth, screenHeight)) return true
         if (root != null && isReelsTabSelected(root, pkg, screenWidth, screenHeight)) return true
+        if (pkg == ReelTargetRegistry.FACEBOOK_PACKAGE || pkg == ReelTargetRegistry.FACEBOOK_LITE_PACKAGE) {
+            if (event != null && matchesFacebookClassOrViewId(event, screenWidth, screenHeight)) return true
+            if (root != null && isNonReelsFacebookTabSelected(root, screenWidth, screenHeight)) return false
+        }
         if (event != null && matchesEventSignals(event, pkg, screenWidth, screenHeight)) return true
         if (root != null && matchesStructuralOrFullScreenHeuristic(root, pkg, screenWidth, screenHeight)) return true
         return false
+    }
+
+    private fun isNonReelsFacebookTabSelected(root: ReelNodeSnapshot, screenW: Int, screenH: Int): Boolean {
+        var foundOtherSelected = false
+        visit(root, limit = 80) { node ->
+            if (foundOtherSelected) return@visit
+            if (!node.isSelected || !node.bounds.isVisibleOnScreen(screenW, screenH)) return@visit
+            val cls = node.className.orEmpty()
+            val label = node.contentDescription?.trim()?.lowercase().orEmpty().ifBlank { node.text?.trim()?.lowercase().orEmpty() }
+            if ((cls.contains("Tab", ignoreCase = true) || label.contains(", tab ")) &&
+                label.isNotBlank() &&
+                ReelDetectionProfiles.FACEBOOK_REELS_TAB_PREFIXES.none { label == it || label.startsWith("$it,") || label.startsWith("$it ") }
+            ) {
+                foundOtherSelected = true
+            }
+        }
+        return foundOtherSelected
+    }
+
+    private fun matchesFacebookClassOrViewId(event: ReelEventSignals, screenW: Int, screenH: Int): Boolean {
+        if (event.className.isNotBlank() &&
+            ReelDetectionProfiles.FACEBOOK_REELS_CLASS_NAMES.any { event.className.contains(it, ignoreCase = true) }
+        ) return true
+        val srcRes = event.sourceViewId.lowercase()
+        return srcRes.isNotBlank() &&
+            event.sourceBounds?.isOnScreenFullScreen(screenW, screenH) == true &&
+            (srcRes.contains("reel") || srcRes.contains("fb_shorts"))
     }
 
     private fun matchesVersionedViewIds(
@@ -175,11 +160,14 @@ internal object ReelScreenMatcher {
             else -> emptySet()
         }
         val requiresFullScreen = pkg != ReelTargetRegistry.YOUTUBE_PACKAGE
-        val descMatch = descs.any { event.contentDescription.contains(it, ignoreCase = true) } ||
-            event.texts.any { t -> descs.any { t.contains(it, ignoreCase = true) } }
-        if (descMatch && (!requiresFullScreen || event.sourceBounds?.isOnScreenFullScreen(screenW, screenH) == true)) {
-            return true
-        }
+        val strictDescs = if (pkg == ReelTargetRegistry.FACEBOOK_PACKAGE || pkg == ReelTargetRegistry.FACEBOOK_LITE_PACKAGE) {
+            ReelDetectionProfiles.FACEBOOK_EXACT_FULLSCREEN_DESCS
+        } else descs
+        val descMatch = strictDescs.any { event.contentDescription.trim().equals(it, ignoreCase = true) } ||
+            (pkg != ReelTargetRegistry.FACEBOOK_PACKAGE && pkg != ReelTargetRegistry.FACEBOOK_LITE_PACKAGE &&
+                (descs.any { event.contentDescription.contains(it, ignoreCase = true) } ||
+                    event.texts.any { t -> descs.any { t.contains(it, ignoreCase = true) } }))
+        if (descMatch && (!requiresFullScreen || event.sourceBounds?.isOnScreenFullScreen(screenW, screenH) == true)) return true
 
         val srcRes = event.sourceViewId.lowercase()
         if (srcRes.isNotBlank() && event.sourceBounds?.isOnScreenFullScreen(screenW, screenH) == true) {
@@ -253,15 +241,12 @@ internal object ReelScreenMatcher {
                     hasFullScreenVerticalPager = true
                 }
                 if (lowerDesc in ReelDetectionProfiles.FACEBOOK_EXACT_FULLSCREEN_DESCS ||
-                    ReelDetectionProfiles.FACEBOOK_REELS_DESCS.any {
-                        lowerDesc.contains(it, ignoreCase = true) || lowerTxt.contains(it, ignoreCase = true)
-                    }
+                    lowerDesc.contains("reels viewer") ||
+                    lowerDesc.contains("short video player")
                 ) {
                     hasFullScreenReelSemantics = true
                 }
-                if (lowerDesc.contains("tap to show video controls")) {
-                    hasOnScreenVideoControls = true
-                }
+                if (lowerDesc.contains("tap to show video controls")) hasOnScreenVideoControls = true
             }
 
             if (onScreen) {

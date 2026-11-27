@@ -186,4 +186,51 @@ class ReelScreenMatcherTest {
             )
         )
     }
+
+    @Test
+    fun `Facebook Home Feed with large inline Reels shelf and Original audio post is NOT blocked`() {
+        val root = ReelNodeSnapshot(
+            className = "android.widget.FrameLayout",
+            bounds = ReelBounds(0, 0, screenW, screenH),
+            children = listOf(
+                ReelNodeSnapshot(
+                    className = "android.app.ActionBar\$Tab",
+                    contentDescription = "Home, tab 2 of 6",
+                    isSelected = true,
+                    bounds = ReelBounds(180, 231, 360, 352)
+                ),
+                ReelNodeSnapshot(
+                    className = "androidx.recyclerview.widget.RecyclerView",
+                    isScrollable = true,
+                    bounds = ReelBounds(0, 280, screenW, 2292),
+                    children = listOf(
+                        ReelNodeSnapshot(
+                            className = "android.view.ViewGroup",
+                            contentDescription = "Facebook Reels",
+                            bounds = ReelBounds(0, 360, screenW, 2000)
+                        ),
+                        ReelNodeSnapshot(
+                            className = "android.widget.TextView",
+                            text = "Original audio",
+                            bounds = ReelBounds(60, 1850, 420, 1910)
+                        )
+                    )
+                )
+            )
+        )
+
+        assertFalse(
+            ReelScreenMatcher.isDetected(
+                event = ReelEventSignals(
+                    packageName = ReelTargetRegistry.FACEBOOK_PACKAGE,
+                    contentDescription = "Original audio",
+                    sourceBounds = ReelBounds(0, 280, screenW, 2100)
+                ),
+                root = root,
+                targetPackage = ReelTargetRegistry.FACEBOOK_PACKAGE,
+                screenWidth = screenW,
+                screenHeight = screenH
+            )
+        )
+    }
 }

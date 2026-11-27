@@ -1,6 +1,52 @@
 package com.focusguard.app.blockers
 
 import com.focusguard.app.core.model.ReelTargetRegistry
+import kotlin.math.max
+import kotlin.math.min
+
+internal data class ReelBounds(
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int
+) {
+    val width: Int get() = right - left
+    val height: Int get() = bottom - top
+
+    fun isOnScreenFullScreen(screenWidth: Int, screenHeight: Int): Boolean {
+        if (screenWidth <= 0 || screenHeight <= 0 || width <= 0 || height <= 0) return false
+        val visibleW = min(right, screenWidth) - max(left, 0)
+        val visibleH = min(bottom, screenHeight) - max(top, 0)
+        return visibleW >= (screenWidth * 0.78f) && visibleH >= (screenHeight * 0.72f)
+    }
+
+    fun isVisibleOnScreen(screenWidth: Int, screenHeight: Int): Boolean {
+        if (screenWidth <= 0 || screenHeight <= 0 || width <= 0 || height <= 0) return false
+        val visibleW = min(right, screenWidth) - max(left, 0)
+        val visibleH = min(bottom, screenHeight) - max(top, 0)
+        return visibleW > 0 && visibleH > 0
+    }
+}
+
+internal data class ReelNodeSnapshot(
+    val className: String? = null,
+    val viewId: String? = null,
+    val text: String? = null,
+    val contentDescription: String? = null,
+    val isSelected: Boolean = false,
+    val isScrollable: Boolean = false,
+    val bounds: ReelBounds = ReelBounds(0, 0, 0, 0),
+    val children: List<ReelNodeSnapshot> = emptyList()
+)
+
+internal data class ReelEventSignals(
+    val packageName: String,
+    val className: String = "",
+    val contentDescription: String = "",
+    val texts: List<String> = emptyList(),
+    val sourceViewId: String = "",
+    val sourceBounds: ReelBounds? = null
+)
 
 /**
  * Pure Kotlin version-tolerant profiles for short-form video surfaces (Reels / Shorts / Spotlight).

@@ -1,6 +1,6 @@
 param(
     [string]$DeviceId = "10BE952T97002LD",
-    [int]$ReelsRuns = 10,
+    [int]$ReelsRuns = 20,
     [int]$FeedNegativeActions = 30
 )
 
@@ -13,10 +13,67 @@ function Invoke-Adb {
 
 function Clear-Trace {
     Invoke-Adb @("logcat", "-c") | Out-Null
+    Invoke-Adb @("shell", "run-as com.focusguard.app sh -c 'rm -f files/fg_trace.log && touch files/fg_trace.log'") | Out-Null
 }
 
 function Get-Trace {
-    Invoke-Adb @("logcat", "-d", "-v", "time") | Select-String -Pattern "FG:" | ForEach-Object { $_.Line }
+    $fileTrace = Invoke-Adb @("shell", "run-as com.focusguard.app cat files/fg_trace.log") 2>$null
+    $logTrace = Invoke-Adb @("logcat", "-d", "-v", "time") | Select-String -Pattern "FG:" | ForEach-Object { $_.Line }
+    return @($fileTrace) + @($logTrace)
+}
+
+function Wait-OverlayClear {
+    for ($w = 0; $w -lt 25; $w++) {
+        $win = (Invoke-Adb @("shell", "dumpsys", "window", "windows") | Select-String -Pattern "com\.focusguard\.app.*type=2032|FocusGuardOverlay")
+        if (($win | Measure-Object).Count -eq 0) { break }
+        Start-Sleep -Milliseconds 400
+    }
+    Start-Sleep -Milliseconds 250
+}
+
+function Enable-FgDebugLogs {
+    Invoke-Adb @("shell", "setprop log.tag.FG:Launcher D; setprop log.tag.FG:Settings D; setprop log.tag.FG:Service D; setprop log.tag.FG:Trace W; setprop log.tag.FGBlockOverlay D") | Out-Null
+}
+
+function Check-Canary {
+    Enable-FgDebugLogs
+    Clear-Trace
+    Invoke-Adb @("shell", "am start -W -S -a android.settings.SETTINGS >/dev/null 2>&1") | Out-Null
+    Start-Sleep -Milliseconds 900
+    Invoke-Adb @("shell", "input keyevent 3 >/dev/null 2>&1") | Out-Null
+    Start-Sleep -Milliseconds 500
+    Invoke-Adb @("shell", "input swipe 900 1200 150 1200 200 >/dev/null 2>&1") | Out-Null
+    Start-Sleep -Milliseconds 600
+    Invoke-Adb @("shell", "input swipe 900 1200 150 1200 200 >/dev/null 2>&1") | Out-Null
+    Start-Sleep -Milliseconds 800
+    $tr = Get-Trace
+    return (($tr | Where-Object { $_ -and $_.Trim().Length -gt 0 } | Measure-Object).Count)
+}
+
+Write-Host "=== CANARY CHECK ==="
+$a11yBefore = ((Invoke-Adb @("shell", "settings --user 0 get secure enabled_accessibility_services")) -join "").Trim()
+Write-Host "A11Y_BOUND=$($a11yBefore -like '*com.focusguard.app*')"
+$canaryCount = Check-Canary
+if ($canaryCount -eq 0) {
+    Write-Host "CANARY=0 -> rebinding FocusGuard accessibility service once..."
+    $svc = "com.focusguard.app/com.focusguard.app.service.FocusGuardAccessibilityService"
+    $others = ($a11yBefore -split ":" | Where-Object { $_ -and $_ -ne "null" -and $_ -ne $svc }) -join ":"
+    if ([string]::IsNullOrEmpty($others)) {
+        Invoke-Adb @("shell", "settings --user 0 delete secure enabled_accessibility_services") | Out-Null
+    } else {
+        Invoke-Adb @("shell", "settings --user 0 put secure enabled_accessibility_services $others") | Out-Null
+    }
+    Start-Sleep -Milliseconds 1000
+    $newVal = if ($others) { "$others`:$svc" } else { $svc }
+    Invoke-Adb @("shell", "settings --user 0 put secure enabled_accessibility_services $newVal") | Out-Null
+    Invoke-Adb @("shell", "settings --user 0 put secure accessibility_enabled 1") | Out-Null
+    Start-Sleep -Milliseconds 2500
+    $canaryCount = Check-Canary
+}
+Write-Host "CANARY_EVENTS=$canaryCount"
+if ($canaryCount -eq 0) {
+    Write-Host "BATCH_INVALID: Accessibility service not receiving events."
+    exit 2
 }
 
 Write-Host "=== RUNTIME HEALTH & STATE ==="
@@ -30,37 +87,37 @@ $syncPrefs = Invoke-Adb @("shell", "run-as", "com.focusguard.app", "cat", "share
 $syncFlags = $syncPrefs | Select-String -Pattern "block_unsupported_browsers|cached_active_time_limits_count|block_facebook_reels|is_challenge_active"
 Write-Host ("SYNC_CACHE=" + (($syncFlags | ForEach-Object { $_.Line.Trim() }) -join " ; "))
 
-Write-Host "`n=== FEATURE 1: FACEBOOK REELS ($ReelsRuns runs) ==="
+Write-Host "`n=== FEATURE 1: FACEBOOK REELS ($ReelsRuns runs, wait-overlay-clear + immediate reopen) ==="
 $reelsBlocked = 0
 for ($i = 1; $i -le $ReelsRuns; $i++) {
-    Invoke-Adb @("shell", "input", "keyevent", "KEYCODE_BACK") | Out-Null
-    Start-Sleep -Milliseconds 400
+    Wait-OverlayClear
     Invoke-Adb @("shell", "input", "keyevent", "KEYCODE_HOME") | Out-Null
-    Start-Sleep -Milliseconds 1000
+    Start-Sleep -Milliseconds 400
     Invoke-Adb @("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "fb://feed", "com.facebook.katana") | Out-Null
     Start-Sleep -Milliseconds 1200
-    # Ensure we start on Feed tab (250,290) before tapping Reels tab (90,290)
+    Invoke-Adb @("shell", "input", "swipe", "540", "700", "540", "1700", "200") | Out-Null
+    Start-Sleep -Milliseconds 700
     Invoke-Adb @("shell", "input", "tap", "250", "290") | Out-Null
-    Start-Sleep -Milliseconds 900
+    Start-Sleep -Milliseconds 800
     Clear-Trace
     Invoke-Adb @("shell", "input", "tap", "90", "290") | Out-Null
-    Start-Sleep -Milliseconds 1800
+    Start-Sleep -Milliseconds 2100
     $trace = Get-Trace
     $hit = (($trace | Select-String -Pattern "Reel\.blocked|Overlay\.addView SUCCESS").Count -gt 0)
     if ($hit) { $reelsBlocked++ }
     Write-Host "REEL[$i/$ReelsRuns]=$hit"
-    Invoke-Adb @("shell", "input", "keyevent", "KEYCODE_BACK") | Out-Null
-    Start-Sleep -Milliseconds 400
-    Invoke-Adb @("shell", "input", "keyevent", "KEYCODE_HOME") | Out-Null
-    Start-Sleep -Milliseconds 800
+    Wait-OverlayClear
 }
 Write-Host "FEATURE1_REELS_BLOCKED=$reelsBlocked/$ReelsRuns"
 
 Write-Host "`n=== FEATURE 1: FACEBOOK NON-REELS NEGATIVES ($FeedNegativeActions actions) ==="
+Wait-OverlayClear
 Invoke-Adb @("shell", "input", "keyevent", "KEYCODE_HOME") | Out-Null
 Start-Sleep -Milliseconds 500
 Invoke-Adb @("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "fb://feed", "com.facebook.katana") | Out-Null
 Start-Sleep -Milliseconds 1500
+Invoke-Adb @("shell", "input", "swipe", "540", "700", "540", "1700", "200") | Out-Null
+Start-Sleep -Milliseconds 700
 # Switch explicitly to Feed tab (250,290) first
 Invoke-Adb @("shell", "input", "tap", "250", "290") | Out-Null
 Start-Sleep -Milliseconds 1000
@@ -70,6 +127,8 @@ $tabs = @("415,290", "580,290", "745,290", "910,290", "250,290")
 for ($j = 1; $j -le $FeedNegativeActions; $j++) {
     if ($j % 6 -eq 0) {
         $xy = $tabs[($j / 6 - 1) % $tabs.Count] -split ","
+        Invoke-Adb @("shell", "input", "swipe", "540", "700", "540", "1700", "200") | Out-Null
+        Start-Sleep -Milliseconds 500
         Invoke-Adb @("shell", "input", "tap", $xy[0], $xy[1]) | Out-Null
         Start-Sleep -Milliseconds 900
     } else {
@@ -133,6 +192,7 @@ $unsupportedBrowsers = @(
 $unsupportedBlocked = 0
 foreach ($entry in $unsupportedBrowsers) {
     $pkg = $entry.Pkg
+    Wait-OverlayClear
     Clear-Trace
     Invoke-Adb @("shell", $entry.Cmd) | Out-Null
     Start-Sleep -Milliseconds 1800
@@ -140,8 +200,9 @@ foreach ($entry in $unsupportedBrowsers) {
     $blk = (($t | Select-String -Pattern "Browser\.blocked|Overlay\.addView SUCCESS").Count -gt 0)
     if ($blk) { $unsupportedBlocked++ }
     Write-Host "UNSUPPORTED_BROWSER[$pkg]_BLOCKED=$blk"
+    Wait-OverlayClear
     Invoke-Adb @("shell", "input", "keyevent", "KEYCODE_HOME") | Out-Null
-    Start-Sleep -Milliseconds 1200
+    Start-Sleep -Milliseconds 600
 }
 Write-Host "FEATURE3_UNSUPPORTED_BLOCKED=$unsupportedBlocked/$($unsupportedBrowsers.Count)"
 
