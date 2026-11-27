@@ -2,6 +2,12 @@ package com.focusguard.app.feature.timelimits.data.di
 
 import com.focusguard.app.feature.timelimits.data.repository.TimeLimitRepositoryImpl
 import com.focusguard.app.feature.timelimits.domain.repository.TimeLimitRepository
+import com.focusguard.app.usage.ForegroundUsageSource
+import com.focusguard.app.usage.PrefsTimeLimitUsageLedger
+import com.focusguard.app.usage.SystemTimeLimitClock
+import com.focusguard.app.usage.TimeLimitClock
+import com.focusguard.app.usage.TimeLimitUsageLedger
+import com.focusguard.app.usage.UsageStatsReader
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -38,4 +44,22 @@ abstract class TimeLimitDataModule {
     abstract fun bindTimeLimitRepository(
         impl: TimeLimitRepositoryImpl
     ): TimeLimitRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTimeLimitClock(
+        impl: SystemTimeLimitClock
+    ): TimeLimitClock
+
+    @Binds
+    @Singleton
+    abstract fun bindTimeLimitUsageLedger(
+        impl: PrefsTimeLimitUsageLedger
+    ): TimeLimitUsageLedger
+
+    @Binds
+    @Singleton
+    abstract fun bindForegroundUsageSource(
+        impl: UsageStatsReader
+    ): ForegroundUsageSource
 }
