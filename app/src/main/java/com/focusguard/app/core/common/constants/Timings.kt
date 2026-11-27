@@ -151,5 +151,11 @@ object Timings {
      * Releasing the gate does not release protection — a late restore still re-arms the lock.
      */
     const val COMMITMENT_GATE_HARD_TIMEOUT_MS = 20_000L
+
+    /**
+     * Maximum time a launcher overlay attachment may remain in ATTACHING state before a subsequent
+     * launcher hold event supersedes the stalled runnable (1,200ms).
+     */
+    const val LAUNCHER_ATTACHING_TIMEOUT_MS = 1_200L
 }
 

@@ -7,6 +7,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.focusguard.app.BuildConfig
 import com.focusguard.app.R
+import com.focusguard.app.service.utils.DebugTraceLog
 import com.focusguard.app.domain.policy.UninstallAttemptDecision
 import com.focusguard.app.domain.usecase.ShouldBlockUninstallAttemptUseCase
 import com.focusguard.app.overlay.manager.OverlayBlockType
@@ -62,14 +63,54 @@ class LauncherEventHandler @Inject constructor(
         onTriggerBlock: (sourcePackage: String, reason: String, blockType: OverlayBlockType, targetName: String, description: String) -> Unit,
         isDeviceAdminActive: Boolean = protectionWanted
     ): Boolean {
+        if (attemptCoordinator.isAttaching && e.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+            return true
+        }
         val dm = service.resources.displayMetrics
-        val extraRoots = popupDetector.collectAdditionalWindowRoots(service, rootNode, pkg)
-        val allRoots = buildList { if (rootNode != null) add(rootNode); addAll(extraRoots) }
+        val rootPkg = try { rootNode?.packageName?.toString() } catch (_: Exception) { null }
+        val isLauncherRoot = rootNode != null && (
+            rootPkg.isNullOrBlank() ||
+                (service as? FocusGuardAccessibilityService)?.isLauncherPackage(rootPkg) ?: (rootPkg == pkg)
+            )
+        val desktopRoot = if (isLauncherRoot) rootNode else null
+        val extraRoots = popupDetector.collectAdditionalWindowRoots(service, desktopRoot, pkg)
+        val allRoots = buildList { if (desktopRoot != null) add(desktopRoot); addAll(extraRoots) }
         try {
-            val anyPopupOrDrag = popupDetector.hasAnyPopupOrDragActive(allRoots, className, dm.widthPixels, dm.heightPixels)
-            val target = targetResolver.resolve(e, rootNode, dm.widthPixels, dm.heightPixels, nowRealtime, allowRefreshBounds = !anyPopupOrDrag)
+            val allSnapshots = allRoots.mapNotNull { LauncherNodeSnapshotMapper.toSnapshot(it) }
+            val desktopSnapshot = allSnapshots.firstOrNull {
+                LauncherPopupNodeMatcher.hasDesktopIcons(
+                    it,
+                    minIconWidth = (dm.widthPixels * 0.09f).toInt().coerceAtLeast(36),
+                    minIconHeight = (dm.heightPixels * 0.04f).toInt().coerceAtLeast(48)
+                )
+            } ?: if (desktopRoot != null) allSnapshots.firstOrNull() else null
+            val anyPopupOrDrag = popupDetector.hasAnyPopupOrDragActiveInSnapshots(
+                allSnapshots,
+                className,
+                dm.widthPixels,
+                dm.heightPixels
+            )
+            if (!anyPopupOrDrag) popupDetector.clearPopupSeed()
+            if (!anyPopupOrDrag && isLauncherRoot) {
+                targetResolver.refreshFocusGuardDesktopBoundsFromSnapshot(
+                    desktopSnapshot,
+                    dm.widthPixels,
+                    dm.heightPixels,
+                    nowRealtime,
+                    allowOverwrite = true,
+                    density = dm.density
+                )
+            }
+            val target = targetResolver.resolve(
+                e,
+                desktopRoot,
+                dm.widthPixels,
+                dm.heightPixels,
+                nowRealtime,
+                allowRefreshBounds = false
+            )
 
-            if (allRoots.any { popupDetector.isLauncherHideApps(className, it) } && shouldBlockLauncherHideApps(target)) {
+            if (allSnapshots.any { popupDetector.isLauncherHideApps(className, it) } && shouldBlockLauncherHideApps(target)) {
                 if (shouldBlockUninstallAttemptUseCase(isDeviceAdminActive, isLauncherHideAppsForFocusGuard = true) is UninstallAttemptDecision.Block) {
                     cancelRecheck()
                     onTriggerBlock(
@@ -84,6 +125,7 @@ class LauncherEventHandler @Inject constructor(
             }
 
             if (e.eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED) {
+                targetResolver.noteInteractionStarted()
                 when (target) {
                     LauncherTarget.FOCUSGUARD -> {
                         if (shouldBlockUninstallAttemptUseCase(isDeviceAdminActive, isLauncherPopupForFocusGuard = true) is UninstallAttemptDecision.Block) {
@@ -95,6 +137,7 @@ class LauncherEventHandler @Inject constructor(
                     }
                     LauncherTarget.OTHER -> {
                         focusGuardLatchUntil = 0L
+                        popupDetector.clearPopupSeed()
                         cancelRecheck()
                         return true
                     }
@@ -107,19 +150,20 @@ class LauncherEventHandler @Inject constructor(
                 if (handleShortcutActionClick(service, e, pkg, nowRealtime, isDeviceAdminActive)) return true
             }
 
-            if (evaluateWindowsNow(service, rootNode, allRoots, className, pkg, target, dm.widthPixels, dm.heightPixels, dm.density, nowRealtime, isDeviceAdminActive)) {
+            if (evaluateSnapshotsNow(service, desktopSnapshot, allSnapshots, className, pkg, target, dm.widthPixels, dm.heightPixels, dm.density, nowRealtime, isDeviceAdminActive)) {
                 cancelRecheck()
                 return true
             }
 
-            val popupOpen = popupDetector.anyPopupActive(allRoots, dm.widthPixels, dm.heightPixels)
-            val realDropOpen = popupDetector.anyRealDragTargetActive(allRoots, className)
-            val slotMissing = targetResolver.isCachedBoundsFresh(nowRealtime) && rootNode != null &&
-                !targetResolver.isFocusGuardSlotCurrentlyOccupied(rootNode, dm.density)
+            val popupOpen = popupDetector.anyPopupActiveInSnapshots(allSnapshots, dm.widthPixels, dm.heightPixels)
+            val realDropOpen = popupDetector.anyRealDragTargetActiveInSnapshots(allSnapshots, className)
+            val slotMissing = targetResolver.isCachedBoundsFresh(nowRealtime) && desktopSnapshot != null &&
+                !targetResolver.isFocusGuardSlotCurrentlyOccupied(desktopSnapshot, dm.density)
             if (protectionWanted && !attemptCoordinator.isOverlayShowing && target != LauncherTarget.OTHER && (popupOpen || realDropOpen || slotMissing)) {
                 ensureBoundedRecheck(service, pkg, className, isDeviceAdminActive)
-            } else if (!anyPopupOrDrag && targetResolver.isFocusGuardSlotCurrentlyOccupied(rootNode, dm.density)) {
+            } else if (!anyPopupOrDrag && desktopSnapshot != null && targetResolver.isFocusGuardSlotCurrentlyOccupied(desktopSnapshot, dm.density)) {
                 cancelRecheck()
+                popupDetector.clearPopupSeed()
                 attemptCoordinator.onReturnedToIdle()
             }
             return true
@@ -151,10 +195,10 @@ class LauncherEventHandler @Inject constructor(
         return true
     }
 
-    private fun evaluateWindowsNow(
+    private fun evaluateSnapshotsNow(
         service: AccessibilityService,
-        desktopRoot: AccessibilityNodeInfo?,
-        allRoots: List<AccessibilityNodeInfo>,
+        desktopSnapshot: LauncherNodeSnapshot?,
+        allSnapshots: List<LauncherNodeSnapshot>,
         className: String,
         pkg: String,
         target: LauncherTarget,
@@ -165,20 +209,28 @@ class LauncherEventHandler @Inject constructor(
         isDeviceAdminActive: Boolean
     ): Boolean {
         val isLatchActive = nowRealtime < focusGuardLatchUntil
-        for (candidateRoot in allRoots) {
-            val popupAnchor = popupDetector.findActivePopupAnchor(candidateRoot, screenWidth, screenHeight) ?: continue
-            val isFgPopup = popupDetector.isPopupForFocusGuard(desktopRoot ?: candidateRoot, popupAnchor, isLatchActive, nowRealtime, pkg, density)
-            SafeNodeUtils.safeRecycle(popupAnchor)
+        for (candidateSnapshot in allSnapshots) {
+            val popupSnapshot = LauncherPopupNodeMatcher.findPopupContainer(candidateSnapshot, screenWidth, screenHeight) ?: continue
+            val isFgPopup = popupDetector.isPopupForFocusGuardSnapshot(
+                desktopSnapshot,
+                candidateSnapshot,
+                popupSnapshot,
+                isLatchActive,
+                nowRealtime,
+                pkg,
+                density
+            )
             if (isFgPopup && shouldBlockUninstallAttemptUseCase(isDeviceAdminActive, isLauncherPopupForFocusGuard = true) is UninstallAttemptDecision.Block) {
                 focusGuardLatchUntil = 0L
+                popupDetector.clearPopupSeed()
                 if (BuildConfig.DEBUG) Log.d(TAG, "Blocked FocusGuard launcher popup (pkg=$pkg)")
                 attemptCoordinator.handle(service, pkg, "Launcher Hold Reactive Block", nowRealtime)
                 return true
             }
         }
 
-        if (popupDetector.anyRealDragTargetActive(allRoots, className) &&
-            popupDetector.isDragTargetingFocusGuard(desktopRoot ?: allRoots.firstOrNull(), target, isLatchActive, nowRealtime, density) &&
+        if (popupDetector.anyRealDragTargetActiveInSnapshots(allSnapshots, className) &&
+            popupDetector.isDragTargetingFocusGuardSnapshot(desktopSnapshot ?: allSnapshots.firstOrNull(), target, isLatchActive, nowRealtime, density) &&
             shouldBlockUninstallAttemptUseCase(isDeviceAdminActive, isLauncherPopupForFocusGuard = true) is UninstallAttemptDecision.Block
         ) {
             focusGuardLatchUntil = 0L
@@ -198,18 +250,22 @@ class LauncherEventHandler @Inject constructor(
                 val dm = service.resources.displayMetrics
                 val desktopRoot = try { service.rootInActiveWindow } catch (_: Exception) { null }
                 val activePkg = desktopRoot?.packageName?.toString()
-                if (activePkg != null && activePkg != pkg) {
+                val isLauncherActive = activePkg == null ||
+                    (service as? FocusGuardAccessibilityService)?.isLauncherPackage(activePkg) ?: (activePkg == pkg)
+                if (!isLauncherActive) {
                     SafeNodeUtils.safeRecycle(desktopRoot)
                     return@launch
                 }
                 val extraRoots = popupDetector.collectAdditionalWindowRoots(service, desktopRoot, pkg)
                 val allRoots = buildList { if (desktopRoot != null) add(desktopRoot); addAll(extraRoots) }
                 try {
-                    if (evaluateWindowsNow(service, desktopRoot, allRoots, className, pkg, LauncherTarget.UNKNOWN, dm.widthPixels, dm.heightPixels, dm.density, SystemClock.elapsedRealtime(), isDeviceAdminActive)) {
+                    val allSnapshots = allRoots.mapNotNull { LauncherNodeSnapshotMapper.toSnapshot(it) }
+                    val desktopSnapshot = if (desktopRoot != null) allSnapshots.firstOrNull() else null
+                    if (evaluateSnapshotsNow(service, desktopSnapshot, allSnapshots, className, pkg, LauncherTarget.UNKNOWN, dm.widthPixels, dm.heightPixels, dm.density, SystemClock.elapsedRealtime(), isDeviceAdminActive)) {
                         return@launch
                     }
-                    if (!popupDetector.hasAnyPopupOrDragActive(allRoots, className, dm.widthPixels, dm.heightPixels) &&
-                        targetResolver.isFocusGuardSlotCurrentlyOccupied(desktopRoot, dm.density)
+                    if (!popupDetector.hasAnyPopupOrDragActiveInSnapshots(allSnapshots, className, dm.widthPixels, dm.heightPixels) &&
+                        targetResolver.isFocusGuardSlotCurrentlyOccupied(desktopSnapshot, dm.density)
                     ) {
                         attemptCoordinator.onReturnedToIdle()
                         return@launch

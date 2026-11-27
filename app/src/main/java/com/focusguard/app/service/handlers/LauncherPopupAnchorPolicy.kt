@@ -72,4 +72,14 @@ internal object LauncherPopupAnchorPolicy {
         val opensBelow = gapBelow.toFloat() in minGap..maxGap
         return opensAbove || opensBelow
     }
+
+    fun isSeedConsistentWithSlot(seedX: Int, seedY: Int, iconLeft: Int, iconTop: Int, iconRight: Int, iconBottom: Int): Boolean {
+        val w = iconRight - iconLeft
+        val h = iconBottom - iconTop
+        val hMargin = (w * 0.12f).toInt()
+        val vTopMargin = (h * 1.40f).toInt()
+        val vBottomMargin = (h * 0.65f).toInt()
+        return seedX in (iconLeft - hMargin)..(iconRight + hMargin) &&
+            seedY in (iconTop - vTopMargin)..(iconBottom + vBottomMargin)
+    }
 }

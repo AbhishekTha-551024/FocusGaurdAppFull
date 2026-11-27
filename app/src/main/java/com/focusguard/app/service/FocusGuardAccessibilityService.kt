@@ -13,6 +13,7 @@ import com.focusguard.app.service.handlers.TargetAppHost
 import com.focusguard.app.service.runtime.FocusGuardServiceDeps
 import com.focusguard.app.service.runtime.ServiceRuntime
 import com.focusguard.app.service.utils.AccessibilityServiceDisabler
+import com.focusguard.app.service.utils.DebugTraceLog
 import com.focusguard.app.service.utils.OemScanWindowPolicy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -70,15 +71,19 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        DebugTraceLog.init(this)
+        DebugTraceLog.d("Service.onServiceConnected pid=${android.os.Process.myPid()}")
         isServiceRunning = true
         runtime.lifecycle.onConnected()
     }
 
     override fun onInterrupt() {
+        DebugTraceLog.d("Service.onInterrupt")
         runtime.lifecycle.onInterrupt()
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        DebugTraceLog.d("Service.onUnbind")
         isServiceRunning = false
         runtime.lifecycle.onUnbind()
         return super.onUnbind(intent)

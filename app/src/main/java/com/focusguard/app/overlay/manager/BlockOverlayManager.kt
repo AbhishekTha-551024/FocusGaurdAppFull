@@ -42,6 +42,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.focusguard.app.overlay.mindful.MindfulBreathingContent
 import com.focusguard.app.overlay.standard.BlockOverlayContent
 import com.focusguard.app.overlay.wallpaper.OverlayWallpaperManager
+import com.focusguard.app.service.utils.DebugTraceLog
 import com.focusguard.app.ui.theme.FocusGuardTheme
 import com.focusguard.app.utils.ServiceLifecycleOwner
 import java.lang.ref.WeakReference
@@ -136,6 +137,7 @@ class BlockOverlayManager @Inject constructor(
         onDismissed: () -> Unit = {}
     ) {
         Log.i(TAG, "showOverlay called: type=$blockType target=$targetName pkg=$sourcePackage duration=${durationSeconds}s hold=$holdUntilForegroundChanges isAlreadyShowing=$_isShowing")
+        DebugTraceLog.d("Overlay.showOverlay type=$blockType pkg=$sourcePackage isShowing=$_isShowing")
         if (_isShowing) {
             Log.d(TAG, "showOverlay: Overlay is already showing, re-asserting and resetting timer for $sourcePackage.")
             dismissInternal("showOverlay_reassert")
@@ -172,6 +174,7 @@ class BlockOverlayManager @Inject constructor(
         onDismissed: () -> Unit = {}
     ) {
         val service = serviceRef?.get() ?: run {
+            DebugTraceLog.d("Overlay.showOverlayInternal ABORT serviceRef=null")
             Log.e(TAG, "Cannot show overlay: AccessibilityService context is null.")
             return
         }
@@ -410,20 +413,25 @@ class BlockOverlayManager @Inject constructor(
             wm.addView(view, params)
             currentOverlayView = view
             _isShowing = true
+            DebugTraceLog.d("Overlay.addView SUCCESS hash=${view.hashCode()}")
             Log.i(TAG, "addView SUCCESS: windowType=${params.type} view=$view hash=${view.hashCode()} with immersive system bars hidden.")
             view.post {
                 applyImmersiveMode(view)
                 val isAttached = view.isAttachedToWindow
+                DebugTraceLog.d("Overlay.onAttached isAttached=$isAttached")
                 Log.i(TAG, "onAttached fired: view.isAttachedToWindow=$isAttached")
                 onAttached()
             }
         } catch (e: WindowManager.BadTokenException) {
+            DebugTraceLog.d("Overlay.addView FAILED BadTokenException")
             Log.e(TAG, "addView FAILED: WindowManager.BadTokenException attaching overlay — service may be recycling", e)
             dismissInternal("bad_token_exception")
         } catch (e: IllegalStateException) {
+            DebugTraceLog.d("Overlay.addView FAILED IllegalStateException")
             Log.e(TAG, "addView FAILED: WindowManager.IllegalStateException attaching overlay (view already added)", e)
             dismissInternal("illegal_state_exception")
         } catch (e: Exception) {
+            DebugTraceLog.d("Overlay.addView FAILED ${e.javaClass.simpleName}: ${e.message}")
             Log.e(TAG, "addView FAILED: ${e.javaClass.simpleName} attaching overlay window: ${e.message}", e)
             dismissInternal("exception_${e.javaClass.simpleName}")
         }
@@ -496,6 +504,7 @@ class BlockOverlayManager @Inject constructor(
     }
 
     private fun dismissInternal(callerReason: String = "unknown") {
+        DebugTraceLog.d("Overlay.dismissInternal caller=$callerReason wasShowing=$_isShowing")
         // 1. Cancel pending dismiss callback and the held-shield foreground watcher
         dismissRunnable?.let { mainHandler.removeCallbacks(it) }
         dismissRunnable = null

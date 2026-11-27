@@ -10,7 +10,7 @@ import com.focusguard.app.utils.SafeNodeUtils
  */
 internal object LauncherNodeSnapshotMapper {
 
-    private const val MAX_SNAPSHOT_NODES = 250
+    private const val MAX_SNAPSHOT_NODES = 400
 
     fun toSnapshot(node: AccessibilityNodeInfo?, maxNodes: Int = MAX_SNAPSHOT_NODES): LauncherNodeSnapshot? {
         if (node == null) return null
@@ -30,7 +30,7 @@ internal object LauncherNodeSnapshotMapper {
             rect.setEmpty()
         }
         val childList = if (budget[0] > 0) {
-            val count = node.childCount.coerceAtMost(40)
+            val count = node.childCount.coerceAtMost(64)
             buildList(count) {
                 for (i in 0 until count) {
                     if (budget[0] <= 0) break

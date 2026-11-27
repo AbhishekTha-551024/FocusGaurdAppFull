@@ -7,6 +7,7 @@ import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.service.utils.PackageClassifier
 import com.focusguard.app.service.utils.TamperResponse
 import com.focusguard.app.service.utils.TamperResponsePolicy
 import kotlinx.coroutines.CoroutineScope
@@ -93,8 +94,11 @@ class TamperResponseHandler @Inject constructor(
             return
         }
 
-        // 2. First pop the dangerous settings page off the back stack
-        sendGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        // 2. Pop non-settings overlays (e.g. Package Installer dialog) before going Home; never
+        //    send GLOBAL_ACTION_BACK into System Settings (ServiceWindowActions invariant).
+        if (!PackageClassifier.isSettingsPackage(sourcePackage.lowercase())) {
+            sendGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        }
 
         // 3. Return to Home screen immediately in < 2ms to exit dangerous settings/installer page.
         val homeSent = sendGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
@@ -107,10 +111,21 @@ class TamperResponseHandler @Inject constructor(
             Log.e(TAG, "Failed to launch home intent on security tamper", e)
         }
 
-        // 3. Mount rich Block Overlay over the Home screen after the 150ms transition.
+        // 4. Mount rich Block Overlay over the Home screen after the 150ms transition.
         //    homeAlreadySent=true tells triggerBlockWithHomeAlreadySent to skip the second
         //    HOME that forceCloseApp() would otherwise fire inside onAttached.
+        val postedElapsed = SystemClock.elapsedRealtime()
+        val postedUptime = SystemClock.uptimeMillis()
         postDelayed(Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS) {
+            val elapsedDelta = SystemClock.elapsedRealtime() - postedElapsed
+            val uptimeDelta = SystemClock.uptimeMillis() - postedUptime
+            if (elapsedDelta > Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS + 250L) {
+                Log.w(
+                    TAG,
+                    "MAIN_LOOPER_LAG tamper overlay delay=${elapsedDelta}ms " +
+                        "(uptimeDelta=${uptimeDelta}ms, expected=${Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS}ms)"
+                )
+            }
             onTriggerBlockWithHomeAlreadySent(
                 sourcePackage,
                 reason,

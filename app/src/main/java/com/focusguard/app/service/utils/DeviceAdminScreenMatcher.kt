@@ -13,6 +13,25 @@ object DeviceAdminScreenMatcher {
         "AdminSettings"
     )
 
+    private val LIST_SCREEN_TEXT_EXCLUSIONS = listOf(
+        "device admin apps",
+        "device administrators",
+        "no active device admins"
+    )
+
+    private val STRONG_DEACTIVATE_PHRASES = listOf(
+        "deactivate this device admin",
+        "remove active administrator",
+        "remove device admin",
+        "cancel and uninstall",
+        "निष्क्रिय करें",
+        "desactivar",
+        "désactiver",
+        "deaktivieren",
+        "desativar",
+        "nonaktifkan"
+    )
+
     private val DEACTIVATE_ACTION_CUES = listOf(
         "deactivate",
         "deactivate this device admin",
@@ -83,8 +102,13 @@ object DeviceAdminScreenMatcher {
         // Structural signal first: DeviceAdminAdd detail activity targeting FocusGuard.
         if (isDeviceAdminDetailClass(className)) return true
 
-        // Fallback when OEM wraps DeviceAdminAdd in a generic container/dialog window class.
-        return clickedDeactivateAction && hasDeactivationDetailCue(screenText) ||
-            hasDeactivationDetailCue(screenText)
+        // Fallback when OEM wraps DeviceAdminAdd in a generic container/dialog window class:
+        // still refuse Device Admin list screens even when wrapped in FrameLayout.
+        val lowerText = screenText.lowercase()
+        val hasListText = LIST_SCREEN_TEXT_EXCLUSIONS.any { lowerText.contains(it) }
+        val hasStrongDeactivate = STRONG_DEACTIVATE_PHRASES.any { lowerText.contains(it) }
+        if (hasListText && !clickedDeactivateAction && !hasStrongDeactivate) return false
+
+        return hasDeactivationDetailCue(screenText)
     }
 }

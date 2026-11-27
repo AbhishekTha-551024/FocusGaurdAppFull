@@ -79,4 +79,17 @@ class DeviceAdminScreenMatcherTest {
             )
         )
     }
+
+    @Test
+    fun neverBlocks_deviceAdminListWrappedInFrameLayoutEvenWithActiveAdminCue() {
+        assertFalse(
+            DeviceAdminScreenMatcher.isFocusGuardDeviceAdminDetailScreen(
+                className = "android.widget.FrameLayout",
+                screenText = "Device admin apps Alarmy FocusGuard Active device admin Find My Device",
+                targetsFocusGuard = true,
+                isDeviceAdminActive = true,
+                clickedDeactivateAction = false
+            )
+        )
+    }
 }

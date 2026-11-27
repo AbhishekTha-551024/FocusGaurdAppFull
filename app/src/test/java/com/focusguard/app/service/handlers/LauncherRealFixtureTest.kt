@@ -240,4 +240,211 @@ class LauncherRealFixtureTest {
             evaluateHoldAttempt(root, fgSlot, enabled = true, expired = false, adminActive = false)
         )
     }
+
+    @Test
+    fun `holding vertical-above neighbor while FocusGuard still occupies row below allows cleanly`() {
+        val fgSlot = LauncherBounds(33, 439, 286, 720)
+        // Row 1 neighbor opens popup downward to [85,359][696,688] overlapping Row 2 while
+        // FocusGuard remains stationary and occupied in Row 2.
+        val root = LauncherNodeSnapshot(
+            bounds = LauncherBounds(0, 0, screenW, screenH),
+            children = listOf(
+                LauncherNodeSnapshot(
+                    text = "Junglee Rummy",
+                    bounds = LauncherBounds(33, 161, 286, 442)
+                ),
+                LauncherNodeSnapshot(
+                    text = "FocusGuard",
+                    bounds = fgSlot
+                ),
+                LauncherNodeSnapshot(
+                    contentDescription = "Popup container",
+                    bounds = LauncherBounds(85, 359, 696, 688),
+                    children = listOf(
+                        LauncherNodeSnapshot(text = "App info", bounds = LauncherBounds(100, 380, 680, 460)),
+                        LauncherNodeSnapshot(text = "Uninstall", bounds = LauncherBounds(100, 470, 680, 550))
+                    )
+                )
+            )
+        )
+        assertEquals(UninstallAttemptDecision.Allow, evaluateHoldAttempt(root, fgSlot))
+    }
+
+    @Test
+    fun `hotseat icon with contentDescription only occupies slot cleanly`() {
+        val dockSlot = LauncherBounds(825, 2010, 1020, 2240)
+        val otherSlot = LauncherBounds(33, 439, 286, 720)
+        val root = LauncherNodeSnapshot(
+            bounds = LauncherBounds(0, 0, screenW, screenH),
+            children = listOf(
+                LauncherNodeSnapshot(
+                    text = "",
+                    contentDescription = "FocusGuard",
+                    bounds = dockSlot
+                )
+            )
+        )
+        assertEquals(false, LauncherPopupNodeMatcher.isFocusGuardPresentElsewhere(root, dockSlot, vivoDensity))
+        assertTrue(LauncherPopupNodeMatcher.isFocusGuardPresentElsewhere(root, otherSlot, vivoDensity))
+    }
+
+    @Test
+    fun `Vivo live trace Scrpy detached popup and settled popup never false-block FocusGuard`() {
+        val fgCol3 = LauncherBounds(539, 161, 792, 442)
+        // Detached n=6 popup-only root from Scrpy early frame (110,359,535,458) with seed (168,359)
+        val detachedEarly = LauncherNodeSnapshot(
+            bounds = LauncherBounds(0, 0, screenW, screenH),
+            children = listOf(
+                LauncherNodeSnapshot(
+                    viewId = "com.android.launcher3:id/bottom_shortcuts_scroll_view",
+                    bounds = LauncherBounds(110, 359, 535, 458),
+                    children = listOf(LauncherNodeSnapshot(text = "Uninstall"))
+                )
+            )
+        )
+        assertEquals(
+            false,
+            LauncherPopupNodeMatcher.isPopupForFocusGuard(
+                root = detachedEarly,
+                popupNode = LauncherPopupNodeMatcher.findPopupContainer(detachedEarly, screenW, screenH),
+                isLatchActive = false,
+                cachedFgIconBounds = fgCol3,
+                isCachedBoundsFresh = true,
+                launcherPackage = "com.android.launcher3",
+                density = vivoDensity,
+                seedCenterX = 168,
+                seedCenterY = 359
+            )
+        )
+        // Settled Scrpy 3-button popup (103,359,581,471) even if detached without seed
+        val detachedShort = LauncherNodeSnapshot(
+            bounds = LauncherBounds(0, 0, screenW, screenH),
+            children = listOf(
+                LauncherNodeSnapshot(
+                    viewId = "com.android.launcher3:id/bottom_shortcuts_scroll_view",
+                    bounds = LauncherBounds(103, 359, 581, 471),
+                    children = listOf(LauncherNodeSnapshot(text = "Uninstall"), LauncherNodeSnapshot(text = "App info"))
+                )
+            )
+        )
+        assertEquals(
+            false,
+            LauncherPopupNodeMatcher.isPopupForFocusGuard(
+                root = detachedShort,
+                popupNode = LauncherPopupNodeMatcher.findPopupContainer(detachedShort, screenW, screenH),
+                isLatchActive = false,
+                cachedFgIconBounds = fgCol3,
+                isCachedBoundsFresh = true,
+                launcherPackage = "com.android.launcher3",
+                density = vivoDensity
+            )
+        )
+    }
+
+    @Test
+    fun `Vivo live trace Zupee Col2 early and settled popups allow cleanly beside Col3 or Col4 FocusGuard`() {
+        val fgCol3 = LauncherBounds(539, 161, 792, 442)
+        val fgCol4 = LauncherBounds(792, 161, 1045, 442)
+        val earlyZupee = LauncherNodeSnapshot(
+            bounds = LauncherBounds(0, 0, screenW, screenH),
+            children = listOf(
+                LauncherNodeSnapshot(
+                    viewId = "com.android.launcher3:id/bottom_shortcuts_scroll_view",
+                    bounds = LauncherBounds(372, 359, 733, 443),
+                    children = listOf(LauncherNodeSnapshot(text = "Uninstall"))
+                )
+            )
+        )
+        val earlyPopup = LauncherPopupNodeMatcher.findPopupContainer(earlyZupee, screenW, screenH)
+        assertEquals(
+            false,
+            LauncherPopupNodeMatcher.isPopupForFocusGuard(
+                root = earlyZupee, popupNode = earlyPopup, isLatchActive = false,
+                cachedFgIconBounds = fgCol3, isCachedBoundsFresh = true,
+                launcherPackage = "com.android.launcher3", density = vivoDensity,
+                seedCenterX = 421, seedCenterY = 359
+            )
+        )
+        assertEquals(
+            false,
+            LauncherPopupNodeMatcher.isPopupForFocusGuard(
+                root = earlyZupee, popupNode = earlyPopup, isLatchActive = false,
+                cachedFgIconBounds = fgCol4, isCachedBoundsFresh = true,
+                launcherPackage = "com.android.launcher3", density = vivoDensity
+            )
+        )
+        val midZupee = LauncherNodeSnapshot(
+            bounds = LauncherBounds(0, 0, screenW, screenH),
+            children = listOf(
+                LauncherNodeSnapshot(
+                    viewId = "com.android.launcher3:id/bottom_shortcuts_scroll_view",
+                    bounds = LauncherBounds(340, 359, 934, 498),
+                    children = listOf(LauncherNodeSnapshot(text = "Uninstall"), LauncherNodeSnapshot(text = "App info"))
+                )
+            )
+        )
+        assertEquals(
+            false,
+            LauncherPopupNodeMatcher.isPopupForFocusGuard(
+                root = midZupee,
+                popupNode = LauncherPopupNodeMatcher.findPopupContainer(midZupee, screenW, screenH),
+                isLatchActive = false,
+                cachedFgIconBounds = fgCol4,
+                isCachedBoundsFresh = true,
+                launcherPackage = "com.android.launcher3",
+                density = vivoDensity
+            )
+        )
+    }
+
+    @Test
+    fun `Vivo live trace Col4 FocusGuard blocks early with seed and settled while Page1 Alarmy stale allows`() {
+        val fgCol4 = LauncherBounds(792, 161, 1045, 442)
+        val fgEarly = LauncherNodeSnapshot(
+            bounds = LauncherBounds(0, 0, screenW, screenH),
+            children = listOf(
+                LauncherNodeSnapshot(
+                    viewId = "com.android.launcher3:id/bottom_shortcuts_scroll_view",
+                    bounds = LauncherBounds(602, 359, 958, 442),
+                    children = listOf(LauncherNodeSnapshot(text = "Uninstall"), LauncherNodeSnapshot(text = "Share"))
+                )
+            )
+        )
+        assertTrue(
+            LauncherPopupNodeMatcher.isPopupForFocusGuard(
+                root = fgEarly,
+                popupNode = LauncherPopupNodeMatcher.findPopupContainer(fgEarly, screenW, screenH),
+                isLatchActive = false,
+                cachedFgIconBounds = fgCol4,
+                isCachedBoundsFresh = true,
+                launcherPackage = "com.android.launcher3",
+                density = vivoDensity,
+                seedCenterX = 910,
+                seedCenterY = 359
+            )
+        )
+        // Page 1 Alarmy with expired cache (isCachedBoundsFresh = false) must NOT trigger occupied_profile
+        val alarmySettled = LauncherNodeSnapshot(
+            bounds = LauncherBounds(0, 0, screenW, screenH),
+            children = listOf(
+                LauncherNodeSnapshot(
+                    viewId = "com.android.launcher3:id/bottom_shortcuts_scroll_view",
+                    bounds = LauncherBounds(397, 359, 991, 617),
+                    children = listOf(LauncherNodeSnapshot(text = "Widgets"), LauncherNodeSnapshot(text = "App clone"))
+                )
+            )
+        )
+        assertEquals(
+            false,
+            LauncherPopupNodeMatcher.isPopupForFocusGuard(
+                root = alarmySettled,
+                popupNode = LauncherPopupNodeMatcher.findPopupContainer(alarmySettled, screenW, screenH),
+                isLatchActive = false,
+                cachedFgIconBounds = fgCol4,
+                isCachedBoundsFresh = false,
+                launcherPackage = "com.android.launcher3",
+                density = vivoDensity
+            )
+        )
+    }
 }

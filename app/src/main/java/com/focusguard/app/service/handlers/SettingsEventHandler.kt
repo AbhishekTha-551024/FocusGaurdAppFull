@@ -5,6 +5,7 @@ import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.focusguard.app.R
+import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.domain.policy.AccessibilityDisableDecision
 import com.focusguard.app.domain.policy.AccessibilityDisablePolicy
 import com.focusguard.app.domain.policy.DeviceAdminDeactivationDecision
@@ -44,6 +45,8 @@ class SettingsEventHandler @Inject constructor(
     private var lastSettingsContentScanTimestamp: Long = 0L
     private var lastSelfA11yContestTimestamp: Long = 0L
     private var lastEarlyA11yDetailBlockTimestamp: Long = 0L
+    private var lastDeviceAdminBlockTimestamp: Long = 0L
+    private var lastAppInfoBlockTimestamp: Long = 0L
 
     fun isFocusGuardAppDetailsPage(rootNode: AccessibilityNodeInfo?): Boolean =
         SafeNodeUtils.isFocusGuardAppDetailsPage(rootNode)
@@ -171,14 +174,19 @@ class SettingsEventHandler @Inject constructor(
             isFocusGuardDeviceAdminDetailScreen = isFocusGuardAdminDetail
         )
         if (adminDecision is DeviceAdminDeactivationDecision.Block) {
-            Log.w(TAG, "BLOCKING FocusGuard Device Admin detail screen! (cls: $className, event: ${e.eventType})")
-            onHandleSecurityTamper(
-                pkg,
-                adminDecision.reason,
-                TamperResponsePolicy.TARGET_DEVICE_ADMINISTRATOR,
-                OverlayBlockType.DEVICE_ADMIN_PROTECTION,
-                service.getString(R.string.device_admin_protection_toast)
-            )
+            if (nowRealtime - lastDeviceAdminBlockTimestamp >= Timings.TRANSITION_DEBOUNCE_MS) {
+                lastDeviceAdminBlockTimestamp = nowRealtime
+                Log.w(TAG, "BLOCKING FocusGuard Device Admin detail screen! (cls: $className, event: ${e.eventType})")
+                onHandleSecurityTamper(
+                    pkg,
+                    adminDecision.reason,
+                    TamperResponsePolicy.TARGET_DEVICE_ADMINISTRATOR,
+                    OverlayBlockType.DEVICE_ADMIN_PROTECTION,
+                    service.getString(R.string.device_admin_protection_toast)
+                )
+            } else {
+                Log.d(TAG, "Device Admin detail block debounced while Settings transitions")
+            }
             return true
         }
 
@@ -194,14 +202,19 @@ class SettingsEventHandler @Inject constructor(
                     action = clickedAction
                 )
             ) {
-                Log.w(TAG, "BLOCKING destructive action on FocusGuard App Info page")
-                onHandleSecurityTamper(
-                    pkg,
-                    "FocusGuard destructive action blocked in Settings",
-                    "FocusGuard App Info",
-                    OverlayBlockType.UNINSTALL_ATTEMPT,
-                    "🚫 Modifying FocusGuard settings or storage is restricted. Complete the friction challenge in the app."
-                )
+                if (nowRealtime - lastAppInfoBlockTimestamp >= Timings.TRANSITION_DEBOUNCE_MS) {
+                    lastAppInfoBlockTimestamp = nowRealtime
+                    Log.w(TAG, "BLOCKING destructive action on FocusGuard App Info page")
+                    onHandleSecurityTamper(
+                        pkg,
+                        "FocusGuard destructive action blocked in Settings",
+                        "FocusGuard App Info",
+                        OverlayBlockType.UNINSTALL_ATTEMPT,
+                        "🚫 Modifying FocusGuard settings or storage is restricted. Complete the friction challenge in the app."
+                    )
+                } else {
+                    Log.d(TAG, "App Info destructive block debounced while Settings transitions")
+                }
                 return true
             }
         }

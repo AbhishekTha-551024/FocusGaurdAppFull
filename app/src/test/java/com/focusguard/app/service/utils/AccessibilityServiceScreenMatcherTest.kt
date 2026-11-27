@@ -112,4 +112,47 @@ class AccessibilityServiceScreenMatcherTest {
         )
         assertFalse(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
     }
+
+    @Test
+    fun rejects_vivoDeviceAdminListWrappedInFrameLayoutWithMultipleSwitches() {
+        val snapshot = AccessibilityScreenSnapshot(
+            packageName = "com.android.settings",
+            className = "android.widget.FrameLayout",
+            headerTexts = listOf("Device admin apps"),
+            switchNodes = listOf(
+                AccessibilitySwitchSnapshot(title = "Alarmy", checked = false),
+                AccessibilitySwitchSnapshot(title = "FocusGuard", checked = true)
+            ),
+            fullScreenText = "device admin apps alarmy focusguard active device admin"
+        )
+        assertFalse(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
+    }
+
+    @Test
+    fun rejects_vivoSingularDeviceAdminAppListEvenWithUnknownTitleOrMultipleSwitches() {
+        val snapshot = AccessibilityScreenSnapshot(
+            packageName = "com.android.settings",
+            className = "android.widget.FrameLayout",
+            headerTexts = listOf("Device admin app"),
+            switchNodes = listOf(
+                AccessibilitySwitchSnapshot(title = "Alarmy", checked = true),
+                AccessibilitySwitchSnapshot(title = "AnyDesk", checked = false),
+                AccessibilitySwitchSnapshot(title = "FocusGuard", checked = true)
+            ),
+            fullScreenText = "device admin app alarmy anydesk focusguard link to windows"
+        )
+        assertFalse(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
+    }
+
+    @Test
+    fun matches_focusGuardAccessibilityDetailEvenWhenDescriptionMentionsDeviceAdmin() {
+        val snapshot = AccessibilityScreenSnapshot(
+            packageName = "com.android.settings",
+            className = "com.android.settings.SubSettings",
+            headerTexts = listOf("FocusGuard Screen Protection"),
+            switchNodes = listOf(AccessibilitySwitchSnapshot(title = "FocusGuard Screen Protection", checked = true)),
+            fullScreenText = "focusguard screen protection use service shortcut if you turn on uninstall protection, it also detects when someone opens focusguard's uninstall or device admin screens."
+        )
+        assertTrue(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
+    }
 }

@@ -5,6 +5,7 @@ import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.focusguard.app.BuildConfig
+import com.focusguard.app.service.utils.DebugTraceLog
 import com.focusguard.app.utils.SafeNodeUtils
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,11 +31,29 @@ class LauncherTargetResolver @Inject constructor() {
         private set
     var lastFocusGuardIconTimestamp: Long = 0L
         private set
+    private var lastFocusGuardPageIndicator: String? = null
+    private var missingFocusGuardSince: Long = 0L
+
+    fun clearCachedBounds(reason: String = "cleared") {
+        if (lastFocusGuardIconBounds != null && BuildConfig.DEBUG) {
+            DebugTraceLog.d("Launcher.boundsCleared reason=$reason prev=$lastFocusGuardIconBounds")
+        }
+        lastFocusGuardIconBounds = null
+        lastFocusGuardIconTimestamp = 0L
+        lastFocusGuardPageIndicator = null
+        missingFocusGuardSince = 0L
+    }
+
+    fun noteInteractionStarted() {
+        missingFocusGuardSince = 0L
+    }
 
     fun isIconSized(r: Rect, screenWidth: Int, screenHeight: Int): Boolean {
-        if (r.width() <= 0 || r.height() <= 0) return false
+        if (r.width() <= 0 || r.height() <= 0 || screenWidth <= 0 || screenHeight <= 0) return false
+        val minW = (screenWidth * 0.09f).toInt().coerceAtLeast(36)
+        val minH = (screenHeight * 0.04f).toInt().coerceAtLeast(48)
+        if (r.width() < minW || r.height() < minH) return false
         val screenArea = screenWidth.toLong() * screenHeight.toLong()
-        if (screenArea <= 0L) return false
         val nodeArea = r.width().toLong() * r.height().toLong()
         return nodeArea <= (screenArea * 0.12) && r.width() < (screenWidth * 0.60) && r.height() < (screenHeight * 0.35)
     }
@@ -50,78 +69,103 @@ class LauncherTargetResolver @Inject constructor() {
         allowOverwrite: Boolean = true
     ) {
         if (rootNode == null || !allowOverwrite) return
-        val nodes = try { rootNode.findAccessibilityNodeInfosByText("FocusGuard") } catch (_: Exception) { emptyList() }
-        for (node in nodes) {
-            val text = (node.text?.toString() ?: "").trim()
-            val desc = (node.contentDescription?.toString() ?: "").trim()
-            if (text.equals("FocusGuard", ignoreCase = true) || desc.equals("FocusGuard", ignoreCase = true)) {
-                val r = Rect()
-                node.getBoundsInScreen(r)
-                if (isIconSized(r, screenWidth, screenHeight)) {
-                    lastFocusGuardIconBounds = r
-                    lastFocusGuardIconTimestamp = nowRealtime
-                    if (BuildConfig.DEBUG) Log.d(TAG, "Refreshed lastFocusGuardIconBounds: $r at $nowRealtime")
-                    break
-                }
-            }
-        }
-        nodes.forEach { SafeNodeUtils.safeRecycle(it) }
+        val snapshot = LauncherNodeSnapshotMapper.toSnapshot(rootNode)
+        refreshFocusGuardDesktopBoundsFromSnapshot(snapshot, screenWidth, screenHeight, nowRealtime, allowOverwrite)
     }
 
-    fun isFocusGuardSlotCurrentlyOccupied(rootNode: AccessibilityNodeInfo?, density: Float = 1f): Boolean {
-        val icon = lastFocusGuardIconBounds ?: return false
-        return rootNode != null && isIconLabelOccupying(rootNode, icon, density)
-    }
-
-    @JvmOverloads
-    fun isPopupAnchoredToFocusGuard(
-        rootNode: AccessibilityNodeInfo,
-        popupAnchor: AccessibilityNodeInfo,
-        launcherPackage: String? = null,
+    internal fun refreshFocusGuardDesktopBoundsFromSnapshot(
+        rootSnapshot: LauncherNodeSnapshot?,
+        screenWidth: Int,
+        screenHeight: Int,
+        nowRealtime: Long,
+        allowOverwrite: Boolean = true,
         density: Float = 1f
     ): Boolean {
-        val icon = lastFocusGuardIconBounds ?: return false
-        val popup = Rect().also { popupAnchor.getBoundsInScreen(it) }
-        if (popup.width() <= 0 || popup.height() <= 0) return false
-        val profile = LauncherPopupAnchorPolicy.profileForPackage(launcherPackage) ?: LauncherPopupAnchorPolicy.VIVO_PROFILE
-        if (!LauncherPopupAnchorPolicy.matches(
-                popup.left, popup.top, popup.right, popup.bottom,
-                icon.left, icon.top, icon.right, icon.bottom, profile
-            )
-        ) {
-            return false
+        if (rootSnapshot == null || !allowOverwrite) return false
+        var foundBounds: Rect? = null
+        var desktopIconCount = 0
+        var pageIndicator: String? = null
+        var slotOccupiedByOther = false
+        val cachedSlot = lastFocusGuardIconBounds?.let { LauncherBounds(it.left, it.top, it.right, it.bottom) }
+
+        LauncherNodeTreeOps.visit(rootSnapshot, SLOT_SCAN_NODE_LIMIT) { node ->
+            val text = node.text?.trim().orEmpty()
+            val desc = node.contentDescription?.trim().orEmpty()
+            if (pageIndicator == null && isPageIndicatorNode(node.viewId, text, desc)) {
+                pageIndicator = (text.ifBlank { desc }).substringBefore(',').trim()
+            }
+            val b = node.bounds
+            val r = Rect(b.left, b.top, b.right, b.bottom)
+            if (isIconSized(r, screenWidth, screenHeight) && (text.isNotBlank() || desc.isNotBlank())) {
+                val isFg = isFocusGuardLabelMatch(text, desc)
+                if (isFg) {
+                    if (foundBounds == null) foundBounds = r
+                } else if (!LauncherPopupNodeMatcher.isPopupActionText("$text $desc")) {
+                    desktopIconCount++
+                    if (cachedSlot != null && LauncherPopupNodeMatcher.boundsMatchesSlot(b, cachedSlot, density)) {
+                        slotOccupiedByOther = true
+                    }
+                }
+            }
         }
-        return !isIconLabelOccupying(rootNode, icon, density)
+        if (foundBounds != null) {
+            missingFocusGuardSince = 0L
+            lastFocusGuardPageIndicator = pageIndicator
+            recordRefreshedBounds(foundBounds!!, nowRealtime)
+            return true
+        }
+        if (lastFocusGuardIconBounds != null && desktopIconCount >= 2) {
+            when {
+                pageIndicator != null && lastFocusGuardPageIndicator != null && pageIndicator != lastFocusGuardPageIndicator ->
+                    clearCachedBounds("pageChanged:$pageIndicator")
+                slotOccupiedByOther ->
+                    clearCachedBounds("slotOccupiedByOther")
+                missingFocusGuardSince == 0L ->
+                    missingFocusGuardSince = nowRealtime
+                nowRealtime - missingFocusGuardSince >= 300L ->
+                    clearCachedBounds("settledWithoutFg")
+            }
+        }
+        return false
     }
 
-    private fun isIconLabelOccupying(rootNode: AccessibilityNodeInfo, slot: Rect, density: Float): Boolean {
-        val slotBounds = LauncherBounds(slot.left, slot.top, slot.right, slot.bottom)
-        val pending = ArrayDeque<AccessibilityNodeInfo>().apply { addLast(rootNode) }
-        val toRecycle = mutableListOf<AccessibilityNodeInfo>()
-        var visited = 0
+    private fun isPageIndicatorNode(viewId: String?, text: String, desc: String): Boolean {
+        if (viewId?.contains("page_indicator", ignoreCase = true) == true ||
+            viewId?.contains("workspace_indicator", ignoreCase = true) == true
+        ) {
+            return text.isNotBlank() || desc.isNotBlank()
+        }
+        val combined = "$text $desc".lowercase()
+        return combined.contains("page ") && combined.contains(" of ")
+    }
+
+    private fun recordRefreshedBounds(foundBounds: Rect, nowRealtime: Long) {
+        val changed = lastFocusGuardIconBounds != foundBounds
+        lastFocusGuardIconBounds = foundBounds
+        lastFocusGuardIconTimestamp = nowRealtime
+        if (changed && BuildConfig.DEBUG) {
+            Log.d(TAG, "Refreshed lastFocusGuardIconBounds: $foundBounds at $nowRealtime")
+            DebugTraceLog.d("Launcher.bounds rect=$foundBounds")
+        }
+    }
+
+    private fun isFocusGuardLabelMatch(text: String, desc: String): Boolean =
+        text.equals("FocusGuard", ignoreCase = true) ||
+            desc.equals("FocusGuard", ignoreCase = true) ||
+            desc.startsWith("FocusGuard,", ignoreCase = true)
+
+    internal fun isFocusGuardSlotCurrentlyOccupied(rootSnapshot: LauncherNodeSnapshot?, density: Float = 1f): Boolean {
+        val icon = lastFocusGuardIconBounds ?: return false
+        if (rootSnapshot == null) return false
+        val slotBounds = LauncherBounds(icon.left, icon.top, icon.right, icon.bottom)
         var occupied = false
-        while (pending.isNotEmpty()) {
-            if (visited >= SLOT_SCAN_NODE_LIMIT) {
-                occupied = true
-                break
-            }
-            val node = pending.removeLast()
-            visited++
-            if (!node.text.isNullOrBlank() || !node.contentDescription.isNullOrBlank()) {
-                val b = Rect().also { node.getBoundsInScreen(it) }
-                if (LauncherPopupNodeMatcher.boundsMatchesSlot(LauncherBounds(b.left, b.top, b.right, b.bottom), slotBounds, density)) {
+        LauncherNodeTreeOps.visit(rootSnapshot, SLOT_SCAN_NODE_LIMIT) { node ->
+            if (!occupied && (!node.text.isNullOrBlank() || !node.contentDescription.isNullOrBlank())) {
+                if (LauncherPopupNodeMatcher.boundsMatchesSlot(node.bounds, slotBounds, density)) {
                     occupied = true
-                    break
-                }
-            }
-            for (i in 0 until node.childCount) {
-                try { node.getChild(i) } catch (_: Exception) { null }?.let {
-                    pending.addLast(it)
-                    toRecycle.add(it)
                 }
             }
         }
-        toRecycle.forEach { SafeNodeUtils.safeRecycle(it) }
         return occupied
     }
 

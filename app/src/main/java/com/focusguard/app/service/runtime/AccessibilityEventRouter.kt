@@ -126,7 +126,26 @@ internal class AccessibilityEventRouter(
 
         // ── 1. LAUNCHER FAST PATH (< 0.05ms) ──────────────────────────────────
         if (service.isLauncherPackage(pkg)) {
-            val rootNode = try { service.rootInActiveWindow ?: e.source } catch (_: Exception) { null }
+            val activeRoot = try { service.rootInActiveWindow } catch (_: Exception) { null }
+            val activeRootPkg = try { activeRoot?.packageName?.toString() } catch (_: Exception) { null }
+            val safeActiveRoot = if (activeRoot != null && !activeRootPkg.isNullOrBlank() && !service.isLauncherPackage(activeRootPkg)) {
+                SafeNodeUtils.safeRecycle(activeRoot)
+                if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+                null
+            } else {
+                activeRoot
+            }
+            val rootNode = safeActiveRoot ?: try {
+                e.source?.let { src ->
+                    val srcPkg = try { src.packageName?.toString() } catch (_: Exception) { null }
+                    if (!srcPkg.isNullOrBlank() && !service.isLauncherPackage(srcPkg)) {
+                        SafeNodeUtils.safeRecycle(src)
+                        null
+                    } else {
+                        src
+                    }
+                }
+            } catch (_: Exception) { null }
             try {
                 if (runtime.deps.launcherEventHandler.processLauncherEvent(
                         service = service,

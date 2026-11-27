@@ -23,15 +23,13 @@ data class AccessibilityScreenSnapshot(
  */
 object AccessibilityServiceScreenMatcher {
 
-    /** Optional OEM/AOSP resource-id hints used by Settings node extractors. */
+    /** Optional OEM/AOSP toolbar/switch-bar header resource-id hints (never generic row titles). */
     val DETAIL_HEADER_VIEW_IDS: List<String> = listOf(
         "com.android.settings:id/originui_vtoolbar_normal_title_rom14_0",
         "com.android.settings:id/switch_text",
         "com.android.settings:id/action_bar",
         "com.android.settings:id/collapsing_toolbar",
         "com.android.settings:id/entity_header_title",
-        "com.android.settings:id/title",
-        "android:id/title",
         ":id/switch_text",
         ":id/action_bar_title"
     )
@@ -70,12 +68,29 @@ object AccessibilityServiceScreenMatcher {
         "downloaded services",
         "downloaded apps",
         "downloaded tools",
+        "installed services",
+        "more downloaded services",
         "accessibility shortcuts",
         "color and motion",
         "increase contrast",
         "mono audio",
         "talkback",
         "select to speak",
+        // Device Admin & Special App Access lists (note: keep bare "device admin" excluded
+        // from this list because FocusGuard's own service description mentions "Device Admin screens").
+        "device admin app",
+        "device admin apps",
+        "device administrators",
+        "this administrator is active",
+        "special app access",
+        "display over other apps",
+        "appear on top",
+        "usage access",
+        "usage data access",
+        "modify system settings",
+        "install unknown apps",
+        "notification access",
+        "डिवाइस एडमिन ऐप्स",
         "डाउनलोड की गई सेवाएं",
         "servicios descargados",
         "services téléchargés",
@@ -129,6 +144,19 @@ object AccessibilityServiceScreenMatcher {
 
         val normalizedLabels = serviceLabels.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
 
+        // Multi-app settings lists (e.g., OEM Device Admin, Notification Access, Special App Access)
+        // contain toggle rows for multiple unrelated apps; an Accessibility detail screen never has
+        // 2+ unrelated named app switches.
+        val otherAppSwitches = snapshot.switchNodes.count { sw ->
+            val t = sw.title.trim().lowercase()
+            t.isNotEmpty() &&
+                normalizedLabels.none { label -> t.contains(label) } &&
+                !t.contains("use service") &&
+                !t.contains("shortcut") &&
+                t !in setOf("on", "off", "enable", "enabled")
+        }
+        if (!hasDetailClassHint && otherAppSwitches >= 2) return false
+
         // Page must explicitly identify FocusGuard (header/toolbar, switch row title, or "Use <FocusGuard>" text).
         val headerMatchesFocusGuard = combinedHeaders.any { header ->
             normalizedLabels.any { label -> header.contains(label) }
@@ -146,11 +174,11 @@ object AccessibilityServiceScreenMatcher {
         val targetsFocusGuard = headerMatchesFocusGuard || switchMatchesFocusGuard || usePhraseMatchesFocusGuard
         if (!targetsFocusGuard) return false
 
-        // Confirm it is an actual detail page (switch toggle, detail context cues, or detail class hint),
-        // never an unrelated screen that merely mentions the word FocusGuard.
+        // Confirm it is an actual detail page (toolbar header, detail context cues, or detail
+        // class hint), never an unrelated multi-app switch list wrapped in FrameLayout.
         val hasToggleSwitch = snapshot.switchNodes.isNotEmpty()
         val hasDetailContext = DETAIL_CONTEXT_CUES.any { lowerFull.contains(it) }
-        return hasToggleSwitch && (headerMatchesFocusGuard || switchMatchesFocusGuard || hasDetailContext || hasDetailClassHint) ||
+        return (hasToggleSwitch && (headerMatchesFocusGuard || hasDetailContext || hasDetailClassHint)) ||
             (headerMatchesFocusGuard && hasDetailContext) ||
             (hasDetailClassHint && usePhraseMatchesFocusGuard)
     }

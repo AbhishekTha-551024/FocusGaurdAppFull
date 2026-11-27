@@ -85,6 +85,23 @@ object LauncherPopupNodeMatcher {
         return foundElsewhere
     }
 
+    internal data class PopupMatchResult(
+        val matched: Boolean,
+        val branch: String,
+        val slotCheck: SlotCheck? = null
+    )
+
+    fun hasDesktopIcons(root: LauncherNodeSnapshot, minIconWidth: Int = 72, minIconHeight: Int = 72): Boolean {
+        var count = 0
+        LauncherNodeTreeOps.visit(root, 400) { node ->
+            if (count < 2 && node.bounds.width >= minIconWidth && node.bounds.height >= minIconHeight) {
+                val combined = "${node.text.orEmpty()} ${node.contentDescription.orEmpty()}".trim()
+                if (combined.isNotBlank() && !isPopupActionText(combined)) count++
+            }
+        }
+        return count >= 2
+    }
+
     fun isPopupForFocusGuard(
         root: LauncherNodeSnapshot,
         popupNode: LauncherNodeSnapshot?,
@@ -92,44 +109,90 @@ object LauncherPopupNodeMatcher {
         cachedFgIconBounds: LauncherBounds? = null,
         isCachedBoundsFresh: Boolean = false,
         launcherPackage: String? = null,
-        density: Float = 1f
-    ): Boolean {
-        if (isLatchActive) return true
-        if (popupNode == null) return false
+        density: Float = 1f,
+        seedCenterX: Int? = null,
+        seedCenterY: Int? = null
+    ): Boolean = evaluatePopupMatch(
+        root, popupNode, isLatchActive, cachedFgIconBounds, isCachedBoundsFresh,
+        launcherPackage, density, seedCenterX, seedCenterY
+    ).matched
 
-        val popupText = LauncherNodeTreeOps.extractSubtreeText(popupNode)
-        if (containsFocusGuardToken(popupText)) return true
+    internal fun evaluatePopupMatch(
+        root: LauncherNodeSnapshot,
+        popupNode: LauncherNodeSnapshot?,
+        isLatchActive: Boolean,
+        cachedFgIconBounds: LauncherBounds? = null,
+        isCachedBoundsFresh: Boolean = false,
+        launcherPackage: String? = null,
+        density: Float = 1f,
+        seedCenterX: Int? = null,
+        seedCenterY: Int? = null
+    ): PopupMatchResult {
+        if (isLatchActive) return PopupMatchResult(true, "latch")
+        if (popupNode == null) return PopupMatchResult(false, "nullPopup")
+        if (containsFocusGuardToken(LauncherNodeTreeOps.extractSubtreeText(popupNode))) {
+            return PopupMatchResult(true, "popupToken")
+        }
 
         if (!popupNode.bounds.isEmpty && cachedFgIconBounds != null && !cachedFgIconBounds.isEmpty) {
             val profile = LauncherPopupAnchorPolicy.profileForPackage(launcherPackage)
             val slotCheck = inspectSlot(root, cachedFgIconBounds, density)
             val fgElsewhere = isFocusGuardPresentElsewhere(root, cachedFgIconBounds, density)
-            val isFgSlotVacated = !slotCheck.isOccupied && !fgElsewhere
-
-            // Primary signal: held icon's desktop slot vacated while a popup is anchored to it.
-            if (isCachedBoundsFresh && isFgSlotVacated) {
-                if (profile != null && matchesProfile(popupNode.bounds, cachedFgIconBounds, profile)) return true
-                if (isVacatedSlotPopupAligned(popupNode.bounds, cachedFgIconBounds)) return true
+            if (seedCenterX != null && seedCenterY != null && !LauncherPopupAnchorPolicy.isSeedConsistentWithSlot(
+                    seedCenterX, seedCenterY,
+                    cachedFgIconBounds.left, cachedFgIconBounds.top, cachedFgIconBounds.right, cachedFgIconBounds.bottom
+                )
+            ) {
+                return PopupMatchResult(false, "seedMismatch", slotCheck)
             }
+            val seedMatchesFg = seedCenterX != null && seedCenterY != null
+            val hasDesktop = hasDesktopIcons(
+                root,
+                minIconWidth = (cachedFgIconBounds.width * 0.55f).toInt().coerceAtLeast(48),
+                minIconHeight = (cachedFgIconBounds.height * 0.55f).toInt().coerceAtLeast(48)
+            )
+            val expandedEnoughForProfile = popupNode.bounds.width >= (cachedFgIconBounds.width * 1.70f)
+            val effectiveProfile = if (profile != null && seedMatchesFg) {
+                profile.copy(edgeToleranceWidthRatio = maxOf(profile.edgeToleranceWidthRatio, 0.18f))
+            } else {
+                profile
+            }
+            val canEvaluateProfileFrame = effectiveProfile == null || hasDesktop || expandedEnoughForProfile || seedMatchesFg
 
-            // Secondary signal: transient opening frame before slot vacates, or launchers keeping icon visible.
-            if (!slotCheck.occupiedByOtherLabel && !fgElsewhere) {
-                if (profile != null && matchesProfile(popupNode.bounds, cachedFgIconBounds, profile)) return true
-                if (isCachedBoundsFresh && profile == null &&
-                    isPopupSpatiallyAnchoredToSlot(root, popupNode.bounds, cachedFgIconBounds, slotCheck)
-                ) {
-                    return true
+            if (isCachedBoundsFresh && !slotCheck.isOccupied && !fgElsewhere && canEvaluateProfileFrame) {
+                if (effectiveProfile != null && matchesProfile(popupNode.bounds, cachedFgIconBounds, effectiveProfile)) {
+                    return PopupMatchResult(true, "vacated_profile", slotCheck)
+                }
+                if (effectiveProfile == null && isVacatedSlotPopupAligned(popupNode.bounds, cachedFgIconBounds)) {
+                    return PopupMatchResult(true, "vacated_aligned", slotCheck)
                 }
             }
+
+            val popupBelowOrSame = effectiveProfile == null || !effectiveProfile.vacatesHeldIcon ||
+                !slotCheck.isOccupied || popupNode.bounds.centerY >= cachedFgIconBounds.centerY
+            if (isCachedBoundsFresh && !slotCheck.occupiedByOtherLabel && !fgElsewhere && popupBelowOrSame && canEvaluateProfileFrame) {
+                if (effectiveProfile != null && (expandedEnoughForProfile || seedMatchesFg) &&
+                    matchesProfile(popupNode.bounds, cachedFgIconBounds, effectiveProfile)
+                ) {
+                    return PopupMatchResult(true, "occupied_profile", slotCheck)
+                }
+                if (effectiveProfile == null &&
+                    isPopupSpatiallyAnchoredToSlot(root, popupNode.bounds, cachedFgIconBounds, slotCheck)
+                ) {
+                    return PopupMatchResult(true, "occupied_spatial", slotCheck)
+                }
+            }
+            return PopupMatchResult(false, "none", slotCheck)
         }
 
         if (popupNode.bounds.isEmpty && hasAllEmptyBounds(root) && LauncherNodeTreeOps.countSubtreeNodes(root) <= 25) {
+            val popupText = LauncherNodeTreeOps.extractSubtreeText(popupNode)
             val rootText = LauncherNodeTreeOps.extractSubtreeText(root)
             if ((isPopupActionText(popupText) || isPopupActionText(rootText)) && containsFocusGuardToken(rootText)) {
-                return true
+                return PopupMatchResult(true, "emptyBoundsFallback")
             }
         }
-        return false
+        return PopupMatchResult(false, "noMatch")
     }
 
     internal data class SlotCheck(val isOccupied: Boolean, val occupiedByOtherLabel: Boolean)
