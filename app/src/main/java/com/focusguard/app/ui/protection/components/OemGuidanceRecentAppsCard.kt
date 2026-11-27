@@ -71,7 +71,7 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                 }
 
                 Text(
-                    text = "Most OEM skins (Xiaomi, Realme, Vivo, Samsung) close all background apps when you tap 'Clear All' in Recent Apps unless you lock the app card.",
+                    text = "Many Android devices close background apps when you tap 'Clear All' in Recent Apps unless you lock or pin the app card.",
                     color = White60,
                     fontSize = 13.sp,
                     lineHeight = 18.sp

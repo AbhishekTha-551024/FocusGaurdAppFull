@@ -7,11 +7,8 @@ object NotificationIds {
     /** Foreground notification ID for Adult Content DNS VPN filter */
     const val ID_VPN_SERVICE = 9001
 
-    /** Foreground notification ID for Boot Cover shield overlay */
-    const val ID_BOOT_COVER_SHIELD = 9905
-
-    /** Notification ID for Accessibility Health Worker ghost-accessibility warning */
-    const val ID_ACCESSIBILITY_HEALTH_ALERT = 9905
+    /** Notification ID for revoked battery optimization exemption alert */
+    const val ID_BATTERY_OPTIMIZATION_ALERT = 9907
 
     /** Notification ID for active Deep Focus session countdown */
     const val ID_FOCUS_SESSION_ONGOING = 4040

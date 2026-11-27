@@ -23,13 +23,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.session.ui.components.*
 import com.focusguard.app.ui.components.AccessibilityDisclosureDialog
 import com.focusguard.app.ui.components.FeaturePermissionsDialog
+import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 import com.focusguard.app.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -43,36 +41,19 @@ fun DeepFocusScreen(
     onOpenPacking: () -> Unit,
     onClosePacking: () -> Unit,
     onStartSession: () -> Unit,
-    onRequestAbort: () -> Unit,
-    onConfirmAbort: () -> Unit,
-    onDismissAbort: () -> Unit,
     onTogglePackageInSuitcase: (String) -> Unit,
     onQuickPackUtilities: (List<AppInfo>) -> Unit,
     onSearchSuitcaseQueryChange: (String) -> Unit,
-    onBack: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {}
 ) {
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val currentMins = sessionState.selectedDurationMinutes.coerceIn(1, 1440)
 
-    var isAccessibilityEnabled by remember { mutableStateOf(false) }
-    var isOverlayGranted by remember { mutableStateOf(false) }
+    val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
-
-    fun refreshPermissions() {
-        isAccessibilityEnabled = com.focusguard.app.recovery.AccessibilityRecoveryHelper.isAccessibilityConfiguredInSettings(context)
-        isOverlayGranted = Settings.canDrawOverlays(context)
-    }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        refreshPermissions()
-        val observer = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) refreshPermissions() }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
 
     var selectedHours by remember(currentMins) { mutableIntStateOf(currentMins / 60) }
     var selectedMinutes by remember(currentMins) { mutableIntStateOf(currentMins % 60) }
@@ -123,10 +104,7 @@ fun DeepFocusScreen(
                 ActiveSessionHudCard(
                     sessionState = sessionState,
                     availableApps = availableApps,
-                    onOpenPacking = onOpenPacking,
-                    onRequestAbort = onRequestAbort,
-                    onConfirmAbort = onConfirmAbort,
-                    onDismissAbort = onDismissAbort
+                    onOpenPacking = onOpenPacking
                 )
             } else {
                 RadialClockDial(
@@ -157,8 +135,8 @@ fun DeepFocusScreen(
                     onClick = {
                         if (!isStarting) {
                             isStarting = true
-                            refreshPermissions()
-                            if (!isAccessibilityEnabled || !isOverlayGranted) {
+                            permissionState.refresh()
+                            if (!permissionState.isAccessibilityEnabled || !permissionState.isOverlayGranted) {
                                 isStarting = false
                                 showPermissionsDialog = true
                             } else {
@@ -182,8 +160,8 @@ fun DeepFocusScreen(
     if (showPermissionsDialog) {
         FeaturePermissionsDialog(
             featureName = "Deep Focus Kiosk",
-            isAccessibilityGranted = isAccessibilityEnabled,
-            isOverlayGranted = isOverlayGranted,
+            isAccessibilityGranted = permissionState.isAccessibilityEnabled,
+            isOverlayGranted = permissionState.isOverlayGranted,
             onEnableAccessibility = {
                 showPermissionsDialog = false
                 showDisclosureDialog = true

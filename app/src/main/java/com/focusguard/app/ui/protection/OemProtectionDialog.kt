@@ -1,6 +1,5 @@
 package com.focusguard.app.ui.protection
 
-import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,7 +31,7 @@ import com.focusguard.app.ui.protection.components.OemAutostartCard
 import com.focusguard.app.ui.protection.components.OemBatteryOptimizationCard
 import com.focusguard.app.ui.protection.components.OemRecentAppsLockCard
 import com.focusguard.app.ui.theme.*
-import com.focusguard.app.utils.BatteryOptimizationHelper
+import com.focusguard.app.utils.OemCompatibility
 
 @Composable
 fun OemProtectionDialog(
@@ -40,14 +39,10 @@ fun OemProtectionDialog(
     onAcknowledge: () -> Unit = onDismiss
 ) {
     val context = LocalContext.current
-    val brand = remember { BatteryOptimizationHelper.getOemBrand() }
-    val shortName = remember { BatteryOptimizationHelper.getOemShortName() }
-    val headline = remember { BatteryOptimizationHelper.getOemDialogHeadline() }
-    val whyNeeded = remember { BatteryOptimizationHelper.getOemWhyNeededText() }
-    val stepInstructions = remember { BatteryOptimizationHelper.getOemStepInstructions() }
+    val profile = remember { OemCompatibility.getGuidanceProfile(context) }
 
     var isBatteryIgnored by remember {
-        mutableStateOf(BatteryOptimizationHelper.isBatteryOptimizationIgnored(context))
+        mutableStateOf(OemCompatibility.isBatteryOptimizationIgnored(context))
     }
 
     Dialog(
@@ -105,14 +100,14 @@ fun OemProtectionDialog(
 
                         Spacer(Modifier.height(10.dp))
 
-                        // Device Detection Badge
+                        // Permission Badge
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = Color(0xFFF59E0B).copy(alpha = 0.12f),
                             border = BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.3f))
                         ) {
                             Text(
-                                text = "📱 ${Build.MANUFACTURER.uppercase()} ${Build.MODEL.uppercase()} DETECTED",
+                                text = "BACKGROUND BATTERY PERMISSION",
                                 color = Color(0xFFFBBF24),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
@@ -125,7 +120,7 @@ fun OemProtectionDialog(
 
                         // Dynamic Headline
                         Text(
-                            text = headline,
+                            text = profile.dialogHeadline,
                             color = Color.White,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
@@ -182,14 +177,14 @@ fun OemProtectionDialog(
                             )
                             Column {
                                 Text(
-                                    text = "Kyun Zaroori Hai?",
+                                    text = "Why Is This Needed?",
                                     color = Color(0xFFFBBF24),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(Modifier.height(3.dp))
                                 Text(
-                                    text = whyNeeded,
+                                    text = profile.whyNeeded,
                                     color = White90,
                                     fontSize = 12.5.sp,
                                     lineHeight = 18.sp
@@ -201,7 +196,7 @@ fun OemProtectionDialog(
                     // ── STEP 1: Battery Optimization Exemption ──────────────────────
                     OemBatteryOptimizationCard(
                         context = context,
-                        brand = brand,
+                        profile = profile,
                         isBatteryIgnored = isBatteryIgnored,
                         onBatteryStatusChanged = { isBatteryIgnored = it }
                     )
@@ -209,8 +204,7 @@ fun OemProtectionDialog(
                     // ── STEP 2: OEM Auto-Start & Background Launch ──────────────────
                     OemAutostartCard(
                         context = context,
-                        shortName = shortName,
-                        stepInstructions = stepInstructions
+                        profile = profile
                     )
 
                     // ── STEP 3: Recent Apps Lock (Collapsible) ─────────────────────

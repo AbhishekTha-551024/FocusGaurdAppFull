@@ -5,7 +5,6 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.data.repository.FocusGuardRepository
-import com.focusguard.app.overlay.manager.BlockOverlayManager
 import com.focusguard.app.overlay.manager.OverlayBlockType
 import com.focusguard.app.service.GuardTimestamps
 import kotlinx.coroutines.CoroutineScope
@@ -30,7 +29,6 @@ class TargetAppPipeline(
     private val keywordDetectionHandler: KeywordDetectionHandler,
     private val heartbeatCoordinator: HeartbeatCoordinator,
     private val repository: FocusGuardRepository,
-    private val overlayManager: BlockOverlayManager,
     private val foregroundSessionTracker: ForegroundSessionTracker,
     private val timestamps: GuardTimestamps,
     private val blockedPackages: Set<String>,
@@ -99,7 +97,6 @@ class TargetAppPipeline(
                 )
                 return
             }
-            is HardBlockResult.HardBlockedButAllowed -> true
             is HardBlockResult.Clear -> false
         }
 

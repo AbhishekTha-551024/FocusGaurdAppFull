@@ -231,13 +231,13 @@ fun FeaturePermissionsDialog(
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Unrestricted Background (OEM Shield)",
+                                            text = "Unrestricted Background Battery",
                                             color = Color.White,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp
                                         )
                                         Text(
-                                            text = "Prevents system task killers (Vivo, Oppo, Xiaomi) from killing protection",
+                                            text = "Prevents Android battery savers from stopping FocusGuard in the background",
                                             color = White60,
                                             fontSize = 12.sp
                                         )

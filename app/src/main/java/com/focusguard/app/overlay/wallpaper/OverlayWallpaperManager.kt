@@ -89,12 +89,27 @@ class OverlayWallpaperManager @Inject constructor(
      */
     fun saveFromUri(uri: Uri): String? {
         return try {
-            val inputStream = context.contentResolver.openInputStream(uri)
-                ?: return null
+            val boundsOpts = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, boundsOpts)
+            } ?: return null
 
-            // Decode and re-encode as JPEG to normalize format
-            val sourceBitmap = BitmapFactory.decodeStream(inputStream)
-            inputStream.close()
+            val maxDimension = 1920
+            var sampleSize = 1
+            while ((boundsOpts.outWidth / sampleSize) > maxDimension ||
+                (boundsOpts.outHeight / sampleSize) > maxDimension
+            ) {
+                sampleSize *= 2
+            }
+
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+            }
+            val sourceBitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOpts)
+            }
 
             if (sourceBitmap == null) {
                 Log.e(TAG, "Failed to decode bitmap from URI")

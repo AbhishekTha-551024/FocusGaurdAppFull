@@ -32,6 +32,15 @@ internal class LauncherAttemptPolicy {
     @Synchronized
     fun onOverlayDismissed() {
         if (state == State.SHOWING) state = State.IDLE
+        lastAcceptedEventTime = Long.MIN_VALUE
+    }
+
+    @Synchronized
+    fun resetOnIdle(overlayShowing: Boolean) {
+        if (!overlayShowing && state != State.ATTACHING) {
+            state = State.IDLE
+            lastAcceptedEventTime = Long.MIN_VALUE
+        }
     }
 
     @Synchronized

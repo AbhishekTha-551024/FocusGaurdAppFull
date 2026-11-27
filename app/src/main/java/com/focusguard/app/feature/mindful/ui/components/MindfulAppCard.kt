@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.ui.components.AppIconView
-import com.focusguard.app.utils.AppIconLoader
 
 private val CardBg     = Color(0xFF0D2117)
 private val Emerald400 = Color(0xFF4ADE80)
@@ -26,7 +25,6 @@ private val TextMuted  = Color(0x99FFFFFF)
 fun MindfulAppCard(
     app: AppInfo,
     isMindful: Boolean,
-    iconLoader: AppIconLoader? = null,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {

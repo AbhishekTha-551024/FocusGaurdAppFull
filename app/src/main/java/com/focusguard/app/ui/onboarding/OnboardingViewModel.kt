@@ -85,7 +85,7 @@ class OnboardingViewModel @Inject constructor(
     }
 
     private fun isAccessibilityServiceEnabled(): Boolean {
-        return com.focusguard.app.recovery.AccessibilityRecoveryHelper.isAccessibilityConfiguredInSettings(context)
+        return com.focusguard.app.utils.AccessibilityStatusChecker.isAccessibilityConfiguredInSettings(context)
     }
 
     private fun isDeviceAdminActive(): Boolean {

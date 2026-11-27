@@ -124,9 +124,9 @@ class TamperResponsePolicyTest {
     }
 
     @Test
-    fun decide_insideScanWindow_selfA11yAttemptHealsInsteadOfBeingSwallowed() {
+    fun decide_insideScanWindow_selfA11yAttemptContestsWithoutNavigating() {
         assertEquals(
-            TamperResponse.HEAL_AND_COVER,
+            TamperResponse.CONTEST_WITHOUT_NAVIGATING,
             TamperResponsePolicy.decide(
                 isOemScanWindowActive = true,
                 isExemptFromSuppression = false,
@@ -149,8 +149,6 @@ class TamperResponsePolicyTest {
 
     @Test
     fun decide_liveReproScenario_isContestedAndNavigatesNowhere() {
-        // 22:18:30.065 on Vivo V2355: click on the FocusGuard row inside Accessibility Settings,
-        // 4 seconds after the connect that Vivo's own blanking caused. Previously SILENT.
         val targetName = TamperResponsePolicy.TARGET_ACCESSIBILITY_SETTINGS
         val reason = "Direct Click on FocusGuard in Accessibility Settings"
         val response = TamperResponsePolicy.decide(
@@ -165,13 +163,13 @@ class TamperResponsePolicyTest {
                 OverlayBlockType.SETTINGS_TAMPER
             )
         )
-        assertEquals(TamperResponse.HEAL_AND_COVER, response)
+        assertEquals(TamperResponse.CONTEST_WITHOUT_NAVIGATING, response)
     }
 
     // ── pacing of the contest that no longer navigates away ─────────────────────────────────
 
     /**
-     * HEAL_AND_COVER leaves the user sitting on the Accessibility details screen, whose content
+     * CONTEST_WITHOUT_NAVIGATING leaves the user sitting on the Accessibility details screen, whose content
      * stream re-detects the same attempt several times per second. The first attempt must always
      * be answered instantly; repeats inside the debounce may not stack Toasts, haptics, secure
      * writes and full-screen gate launches.

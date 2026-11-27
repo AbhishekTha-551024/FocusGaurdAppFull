@@ -29,7 +29,6 @@ class SessionViewModel @Inject constructor(
     private val _searchQuery = MutableStateFlow("")
     private val _selectedDuration = MutableStateFlow(preferences.syncSessionTotalMinutes)
     private val _showPackingDialog = MutableStateFlow(false)
-    private val _showAbortDialog = MutableStateFlow(false)
     private val _errorMessage = MutableStateFlow<String?>(null)
     private val _draftSuitcase = MutableStateFlow<Set<String>>(preferences.syncSuitcasePackages)
 
@@ -40,7 +39,6 @@ class SessionViewModel @Inject constructor(
         _selectedDuration,
         _draftSuitcase,
         _showPackingDialog,
-        _showAbortDialog,
         _errorMessage
     ) { args: Array<Any?> ->
         val sessionState = args[0] as SessionBlockManager.SessionUiState
@@ -51,8 +49,7 @@ class SessionViewModel @Inject constructor(
         @Suppress("UNCHECKED_CAST")
         val draftSuitcase = args[4] as Set<String>
         val showPacking = args[5] as Boolean
-        val showAbort = args[6] as Boolean
-        val err = args[7] as String?
+        val err = args[6] as String?
 
         val filteredApps = if (query.isBlank()) {
             apps
@@ -75,7 +72,6 @@ class SessionViewModel @Inject constructor(
             totalSessionsCompleted = sessionState.totalSessionsCompleted,
             totalMinutesCompleted = sessionState.totalMinutesCompleted,
             showPackingDialog = showPacking,
-            showAbortDialog = showAbort,
             errorMessage = err
         )
     }.stateIn(
@@ -93,9 +89,6 @@ class SessionViewModel @Inject constructor(
             is SessionUiEvent.StartSession -> startSession()
             is SessionUiEvent.OpenPackingDialog -> openPackingDialog()
             is SessionUiEvent.ClosePackingDialog -> closePackingDialog()
-            is SessionUiEvent.OpenAbortDialog -> openAbortDialog()
-            is SessionUiEvent.CloseAbortDialog -> closeAbortDialog()
-            is SessionUiEvent.ConfirmEmergencyAbort -> confirmEmergencyAbort()
         }
     }
 
@@ -177,12 +170,4 @@ class SessionViewModel @Inject constructor(
     fun closePackingDialog() {
         _showPackingDialog.value = false
     }
-
-    fun openAbortDialog() {}
-
-    fun closeAbortDialog() {
-        _showAbortDialog.value = false
-    }
-
-    fun confirmEmergencyAbort() {}
 }

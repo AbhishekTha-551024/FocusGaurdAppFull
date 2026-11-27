@@ -29,6 +29,7 @@ import com.focusguard.app.feature.session.ui.SessionUiState
 import com.focusguard.app.feature.session.ui.SessionDialerLauncher
 import com.focusguard.app.ui.components.AppIconView
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 private val CardBg = Color(0xFF0D2117)
 private val Emerald500 = Color(0xFF22C55E)
@@ -42,9 +43,6 @@ fun ActiveSessionHudCard(
     sessionState: SessionUiState,
     availableApps: List<AppInfo>,
     onOpenPacking: () -> Unit,
-    onRequestAbort: () -> Unit,
-    onConfirmAbort: () -> Unit,
-    onDismissAbort: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -76,9 +74,9 @@ fun ActiveSessionHudCard(
     val hours = currentRemainingMillis / (1000 * 60 * 60)
 
     val formattedTime = if (hours > 0) {
-        String.format("%02d:%02d:%02d", hours, minutes, seconds)
+        String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
     } else {
-        String.format("%02d:%02d", minutes, seconds)
+        String.format(Locale.US, "%02d:%02d", minutes, seconds)
     }
 
     val packedAppInfos = remember(sessionState.packedPackages, availableApps) {

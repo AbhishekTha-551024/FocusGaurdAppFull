@@ -12,7 +12,7 @@ import org.junit.Test
  * The blindfold silences every non-self tamper class while it is open, so an arm that is not
  * backed by evidence of a scan is pure cost. The case that matters most: the connect right after a
  * reboot lands on the launcher, not on Settings, and used to hand the attacker a blindfold exactly
- * when the boot recovery is running.
+ * when Accessibility reconnects after a reboot or Settings exit.
  */
 class OemScanWindowPolicyTest {
 
@@ -59,7 +59,7 @@ class OemScanWindowPolicyTest {
             "com.android.launcher3",
             "com.bbk.launcher2",
             "com.google.android.apps.nexuslauncher",
-            "com.focusguard.app",          // BootCover overlay / our own screen
+            "com.focusguard.app",          // FocusGuard app screens
             "com.google.android.youtube",
             "com.android.systemui"
         )) {

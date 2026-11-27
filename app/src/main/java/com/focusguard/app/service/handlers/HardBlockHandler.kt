@@ -24,7 +24,6 @@ sealed interface HardBlockResult {
     ) : HardBlockResult
 
     data object Clear : HardBlockResult
-    data object HardBlockedButAllowed : HardBlockResult
 }
 
 @Singleton
@@ -98,6 +97,6 @@ class HardBlockHandler @Inject constructor(
             )
         }
 
-        return if (isHardBlocked) HardBlockResult.HardBlockedButAllowed else HardBlockResult.Clear
+        return HardBlockResult.Clear
     }
 }

@@ -89,6 +89,10 @@ internal class AccessibilityEventRouter(
         val isPackageChanged = pkg != runtime.foregroundSessionTracker.currentPackage
         val isWindowTransition = e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
 
+        if (isPackageChanged && !service.isLauncherPackage(pkg)) {
+            runtime.deps.launcherEventHandler.cancelRecheck()
+        }
+
         if (runtime.windowGuardPipeline.process(
                 pkg = pkg,
                 isPackageChanged = isPackageChanged,
@@ -134,7 +138,8 @@ internal class AccessibilityEventRouter(
                         nowRealtime = nowRealtime,
                         onTriggerBlock = { sourcePkg, reason, blockType, targetName, desc ->
                             service.triggerBlock(sourcePkg, reason, blockType, targetName, desc)
-                        }
+                        },
+                        isDeviceAdminActive = isDeviceAdminCurrentlyActive
                     )) {
                     return
                 }
@@ -165,7 +170,8 @@ internal class AccessibilityEventRouter(
                                 blockType = OverlayBlockType.UNINSTALL_ATTEMPT,
                                 customToastMessage = toastMsg
                             )
-                        }
+                        },
+                        isDeviceAdminActive = isDeviceAdminCurrentlyActive
                     )) {
                     return
                 }
@@ -192,7 +198,8 @@ internal class AccessibilityEventRouter(
                         getCachedAppLabel = { service.cachedAppLabel(it) },
                         onHandleSecurityTamper = { sourcePkg, reason, targetName, blockType, toastMsg ->
                             service.handleSecurityTamper(sourcePkg, reason, targetName, blockType, toastMsg)
-                        }
+                        },
+                        isOnboardingComplete = isOnboardingDone
                     )) {
                     return
                 }

@@ -49,8 +49,6 @@ class TamperResponseHandler @Inject constructor(
         showHudToast: (String) -> Unit,
         sendGlobalAction: (Int) -> Boolean,
         launchHomeIntent: () -> Unit,
-        onHealAccessibilityInPlace: () -> Boolean,
-        onShowRecoveryCover: () -> Unit,
         postDelayed: (delayMs: Long, action: () -> Unit) -> Unit,
         onTriggerBlockWithHomeAlreadySent: (
             sourcePackage: String,
@@ -62,9 +60,9 @@ class TamperResponseHandler @Inject constructor(
         scope: CoroutineScope
     ) {
         // ── OEM SCAN SUPPRESSION GUARD ────────────────────────────────
-        // Vivo iManager temporarily clears ENABLED_ACCESSIBILITY_SERVICES during
-        // its security scan (2-5 s). Calling performGlobalAction(HOME) inside that window triggers
-        // Vivo's anti-tapjacking watchdog, which force-unbinds us. The scan window therefore
+        // Some OEM security managers temporarily clear ENABLED_ACCESSIBILITY_SERVICES during
+        // a security scan (2-5 s). Calling performGlobalAction(HOME) inside that window can trigger
+        // an OEM anti-tapjacking watchdog, which force-unbinds us. The scan window therefore
         // changes HOW we respond — never WHETHER an attempt on our own accessibility service is
         // noticed: blanking the setting is itself triggered by the user entering Settings, so
         // suppressing the attempt used to hand over the exact window in which the toggle flips.
@@ -89,8 +87,8 @@ class TamperResponseHandler @Inject constructor(
         // 1. Post a clean native HUD Toast explaining the protection
         showHudToast(message)
 
-        if (response == TamperResponse.HEAL_AND_COVER) {
-            contestWithoutNavigating(sourcePackage, targetName, onHealAccessibilityInPlace, onShowRecoveryCover)
+        if (response == TamperResponse.CONTEST_WITHOUT_NAVIGATING) {
+            Log.w(TAG, "OEM scan window active: contested [$targetName] without global action (pkg=$sourcePackage)")
             logTamper(scope, targetName, sourcePackage, reason)
             return
         }
@@ -123,34 +121,6 @@ class TamperResponseHandler @Inject constructor(
         }
 
         logTamper(scope, targetName, sourcePackage, reason)
-    }
-
-    /**
-     * Tapjacking-safe contest of an attempt on FocusGuard's own Accessibility Service.
-     *
-     * No global action is performed. The secure setting is re-asserted instead, which the OS
-     * honours in well under 100 ms (measured on Vivo V2355: unbind -> re-bind in 69 ms). The
-     * full-screen recovery gate is shown only when that silent heal cannot be verified — i.e.
-     * WRITE_SECURE_SETTINGS is missing or the OEM re-blanked the value — because then the Toast
-     * alone would leave the toggle genuinely off.
-     */
-    private fun contestWithoutNavigating(
-        sourcePackage: String,
-        targetName: String,
-        onHealAccessibilityInPlace: () -> Boolean,
-        onShowRecoveryCover: () -> Unit
-    ) {
-        val isHealed = try {
-            onHealAccessibilityInPlace()
-        } catch (e: Exception) {
-            Log.e(TAG, "In-place accessibility re-assert failed", e)
-            false
-        }
-        Log.w(
-            TAG,
-            "OEM scan window active: contested [$targetName] without global action (pkg=$sourcePackage) | silentHealVerified=$isHealed"
-        )
-        if (!isHealed) onShowRecoveryCover()
     }
 
     private fun logTamper(

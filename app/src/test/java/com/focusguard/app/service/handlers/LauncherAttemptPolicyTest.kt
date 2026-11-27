@@ -46,6 +46,28 @@ class LauncherAttemptPolicyTest {
     }
 
     @Test
+    fun `allows a back-to-back attempt immediately after dismiss even with same timestamp`() {
+        val policy = LauncherAttemptPolicy()
+
+        assertTrue(policy.begin(eventTime = 500L, overlayShowing = false))
+        policy.onOverlayAttached()
+        policy.onOverlayDismissed()
+
+        assertTrue(policy.begin(eventTime = 500L, overlayShowing = false))
+    }
+
+    @Test
+    fun `resetOnIdle clears stale state so next attempt is not skipped`() {
+        val policy = LauncherAttemptPolicy()
+
+        assertTrue(policy.begin(eventTime = 500L, overlayShowing = false))
+        policy.onOverlayAttached()
+        policy.resetOnIdle(overlayShowing = false)
+
+        assertTrue(policy.begin(eventTime = 500L, overlayShowing = false))
+    }
+
+    @Test
     fun `does not accept duplicate or older event timestamps`() {
         val policy = LauncherAttemptPolicy()
 

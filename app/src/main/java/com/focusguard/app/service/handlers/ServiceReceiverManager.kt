@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.receiver.NewAppInstallReceiver
 import com.focusguard.app.service.FocusGuardAccessibilityService
@@ -69,11 +70,12 @@ class ServiceReceiverManager @Inject constructor(
         if (!isRefreshCachesReceiverRegistered) {
             val refreshFilter = IntentFilter(FocusGuardAccessibilityService.ACTION_REFRESH_CACHES)
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    context.registerReceiver(refreshCachesReceiver, refreshFilter, Context.RECEIVER_NOT_EXPORTED)
-                } else {
-                    context.registerReceiver(refreshCachesReceiver, refreshFilter)
-                }
+                ContextCompat.registerReceiver(
+                    context,
+                    refreshCachesReceiver,
+                    refreshFilter,
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+                )
                 isRefreshCachesReceiverRegistered = true
                 Log.d(TAG, "REFRESH_CACHES receiver registered.")
             } catch (e: Exception) {
@@ -92,11 +94,12 @@ class ServiceReceiverManager @Inject constructor(
                 addAction(Intent.ACTION_PACKAGE_ADDED)
                 addDataScheme("package")
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(newAppInstallReceiver, packageFilter, Context.RECEIVER_EXPORTED)
-            } else {
-                context.registerReceiver(newAppInstallReceiver, packageFilter)
-            }
+            ContextCompat.registerReceiver(
+                context,
+                newAppInstallReceiver,
+                packageFilter,
+                ContextCompat.RECEIVER_EXPORTED
+            )
             isNewAppReceiverRegistered = true
             Log.i(TAG, "Dynamic NewAppInstallReceiver registered successfully.")
         } catch (e: Exception) {

@@ -69,12 +69,6 @@ class BrowserUrlTracker @Inject constructor(
     ): List<YouTubeContentItem> =
         youtubeExtractor.extractYouTubeMetadata(rootNode, event)
 
-    /**
-     * Deprecated: Raw C++ substring search lacked word boundaries and matched static UI buttons/menus.
-     * All keyword filtering is now strictly consolidated in KeywordBlocker Trie engine.
-     */
-    fun checkNativeKeywordsOnScreen(rootNode: AccessibilityNodeInfo?, keywords: Set<String>): String? = null
-
     fun extractYouTubeSearchQuery(rootNode: AccessibilityNodeInfo?): String? =
         youtubeExtractor.extractYouTubeSearchQuery(rootNode)
 

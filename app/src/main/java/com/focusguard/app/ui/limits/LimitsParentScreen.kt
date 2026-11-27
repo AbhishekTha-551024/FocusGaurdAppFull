@@ -183,7 +183,6 @@ fun LimitsParentScreen(
                             onRefreshPermissions = onTimeLimitRefresh,
                             onChallengeSuccess = onTimeLimitChallengeSuccess,
                             onCancelChallenge = onTimeLimitCancelChallenge,
-                            onCancelPendingChange = onTimeLimitCancelPendingChange,
                             onActivateChallenge = onTimeLimitActivateChallenge,
                             onDismissAccountability = onTimeLimitDismissAccountability
                         )
@@ -198,7 +197,6 @@ fun LimitsParentScreen(
                             onToggleSchedule = onToggleSchedule,
                             onChallengeSuccess = onScheduleChallengeSuccess,
                             onCancelChallenge = onScheduleCancelChallenge,
-                            onCancelPendingChange = onScheduleCancelPendingChange,
                             onActivateChallenge = onScheduleActivateChallenge,
                             onDismissAccountability = onScheduleDismissAccountability
                         )

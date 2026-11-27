@@ -6,7 +6,8 @@ import android.media.AudioManager
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.media.ToneGenerator
-import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
@@ -101,6 +102,12 @@ class AudioManagerHelper @Inject constructor(
             ensureAudibleAlertVolume(AudioManager.STREAM_ALARM, 0.6f)
             val toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 85)
             toneGenerator.startTone(toneType, durationMs)
+            Handler(Looper.getMainLooper()).postDelayed({
+                try {
+                    toneGenerator.release()
+                } catch (_: Exception) {
+                }
+            }, (durationMs.coerceAtLeast(0) + 150).toLong())
         } catch (e: Exception) {
             Log.w(TAG, "Failed to play focus bell tone: ${e.message}")
         }
@@ -120,12 +127,10 @@ class AudioManagerHelper @Inject constructor(
                 ?: return
 
             val ringtone = RingtoneManager.getRingtone(context, alertUri)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                ringtone?.audioAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            }
+            ringtone?.audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
             ringtone?.play()
             activeRingtone = ringtone
             isAlertOrBellActive.set(true)

@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val TAG = "FG:Recovery"
+private const val TAG = "FG:UptimeLedger"
 
 /**
  * UptimeLedger
@@ -19,9 +19,9 @@ private const val TAG = "FG:Recovery"
  *
  * The wall clock is user-editable, so an expiry compared against System.currentTimeMillis() can be
  * cancelled from Settings > Date & time: switch automatic time off, jump past the lock end, and the
- * lock reads as expired — which also stops accessibility auto-recovery and opens the uninstall
- * window. This ledger is built only from [SystemClock.elapsedRealtime] (Invariant Rule 4): it counts
- * real device uptime, ignores date and timezone changes, and resets exactly once per boot.
+ * lock reads as expired — opening the uninstall window early. This ledger is built only from
+ * [SystemClock.elapsedRealtime] (Invariant Rule 4): it counts real device uptime, ignores date and
+ * timezone changes, and resets exactly once per boot.
  *
  * Chain rule: total = persistedBase + (elapsedRealtime - persistedAnchor) while the boot identity is
  * unchanged. A reboot or a clock-epoch change breaks the chain, so only one capped
@@ -189,9 +189,8 @@ class UptimeLedger @Inject constructor(
          * Last verified answer to "is the timed lock still running?" from the monotonic gate,
          * published by the single evaluator
          * [com.focusguard.app.feature.settings.data.repository.ProtectionRepositoryImpl] so
-         * direct-boot readers that hold no repository —
-         * [com.focusguard.app.recovery.AccessibilityRecoveryHelper.isProtectionActive] — cannot be
-         * talked out of protection by a wall-clock change. Defaults to true (fail closed).
+         * direct-boot readers without a repository cannot be bypassed by wall-clock changes.
+         * Defaults to true (fail closed).
          */
         const val KEY_TIMED_LOCK_STILL_RUNNING = "protection_timed_lock_still_running"
 

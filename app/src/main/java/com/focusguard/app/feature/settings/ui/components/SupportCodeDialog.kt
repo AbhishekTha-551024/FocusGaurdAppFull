@@ -43,7 +43,7 @@ fun SupportCodeDialog(
 ) {
     val context = LocalContext.current
     var verificationResult by remember { mutableStateOf<SupportVerificationResult?>(null) }
-    var liveCooldownSeconds by remember { mutableStateOf(cooldownRemainingSeconds) }
+    var liveCooldownSeconds by remember { mutableLongStateOf(cooldownRemainingSeconds) }
 
     LaunchedEffect(cooldownRemainingSeconds) {
         if (cooldownRemainingSeconds > liveCooldownSeconds) {
@@ -75,7 +75,7 @@ fun SupportCodeDialog(
                 .wrapContentHeight()
                 .padding(16.dp),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = RecoverySurface)
+            colors = CardDefaults.cardColors(containerColor = SupportSurface)
         ) {
             Column(
                 modifier = Modifier

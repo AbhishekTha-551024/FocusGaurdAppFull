@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import com.focusguard.app.receiver.FocusGuardDeviceAdminReceiver
+import com.focusguard.app.utils.OemCompatibility
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -128,44 +129,20 @@ class CapabilityManager @Inject constructor(
                 }
             }
 
-            Capability.BATTERY_OPTIMIZATION -> {
-                try {
-                    Intent(
-                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                        Uri.parse("package:${context.packageName}")
-                    ).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
-                } catch (_: Exception) {
-                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
-                }
-            }
+            Capability.BATTERY_OPTIMIZATION ->
+                OemCompatibility.getDirectBatteryExemptionIntent(context)
 
-            Capability.OEM_BACKGROUND -> {
-                // Fallback to application settings
-                Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.parse("package:${context.packageName}")
-                ).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-            }
+            Capability.OEM_BACKGROUND ->
+                OemCompatibility.getAutostartIntent(context)
         }
     }
 
     /**
      * Builds the best-effort overlay permission intent for any Android device.
      *
-     * Problem: On Vivo (ColorOS/OriginOS), Xiaomi (MIUI), and some Samsung builds,
-     * `Settings.ACTION_MANAGE_OVERLAY_PERMISSION` with `package:com.focusguard.app` URI
-     * either (a) opens a generic apps list without pre-selecting FocusGuard, or (b) crashes.
-     *
-     * Strategy:
-     *  1. Try direct URI intent (works on stock Android, Pixel, most devices).
-     *  2. If that fails or device is a known OEM, fall back to the generic list.
-     *     The generic list still works — the user just needs to scroll and find FocusGuard.
+     * On some OEM ROMs `Settings.ACTION_MANAGE_OVERLAY_PERMISSION` with `package:` URI
+     * opens a generic list or cannot resolve directly, so we check `resolveActivity` first
+     * and fall back to the standard overlay list intent.
      */
     private fun buildOverlayPermissionIntent(): Intent {
         val directIntent = Intent(

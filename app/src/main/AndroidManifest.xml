@@ -16,7 +16,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Required to query installed packages for detection logic (API 30+) -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
 
     <!-- Receive boot completed to re-arm the service after reboot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -54,7 +56,7 @@
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
-    <!-- Wake lock to ensure boot receiver can complete recovery before CPU sleeps -->
+    <!-- Wake lock to ensure background workers and boot receiver work complete before CPU sleeps -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Internet access — required by AdultContentVpnService for upstream DNS forwarding
@@ -99,18 +101,6 @@
             android:excludeFromRecents="true" />
 
         <!-- ============================================================
-             ACCESSIBILITY RECOVERY FULL-SCREEN SHIELD ACTIVITY
-             ============================================================ -->
-        <activity
-            android:name=".ui.recovery.AccessibilityRecoveryActivity"
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:theme="@style/Theme.FocusGuard"
-            android:showWhenLocked="true"
-            android:turnScreenOn="true"
-            android:excludeFromRecents="true" />
-
-        <!-- ============================================================
              ACCESSIBILITY SERVICE
              ============================================================ -->
         <service
@@ -125,18 +115,6 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
-        </service>
-
-        <!-- ============================================================
-             BOOT COVER SHIELD SERVICE (Temporary Post-Boot Intercept)
-             ============================================================ -->
-        <service
-            android:name=".service.BootCoverService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Temporary boot shield cover overlay while accessibility service connects" />
         </service>
 
         <!-- ============================================================
@@ -215,23 +193,6 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
-            </intent-filter>
-        </receiver>
-
-        <!-- ============================================================
-             PACKAGE REMOVED RECEIVER (Anti-Clone-Uninstall Defense)
-             Fires when com.focusguard.app is removed or changed —
-             detects OEM Dual App clone removal which can disable the
-             primary user's Accessibility Service on some OEMs.
-             ============================================================ -->
-        <receiver
-            android:name=".receiver.PackageRemovedReceiver"
-            android:enabled="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.PACKAGE_REMOVED" />
-                <action android:name="android.intent.action.PACKAGE_CHANGED" />
-                <data android:scheme="package" />
             </intent-filter>
         </receiver>
 

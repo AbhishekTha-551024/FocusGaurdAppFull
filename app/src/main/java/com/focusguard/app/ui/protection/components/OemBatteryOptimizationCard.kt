@@ -19,13 +19,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.ui.theme.*
-import com.focusguard.app.utils.BatteryOptimizationHelper
-import com.focusguard.app.utils.OemBrand
+import com.focusguard.app.utils.OemCompatibility
+import com.focusguard.app.utils.OemGuidanceProfile
 
 @Composable
 fun OemBatteryOptimizationCard(
     context: Context,
-    brand: OemBrand,
+    profile: OemGuidanceProfile,
     isBatteryIgnored: Boolean,
     onBatteryStatusChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -63,7 +63,7 @@ fun OemBatteryOptimizationCard(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (brand == OemBrand.SAMSUNG) "Step 1: Put App to Sleep OFF" else "Step 1: Battery Saver Exemption",
+                        text = profile.batteryCardTitle,
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
@@ -77,11 +77,7 @@ fun OemBatteryOptimizationCard(
             }
 
             Text(
-                text = if (brand == OemBrand.SAMSUNG) {
-                    "Samsung One UI app ko sleep mode me daal deta hai. Set Battery to 'Unrestricted' so FocusGuard never gets paused."
-                } else {
-                    "Android battery saver ko FocusGuard ko background me sleep me daalne se rokein."
-                },
+                text = profile.batteryCardDescription,
                 color = White60,
                 fontSize = 12.sp,
                 lineHeight = 16.sp
@@ -89,8 +85,8 @@ fun OemBatteryOptimizationCard(
 
             Button(
                 onClick = {
-                    BatteryOptimizationHelper.requestBatteryOptimizationExemption(context)
-                    onBatteryStatusChanged(BatteryOptimizationHelper.isBatteryOptimizationIgnored(context))
+                    OemCompatibility.requestBatteryOptimizationExemption(context)
+                    onBatteryStatusChanged(OemCompatibility.isBatteryOptimizationIgnored(context))
                 },
                 modifier = Modifier
                     .fillMaxWidth()

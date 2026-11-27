@@ -15,6 +15,5 @@ data class SessionUiState(
     val totalSessionsCompleted: Int = 0,
     val totalMinutesCompleted: Long = 0L,
     val showPackingDialog: Boolean = false,
-    val showAbortDialog: Boolean = false,
     val errorMessage: String? = null
 )

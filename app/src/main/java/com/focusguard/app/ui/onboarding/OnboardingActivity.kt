@@ -41,6 +41,7 @@ import com.focusguard.app.feature.settings.ui.SettingsViewModel
 import com.focusguard.app.feature.timelimits.ui.TimeLimitViewModel
 import com.focusguard.app.receiver.FocusGuardDeviceAdminReceiver
 import com.focusguard.app.core.common.constants.Timings
+import com.focusguard.app.domain.policy.LoginEntryPolicy
 import com.focusguard.app.feature.auth.ui.components.SignInRequiredDialog
 import com.focusguard.app.ui.commitment.CommitmentRestoreGate
 import com.focusguard.app.ui.navigation.MainBottomBar
@@ -151,11 +152,16 @@ class OnboardingActivity : ComponentActivity() {
                             .fillMaxSize()
                             .background(Forest950)
                     )
-                } else if (authState.user == null) {
+                } else if (LoginEntryPolicy.shouldShowLoginScreen(
+                        isSignedIn = authState.user != null,
+                        isOnboardingComplete = isOnboardingComplete
+                    )
+                ) {
                     LoginScreen(
                         isLoading = authState.isLoading,
                         errorMessage = authState.errorMessage,
-                        onSignInWithGoogle = { authViewModel.signInWithGoogle(this@OnboardingActivity) }
+                        onSignInWithGoogle = { authViewModel.signInWithGoogle(this@OnboardingActivity) },
+                        onContinueWithoutLogin = { onboardingViewModel.completeOnboarding() }
                     )
                 } else if (isOemGuidanceOpen) {
                     OemGuidanceScreen(
@@ -172,9 +178,6 @@ class OnboardingActivity : ComponentActivity() {
                         onOpenPacking = { sessionViewModel.openPackingDialog() },
                         onClosePacking = { sessionViewModel.closePackingDialog() },
                         onStartSession = { sessionViewModel.startSession() },
-                        onRequestAbort = { sessionViewModel.openAbortDialog() },
-                        onConfirmAbort = { sessionViewModel.confirmEmergencyAbort() },
-                        onDismissAbort = { sessionViewModel.closeAbortDialog() },
                         onTogglePackageInSuitcase = { pkg -> sessionViewModel.togglePackageInSuitcase(pkg) },
                         onQuickPackUtilities = { apps -> sessionViewModel.quickPackUtilities(apps) },
                         onSearchSuitcaseQueryChange = { q -> sessionViewModel.setSearchQuery(q) },
@@ -182,7 +185,7 @@ class OnboardingActivity : ComponentActivity() {
                     )
                 } else if (CloudSyncStartupGate.shouldWaitForSettings(
                         isAuthResolved = authState.isAuthResolved,
-                        isSignedIn = true,
+                        isSignedIn = authState.user != null,
                         isLocalSettingsReady = settingsUiState.isInitialSettingsSnapshotLoaded,
                         syncStatus = cloudSyncStatus
                     )

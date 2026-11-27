@@ -45,7 +45,7 @@ fun AboutFocusGuardSection(modifier: Modifier = Modifier) {
                     fontSize = 14.sp
                 )
                 Text(
-                    text = "FocusGuard runs 100% locally on your device. Your app usage, blocked keywords, and schedules are stored securely in your phone's encrypted sandbox and are never uploaded to any remote server.",
+                    text = "Core blocking runs locally on your device. If you choose to sign in with Google or link an Accountability Partner, your blocklist, schedules, keywords, and device protection status sync with Firebase.",
                     color = White60,
                     fontSize = 12.sp,
                     lineHeight = 17.sp

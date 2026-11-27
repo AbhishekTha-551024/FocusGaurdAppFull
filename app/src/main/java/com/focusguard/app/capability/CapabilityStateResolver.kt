@@ -218,15 +218,15 @@ class CapabilityStateResolver @Inject constructor(
             Capability.OEM_BACKGROUND -> CapabilityDetails(
                 capability = capability,
                 state = currentState,
-                title = "Device Autostart & Keep-Alive",
-                featureName = "OEM System Settings",
-                whyNeeded = "Custom OEM interfaces (MIUI, ColorOS, OxygenOS, One UI) require enabling Autostart to prevent app killing.",
+                title = "Background Battery & Keep-Alive",
+                featureName = "Background Activity Settings",
+                whyNeeded = "Android devices may restrict background services unless battery usage is set to Unrestricted or background activity is allowed.",
                 benefits = listOf(
-                    "Immunity to OEM task-killer aggressive cleanup",
-                    "Persistent restart after device reboot"
+                    "Prevents aggressive background cleanup",
+                    "Keeps protection active across screen-off and restarts"
                 ),
-                privacyPromise = "One-time hardware configuration guidance for your specific device brand.",
-                actionButtonText = "Configure Device Settings"
+                privacyPromise = "One-time device battery and background configuration.",
+                actionButtonText = "Open Background Settings"
             )
         }
     }

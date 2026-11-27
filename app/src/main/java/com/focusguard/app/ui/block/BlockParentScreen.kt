@@ -16,12 +16,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.focusguard.app.core.database.entity.BlockedKeywordEntity
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.appblocker.ui.AppBlockerScreen
@@ -33,7 +31,6 @@ import com.focusguard.app.feature.mindful.ui.MindfulAppsScreen
 import com.focusguard.app.feature.mindful.ui.MindfulAppsUiState
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.ui.theme.FocusGuardTheme
-import com.focusguard.app.utils.AppIconLoader
 import androidx.compose.material.icons.filled.SelfImprovement
 import kotlinx.coroutines.launch
 
@@ -80,8 +77,6 @@ fun BlockParentScreen(
     }
     val coroutineScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    val context = LocalContext.current
-    val iconLoader = remember { AppIconLoader(context) }
 
     FocusGuardTheme {
         Column(
@@ -199,21 +194,17 @@ fun BlockParentScreen(
                     0 -> {
                         AppBlockerScreen(
                             uiState = appBlockerState,
-                            iconLoader = iconLoader,
                             onSearchQueryChange = onAppSearchQueryChange,
                             onToggleBlock = onToggleAppBlock,
                             onChallengeSuccess = onAppChallengeSuccess,
                             onCancelChallenge = onAppCancelChallenge,
-                            onCancelPendingChange = onAppCancelPendingChange,
                             onActivateChallenge = onAppActivateChallenge,
-                            onDismissAccountability = onAppDismissAccountability,
-                            onBack = null
+                            onDismissAccountability = onAppDismissAccountability
                         )
                     }
                     1 -> {
                         MindfulAppsScreen(
                             uiState = mindfulAppsState,
-                            iconLoader = iconLoader,
                             onSearchQueryChange = onMindfulSearchQueryChange,
                             onToggleMindfulApp = onToggleMindfulApp,
                             onConfirmAddMindfulApp = onConfirmAddMindfulApp,
@@ -233,10 +224,8 @@ fun BlockParentScreen(
                             onSearchQueryChange = onKeywordSearchQueryChange,
                             onChallengeSuccess = onKeywordChallengeSuccess,
                             onCancelChallenge = onKeywordCancelChallenge,
-                            onCancelPendingChange = onKeywordCancelPendingChange,
                             onActivateChallenge = onKeywordActivateChallenge,
-                            onDismissAccountability = onKeywordDismissAccountability,
-                            onBack = {}
+                            onDismissAccountability = onKeywordDismissAccountability
                         )
                     }
                 }

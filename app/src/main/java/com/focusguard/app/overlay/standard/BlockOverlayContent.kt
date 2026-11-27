@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -70,10 +71,27 @@ fun BlockOverlayContent(
     holdUntilForegroundChanges: Boolean = false,
     onDismiss: () -> Unit = {}
 ) {
-    val heading = remember(blockType, targetName) { resolveHeading(blockType, targetName) }
+    val baseHeading = remember(blockType, targetName) { resolveHeading(blockType, targetName) }
+    val localizedHeadline = baseHeading.headlineResId?.let { stringResource(it) } ?: baseHeading.headline
+    val heading = baseHeading.copy(headline = localizedHeadline)
     val accentColor = heading.accentColor
-    val resolvedDescription = remember(blockType, contextLine, targetName) {
-        resolveDescription(blockType, contextLine, targetName)
+    val localizedUninstallFallback = stringResource(com.focusguard.app.R.string.uninstall_protection_overlay_description)
+    val localizedDeviceAdminFallback = stringResource(com.focusguard.app.R.string.device_admin_protection_overlay_description)
+    val localizedAccessibilityFallback = stringResource(com.focusguard.app.R.string.accessibility_protection_overlay_description)
+    val resolvedDescription = remember(
+        blockType,
+        contextLine,
+        targetName,
+        localizedUninstallFallback,
+        localizedDeviceAdminFallback,
+        localizedAccessibilityFallback
+    ) {
+        when {
+            contextLine.isNullOrBlank() && blockType == OverlayBlockType.UNINSTALL_ATTEMPT -> localizedUninstallFallback
+            contextLine.isNullOrBlank() && blockType == OverlayBlockType.DEVICE_ADMIN_PROTECTION -> localizedDeviceAdminFallback
+            contextLine.isNullOrBlank() && blockType == OverlayBlockType.ACCESSIBILITY_PROTECTION -> localizedAccessibilityFallback
+            else -> resolveDescription(blockType, contextLine, targetName)
+        }
     }
     val preset = OVERLAY_PRESETS.getOrElse(presetId) { OVERLAY_PRESETS[0] }
 

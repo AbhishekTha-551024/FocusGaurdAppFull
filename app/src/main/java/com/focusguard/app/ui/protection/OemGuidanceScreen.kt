@@ -1,7 +1,6 @@
 package com.focusguard.app.ui.protection
 
 import android.content.Context
-import android.os.Build
 import android.os.PowerManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -28,9 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.ui.protection.components.OemGuidanceAutostartCard
 import com.focusguard.app.ui.protection.components.OemGuidanceRecentAppsCard
-import com.focusguard.app.ui.protection.components.OemLauncherUtils
 import com.focusguard.app.ui.theme.FocusGuardTheme
-import com.focusguard.app.utils.BatteryOptimizationHelper
+import com.focusguard.app.utils.OemCompatibility
 
 private val Navy900 = Color(0xFF07140D)
 private val Navy800 = Color(0xFF0E2419)
@@ -45,11 +43,10 @@ fun OemGuidanceScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val brand = remember { BatteryOptimizationHelper.getOemBrand() }
+    val oemProfile = remember { OemCompatibility.getGuidanceProfile(context) }
 
     var isBatteryOptimizationIgnored by remember {
-        val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        mutableStateOf(powerManager?.isIgnoringBatteryOptimizations(context.packageName) ?: false)
+        mutableStateOf(OemCompatibility.isBatteryOptimizationIgnored(context))
     }
 
     FocusGuardTheme {
@@ -123,13 +120,13 @@ fun OemGuidanceScreen(
                             }
                             Column {
                                 Text(
-                                    text = "Device: ${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}",
+                                    text = "Unrestricted Battery Usage",
                                     color = Color.White,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Aggressive battery savers can kill accessibility services. Follow the steps below for 100% reliable protection.",
+                                    text = "Allow FocusGuard to run in the background without battery restrictions so protection stays active.",
                                     color = White60,
                                     fontSize = 12.sp,
                                     lineHeight = 16.sp
@@ -185,9 +182,8 @@ fun OemGuidanceScreen(
                             )
                             Button(
                                 onClick = {
-                                    OemLauncherUtils.requestIgnoreBatteryOptimization(context)
-                                    val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-                                    isBatteryOptimizationIgnored = powerManager?.isIgnoringBatteryOptimizations(context.packageName) ?: false
+                                    OemCompatibility.requestBatteryOptimizationExemption(context)
+                                    isBatteryOptimizationIgnored = OemCompatibility.isBatteryOptimizationIgnored(context)
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -206,8 +202,8 @@ fun OemGuidanceScreen(
                         }
                     }
 
-                    // Step 2: OEM Specific Autostart
-                    OemGuidanceAutostartCard(context = context, brand = brand)
+                    // Step 2: OEM Specific Autostart or App Battery Settings
+                    OemGuidanceAutostartCard(context = context, profile = oemProfile)
 
                     // Step 3: Recent Apps Lock Guidance & Heartbeat
                     OemGuidanceRecentAppsCard()

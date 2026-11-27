@@ -20,9 +20,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.focusguard.app.core.designsystem.theme.RecoveryAccent
-import com.focusguard.app.core.designsystem.theme.RecoveryBorder
-import com.focusguard.app.core.designsystem.theme.RecoverySurfaceRaised
+import com.focusguard.app.core.designsystem.theme.SupportAccent
+import com.focusguard.app.core.designsystem.theme.SupportBorder
+import com.focusguard.app.core.designsystem.theme.SupportSurfaceRaised
 import com.focusguard.app.core.designsystem.theme.White60
 
 @Composable
@@ -34,8 +34,8 @@ fun SupportCodeEmailSection(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(RecoverySurfaceRaised)
-            .border(1.dp, RecoveryBorder, RoundedCornerShape(12.dp))
+            .background(SupportSurfaceRaised)
+            .border(1.dp, SupportBorder, RoundedCornerShape(12.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -43,7 +43,7 @@ fun SupportCodeEmailSection(
         Icon(
             imageVector = Icons.Default.Email,
             contentDescription = null,
-            tint = RecoveryAccent
+            tint = SupportAccent
         )
         Text(
             text = userEmail?.takeIf { it.isNotBlank() } ?: "No email address available",

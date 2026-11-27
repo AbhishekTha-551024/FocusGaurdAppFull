@@ -65,6 +65,8 @@ private const val HOLD_MOUNT_GRACE_MS = 1500L
 
 enum class OverlayBlockType {
     UNINSTALL_ATTEMPT,
+    DEVICE_ADMIN_PROTECTION,
+    ACCESSIBILITY_PROTECTION,
     SETTINGS_TAMPER,
     APP_BLOCK,
     KEYWORD_BLOCK,
@@ -531,14 +533,15 @@ class BlockOverlayManager @Inject constructor(
 
     private fun sendToHome(context: Context) {
         try {
-            (context as? com.focusguard.app.service.FocusGuardAccessibilityService)?.sendGlobalAction(
-                AccessibilityService.GLOBAL_ACTION_HOME
-            )
-            val homeIntent = Intent(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_HOME)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            val handledGlobally = (context as? com.focusguard.app.service.FocusGuardAccessibilityService)
+                ?.sendGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) == true
+            if (!handledGlobally) {
+                val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+                    addCategory(Intent.CATEGORY_HOME)
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                }
+                context.startActivity(homeIntent)
             }
-            context.startActivity(homeIntent)
             Log.i(TAG, "Sent user to Home screen after overlay time ended.")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to send to Home screen: ${e.message}", e)

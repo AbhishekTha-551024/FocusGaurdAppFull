@@ -244,9 +244,17 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
         @Volatile
         var adminActivationAllowedUntil: Long = 0L
 
+        @Volatile
+        var authorizedAdminTeardownUntil: Long = 0L
+
         fun allowAdminActivationWindow() {
             adminActivationAllowedUntil = android.os.SystemClock.elapsedRealtime() + 90_000L
             Log.d(TAG, "Admin activation temporary window allowed for 90s")
+        }
+
+        fun allowAuthorizedAdminTeardown(windowMs: Long = 15_000L) {
+            authorizedAdminTeardownUntil = android.os.SystemClock.elapsedRealtime() + windowMs
+            Log.d(TAG, "Authorized admin teardown window allowed for ${windowMs}ms")
         }
 
         fun updateDeviceAdminCache(isActive: Boolean) {

@@ -56,6 +56,16 @@ class TamperResponseHandlerTest {
     }
 
     @Test
+    fun isExemptFromSuppression_whenAccessibilityProtectionBlockType_returnsTrue() {
+        val result = TamperResponseHandler.isExemptFromSuppression(
+            targetName = "Accessibility Settings",
+            blockType = OverlayBlockType.ACCESSIBILITY_PROTECTION,
+            reason = "FocusGuard Accessibility detail screen blocked"
+        )
+        assertTrue(result)
+    }
+
+    @Test
     fun isExemptFromSuppression_whenNormalSettingTamper_returnsFalse() {
         val result = TamperResponseHandler.isExemptFromSuppression(
             targetName = "Developer Options",

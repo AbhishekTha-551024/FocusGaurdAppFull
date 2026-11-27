@@ -1,7 +1,6 @@
 package com.focusguard.app.feature.keywordblocker.ui
 
 import android.content.Context
-import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -23,14 +22,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.feature.keywordblocker.domain.model.BlockedKeyword
 import com.focusguard.app.feature.keywordblocker.ui.components.BlockedWebsiteRow
 import com.focusguard.app.feature.keywordblocker.ui.components.KeywordDialogHost
+import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
 
 private val Navy900   = Color(0xFF07140D)
@@ -74,17 +71,13 @@ fun KeywordBlockerScreen(
     onSearchQueryChange: (String) -> Unit,
     onChallengeSuccess: (Context) -> Unit = {},
     onCancelChallenge: () -> Unit = {},
-    onCancelPendingChange: (Long) -> Unit = {},
     onActivateChallenge: (ChallengeType, String) -> Unit = { _, _ -> },
     onDismissAccountability: () -> Unit = {},
-    onClearError: () -> Unit = {},
-    onBack: () -> Unit = {}
+    onClearError: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var isAddWebsiteDialogOpen by remember { mutableStateOf(false) }
-    var isAccessibilityEnabled by remember { mutableStateOf(false) }
-    var isOverlayGranted by remember { mutableStateOf(false) }
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
 
@@ -95,21 +88,9 @@ fun KeywordBlockerScreen(
         }
     }
 
-    fun refreshPermissions() {
-        isAccessibilityEnabled = com.focusguard.app.recovery.AccessibilityRecoveryHelper.isAccessibilityConfiguredInSettings(context)
-        isOverlayGranted = Settings.canDrawOverlays(context)
-    }
-
-    LaunchedEffect(Unit) { refreshPermissions() }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshPermissions()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
+    val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
+    val isOverlayGranted = permissionState.isOverlayGranted
 
     FocusGuardTheme {
         Scaffold(
@@ -118,7 +99,7 @@ fun KeywordBlockerScreen(
             floatingActionButton = {
                 FloatingActionButton(
                     onClick = {
-                        refreshPermissions()
+                        permissionState.refresh()
                         if (!isAccessibilityEnabled || !isOverlayGranted) {
                             showPermissionsDialog = true
                         } else {
@@ -156,7 +137,7 @@ fun KeywordBlockerScreen(
                     }
                 } else if (uiState.blockedKeywords.isEmpty()) {
                     EmptyKeywordState(onBlockClick = {
-                        refreshPermissions()
+                        permissionState.refresh()
                         if (!isAccessibilityEnabled || !isOverlayGranted) {
                             showPermissionsDialog = true
                         } else {

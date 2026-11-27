@@ -8,6 +8,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,10 +54,23 @@ fun UninstallProtectionCard(
     isUninstallProtectionEnabled: Boolean,
     uninstallProtectionExpiryTimestamp: Long,
     uninstallProtectionDays: Int,
-    currentTimeMs: Long,
     onRequestToggleUninstallProtection: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isTimedLock = isUninstallProtectionEnabled && isDeviceAdminActive &&
+            uninstallProtectionDays >= 1 && uninstallProtectionExpiryTimestamp > 0L
+    var currentTimeMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(isTimedLock, uninstallProtectionExpiryTimestamp) {
+        if (isTimedLock) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                currentTimeMs = now
+                val nextMinuteDelay = (60_000L - (now % 60_000L)).coerceAtLeast(1_000L)
+                kotlinx.coroutines.delay(nextMinuteDelay)
+            }
+        }
+    }
+
     Box(modifier = modifier.fillMaxWidth()) {
         Card(
             shape = RoundedCornerShape(16.dp),

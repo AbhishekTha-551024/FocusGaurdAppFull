@@ -4,8 +4,10 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Shield
@@ -26,15 +28,16 @@ import com.focusguard.app.core.designsystem.theme.*
 /**
  * LoginScreen
  * ===========
- * Full-screen mandatory Google Sign-In wall.
- * Shown as the very first screen of the app when the user is not authenticated.
- * No "Skip" option — sign-in is required to proceed.
+ * Initial welcome & optional Google Sign-In screen.
+ * Shown when the user has neither signed in nor chosen to continue without an account.
  */
 @Composable
 fun LoginScreen(
     isLoading: Boolean,
     errorMessage: String?,
-    onSignInWithGoogle: () -> Unit
+    onSignInWithGoogle: () -> Unit,
+    onContinueWithoutLogin: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "shield_pulse")
     val shieldScale by infiniteTransition.animateFloat(
@@ -48,7 +51,7 @@ fun LoginScreen(
     )
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
@@ -60,7 +63,8 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 32.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
@@ -210,6 +214,27 @@ fun LoginScreen(
                         )
                     }
                 }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            OutlinedButton(
+                onClick = onContinueWithoutLogin,
+                enabled = !isLoading,
+                shape = RoundedCornerShape(14.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Emerald500.copy(alpha = 0.45f)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Emerald400
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                Text(
+                    text = "Continue without login",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
 
             Spacer(modifier = Modifier.height(20.dp))

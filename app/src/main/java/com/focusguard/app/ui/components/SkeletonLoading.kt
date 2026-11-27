@@ -1,4 +1,4 @@
-﻿package com.focusguard.app.ui.components
+package com.focusguard.app.ui.components
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -83,29 +83,12 @@ fun AppListSkeletonItem(modifier: Modifier = Modifier) {
 
 /** Full skeleton list with [count] rows. Use on AppBlocker/TimeLimits/Schedules during load. */
 @Composable
-fun AppListSkeleton(count: Int = 8, modifier: Modifier = Modifier) {
+fun AppListSkeleton(modifier: Modifier = Modifier, count: Int = 8) {
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         SkeletonBox(height = 12.dp, width = 90.dp, cornerRadius = 6.dp)
         repeat(count) { AppListSkeletonItem() }
-    }
-}
-
-/** Skeleton for a home screen card. */
-@Composable
-fun HomeCardSkeleton(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(SkeletonBase).padding(20.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(36.dp).clip(CircleShape).background(shimmerBrush()))
-                SkeletonBox(height = 16.dp, width = 140.dp)
-            }
-            SkeletonBox(height = 32.dp, width = 60.dp, cornerRadius = 10.dp)
-            SkeletonBox(height = 12.dp, width = 200.dp)
-        }
     }
 }

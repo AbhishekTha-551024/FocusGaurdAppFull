@@ -22,9 +22,9 @@ class ProtectionStatePolicyTest {
     }
 
     @Test
-    fun accessibilityOffRequiresRecovery() {
+    fun accessibilityOffRequiresAttention() {
         assertEquals(
-            ProtectionState.RECOVERY_REQUIRED,
+            ProtectionState.ATTENTION_REQUIRED,
             ProtectionStatePolicy.resolve(readiness(isAccessibilityEnabled = false))
         )
     }

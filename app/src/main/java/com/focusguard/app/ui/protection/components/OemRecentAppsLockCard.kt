@@ -62,7 +62,7 @@ fun OemRecentAppsLockCard(modifier: Modifier = Modifier) {
 
             AnimatedVisibility(visible = showRecentAppsGuide) {
                 Text(
-                    text = "Recent apps overview me FocusGuard card par tap karke 🔒 Lock/Pin icon tap karein taaki 'Clear All' tap karne par FocusGuard background se band na ho.",
+                    text = "Open Recent Apps, tap or long-press the FocusGuard card, and select Lock/Pin so tapping 'Clear All' keeps FocusGuard running.",
                     color = White60,
                     fontSize = 11.5.sp,
                     lineHeight = 16.sp

@@ -1,7 +1,6 @@
 package com.focusguard.app.feature.mindful.ui
 
 import android.content.Context
-import android.provider.Settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,14 +17,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.feature.mindful.ui.components.*
-import com.focusguard.app.utils.AppIconLoader
+import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 
 private val Emerald500 = Color(0xFF22C55E)
 private val Emerald400 = Color(0xFF4ADE80)
@@ -34,7 +30,6 @@ private val TextMuted  = Color(0x99FFFFFF)
 @Composable
 fun MindfulAppsScreen(
     uiState: MindfulAppsUiState,
-    iconLoader: AppIconLoader,
     onSearchQueryChange: (String) -> Unit,
     onToggleMindfulApp: (AppInfo, Boolean) -> Unit,
     onConfirmAddMindfulApp: (AppInfo) -> Unit = {},
@@ -45,26 +40,12 @@ fun MindfulAppsScreen(
     onDismissAccountability: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    var isAccessibilityEnabled by remember { mutableStateOf(false) }
-    var isOverlayGranted by remember { mutableStateOf(false) }
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
 
-    fun refreshPermissions() {
-        isAccessibilityEnabled = com.focusguard.app.recovery.AccessibilityRecoveryHelper.isAccessibilityConfiguredInSettings(context)
-        isOverlayGranted = Settings.canDrawOverlays(context)
-    }
-
-    LaunchedEffect(Unit) { refreshPermissions() }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshPermissions()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
+    val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
+    val isOverlayGranted = permissionState.isOverlayGranted
 
     Column(
         modifier = Modifier
@@ -96,9 +77,8 @@ fun MindfulAppsScreen(
         } else {
             MindfulAppsList(
                 uiState = uiState,
-                iconLoader = iconLoader,
                 onCheckPermissionAndToggle = { app ->
-                    refreshPermissions()
+                    permissionState.refresh()
                     if (!isAccessibilityEnabled || !isOverlayGranted) {
                         showPermissionsDialog = true
                     } else {
@@ -118,7 +98,7 @@ fun MindfulAppsScreen(
         showDisclosureDialog = showDisclosureDialog,
         isAccessibilityEnabled = isAccessibilityEnabled,
         isOverlayGranted = isOverlayGranted,
-        onRefreshPermissions = { refreshPermissions() },
+        onRefreshPermissions = { permissionState.refresh() },
         onOpenPermissions = { showPermissionsDialog = true },
         onClosePermissions = { showPermissionsDialog = false },
         onOpenDisclosure = { showDisclosureDialog = true },
@@ -167,7 +147,6 @@ private fun MindfulSearchField(
 @Composable
 private fun MindfulAppsList(
     uiState: MindfulAppsUiState,
-    iconLoader: AppIconLoader,
     onCheckPermissionAndToggle: (AppInfo) -> Unit,
     onToggleMindfulApp: (AppInfo, Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -191,7 +170,6 @@ private fun MindfulAppsList(
                 MindfulAppCard(
                     app = app,
                     isMindful = true,
-                    iconLoader = iconLoader,
                     onToggle = { onToggleMindfulApp(app, false) }
                 )
             }
@@ -231,7 +209,6 @@ private fun MindfulAppsList(
                 MindfulAppCard(
                     app = app,
                     isMindful = false,
-                    iconLoader = iconLoader,
                     onToggle = { onCheckPermissionAndToggle(app) }
                 )
             }

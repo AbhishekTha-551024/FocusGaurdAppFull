@@ -10,7 +10,4 @@ sealed interface SessionUiEvent {
     data object StartSession : SessionUiEvent
     data object OpenPackingDialog : SessionUiEvent
     data object ClosePackingDialog : SessionUiEvent
-    data object OpenAbortDialog : SessionUiEvent
-    data object CloseAbortDialog : SessionUiEvent
-    data object ConfirmEmergencyAbort : SessionUiEvent
 }

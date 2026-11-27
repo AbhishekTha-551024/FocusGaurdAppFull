@@ -1,7 +1,6 @@
 package com.focusguard.app.feature.appblocker.ui
 
 import android.content.Context
-import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -21,17 +20,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.feature.appblocker.ui.components.AppBlockerDialogHost
 import com.focusguard.app.feature.appblocker.ui.components.BlockedAppList
 import com.focusguard.app.ui.components.AppListSkeleton
+import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
-import com.focusguard.app.utils.AppIconLoader
 
 private val Navy900   = Color(0xFF07140D)
 private val Indigo400 = Color(0xFF22C55E)
@@ -41,38 +37,21 @@ private val White60   = Color(0x99FFFFFF)
 @Composable
 fun AppBlockerScreen(
     uiState: AppBlockerUiState,
-    iconLoader: AppIconLoader,
     onSearchQueryChange: (String) -> Unit,
     onToggleBlock: (AppInfo, Boolean) -> Unit,
     onChallengeSuccess: (Context) -> Unit = {},
     onCancelChallenge: () -> Unit = {},
-    onCancelPendingChange: (Long) -> Unit = {},
     onActivateChallenge: (ChallengeType, String) -> Unit = { _, _ -> },
-    onDismissAccountability: () -> Unit = {},
-    onBack: (() -> Unit)? = null
+    onDismissAccountability: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var isAppPickerOpen by remember { mutableStateOf(false) }
-    var isAccessibilityEnabled by remember { mutableStateOf(false) }
-    var isOverlayGranted by remember { mutableStateOf(false) }
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
 
-    fun refreshPermissions() {
-        isAccessibilityEnabled = com.focusguard.app.recovery.AccessibilityRecoveryHelper.isAccessibilityConfiguredInSettings(context)
-        isOverlayGranted = Settings.canDrawOverlays(context)
-    }
-
-    LaunchedEffect(Unit) { refreshPermissions() }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshPermissions()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
+    val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
+    val isOverlayGranted = permissionState.isOverlayGranted
 
     FocusGuardTheme {
         Scaffold(
@@ -80,7 +59,7 @@ fun AppBlockerScreen(
             floatingActionButton = {
                 FloatingActionButton(
                     onClick = {
-                        refreshPermissions()
+                        permissionState.refresh()
                         if (!isAccessibilityEnabled || !isOverlayGranted) {
                             showPermissionsDialog = true
                         } else {
@@ -110,7 +89,7 @@ fun AppBlockerScreen(
 
                 if (uiState.blockedApps.isEmpty() && uiState.pendingReviewApps.isEmpty() && uiState.unblockedApps.isNotEmpty()) {
                     EmptyAppBlockerState(onSelectAppsClick = {
-                        refreshPermissions()
+                        permissionState.refresh()
                         if (!isAccessibilityEnabled || !isOverlayGranted) showPermissionsDialog = true else isAppPickerOpen = true
                     })
                 } else {
@@ -119,7 +98,7 @@ fun AppBlockerScreen(
                         isAccessibilityEnabled = isAccessibilityEnabled,
                         isOverlayGranted = isOverlayGranted,
                         onOpenPermissions = {
-                            refreshPermissions()
+                            permissionState.refresh()
                             showPermissionsDialog = true
                         },
                         onToggleBlock = onToggleBlock
@@ -134,7 +113,7 @@ fun AppBlockerScreen(
                     isAccessibilityEnabled = isAccessibilityEnabled,
                     isOverlayGranted = isOverlayGranted,
                     context = context,
-                    onRefreshPermissions = { refreshPermissions() },
+                    onRefreshPermissions = { permissionState.refresh() },
                     onRequestPermissions = { showPermissionsDialog = true },
                     onSearchQueryChange = onSearchQueryChange,
                     onToggleBlock = onToggleBlock,

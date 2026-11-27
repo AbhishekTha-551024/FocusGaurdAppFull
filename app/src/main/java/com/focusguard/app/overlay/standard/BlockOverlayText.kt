@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.focusguard.app.R
 import com.focusguard.app.overlay.manager.OverlayBlockType
 
 /**
@@ -20,11 +21,29 @@ import com.focusguard.app.overlay.manager.OverlayBlockType
 internal data class OverlayHeading(
     val headline: String,
     val accentColor: Color,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val headlineResId: Int? = null
 )
 
 internal fun resolveHeading(blockType: OverlayBlockType, targetName: String): OverlayHeading = when (blockType) {
-    OverlayBlockType.UNINSTALL_ATTEMPT -> OverlayHeading("Uninstall Protected", Rose400, Icons.Default.Security)
+    OverlayBlockType.UNINSTALL_ATTEMPT -> OverlayHeading(
+        headline = "Uninstall Protection is ON",
+        accentColor = Rose400,
+        icon = Icons.Default.Security,
+        headlineResId = R.string.uninstall_protection_overlay_title
+    )
+    OverlayBlockType.DEVICE_ADMIN_PROTECTION -> OverlayHeading(
+        headline = "Device protection is ON",
+        accentColor = Rose400,
+        icon = Icons.Default.Security,
+        headlineResId = R.string.device_admin_protection_overlay_title
+    )
+    OverlayBlockType.ACCESSIBILITY_PROTECTION -> OverlayHeading(
+        headline = "Accessibility protection is ON",
+        accentColor = Rose400,
+        icon = Icons.Default.Security,
+        headlineResId = R.string.accessibility_protection_overlay_title
+    )
     OverlayBlockType.SETTINGS_TAMPER -> OverlayHeading("Settings Protected", Rose400, Icons.Default.Lock)
     OverlayBlockType.APP_BLOCK -> OverlayHeading("App Blocked", Indigo400, Icons.Default.Block)
     OverlayBlockType.KEYWORD_BLOCK -> OverlayHeading("Keyword Blocked", Rose400, Icons.Default.Language)
@@ -51,6 +70,8 @@ internal fun resolveDescription(
     if (!contextLine.isNullOrBlank()) return contextLine
     return when (blockType) {
         OverlayBlockType.UNINSTALL_ATTEMPT -> "Uninstall protection is ON, so FocusGuard can't be removed right now."
+        OverlayBlockType.DEVICE_ADMIN_PROTECTION -> "Device protection is ON, so FocusGuard Device Admin cannot be deactivated right now."
+        OverlayBlockType.ACCESSIBILITY_PROTECTION -> "Accessibility protection is ON, so FocusGuard accessibility settings cannot be turned off right now."
         OverlayBlockType.SETTINGS_TAMPER -> "This settings screen is protected so your blocking can't be switched off."
         OverlayBlockType.APP_BLOCK -> "This app is on your block list."
         OverlayBlockType.KEYWORD_BLOCK -> {

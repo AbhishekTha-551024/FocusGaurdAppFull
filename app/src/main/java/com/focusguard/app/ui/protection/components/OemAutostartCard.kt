@@ -19,13 +19,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.ui.theme.*
-import com.focusguard.app.utils.BatteryOptimizationHelper
+import com.focusguard.app.utils.OemCompatibility
+import com.focusguard.app.utils.OemGuidanceProfile
 
 @Composable
 fun OemAutostartCard(
     context: Context,
-    shortName: String,
-    stepInstructions: List<String>,
+    profile: OemGuidanceProfile,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -58,13 +58,13 @@ fun OemAutostartCard(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Step 2: $shortName Auto-Start & Launch",
+                        text = "Step 2: Background Activity Settings",
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Guarantees app survives reboots & screen-off",
+                        text = "Helps protection stay active in the background",
                         color = Color(0xFF38BDF8),
                         fontSize = 11.5.sp
                     )
@@ -73,7 +73,7 @@ fun OemAutostartCard(
 
             // Steps checklist
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                stepInstructions.forEach { step ->
+                profile.autostartInstructions.forEach { step ->
                     Row(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -95,10 +95,10 @@ fun OemAutostartCard(
                 }
             }
 
-            // 1-Click Action Button to open OEM settings
+            // Opens the first resolved OEM screen or falls back to standard App Settings
             Button(
                 onClick = {
-                    BatteryOptimizationHelper.openAutostartSettings(context)
+                    OemCompatibility.openAutostartSettings(context)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -116,7 +116,11 @@ fun OemAutostartCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Open $shortName Autostart Settings (1-Tap)",
+                    text = if (profile.hasResolvableOemScreen) {
+                        "Open Background Settings"
+                    } else {
+                        "Open App Settings"
+                    },
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )

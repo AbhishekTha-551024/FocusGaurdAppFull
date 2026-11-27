@@ -19,6 +19,7 @@ import javax.inject.Inject
  *   aur in-memory active cache + exceeded limits set se us app ko remove kar deta hai.
  * =====================================================================
  */
+// TODO(review): possibly unused — TimeLimitViewModel currently routes limit removals through PendingChange.
 class RemoveTimeLimitUseCase @Inject constructor(
     private val repository: TimeLimitRepository
 ) {

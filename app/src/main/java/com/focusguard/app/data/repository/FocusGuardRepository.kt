@@ -135,7 +135,6 @@ class FocusGuardRepository @Inject constructor(
     val challengeSettings: Flow<ChallengeSettings> get() = challengeRepository.challengeSettings
     val isChallengeActive: Flow<Boolean> get() = challengeRepository.isChallengeActive
     val pendingChanges: Flow<List<PendingChangeEntity>> get() = challengeRepository.pendingChanges
-    val securityEvents: Flow<List<SecurityEvent>> get() = challengeRepository.securityEvents
     val settingsSnapshot: Flow<FocusGuardPreferences.SettingsSnapshot> get() = prefs.settingsSnapshot
     val isOnboardingComplete: Flow<Boolean> get() = prefs.isOnboardingComplete
     val isOemGuidanceAcknowledged: Flow<Boolean> get() = prefs.oemGuidanceAcknowledged

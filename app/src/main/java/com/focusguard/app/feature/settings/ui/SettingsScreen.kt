@@ -1,7 +1,6 @@
 package com.focusguard.app.feature.settings.ui
 
 import android.content.Context
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -25,30 +24,12 @@ fun SettingsScreen(
     onRequestChangeChallenge: (ChallengeType, String, Int) -> Unit = { _, _, _ -> },
     onChallengeSuccess: (Context) -> Unit = {},
     onCancelChallenge: () -> Unit = {},
-    onNavigateToOemGuidance: () -> Unit,
-    onPickWallpaper: (Uri) -> Unit = {},
-    onClearWallpaper: () -> Unit = {},
-    onSetPreset: (Int) -> Unit = {},
-    onSetDimAlpha: (Float) -> Unit = {},
-    onPreviewOverlay: () -> Unit = {},
-    onRequestToggleUninstallProtection: (Boolean) -> Unit = {},
     onConfirmEnableUninstallProtection: (Int) -> Unit = {},
     onDismissUninstallDurationDialog: () -> Unit = {},
-    onToggleShortsReelsBlock: (Boolean) -> Unit = {},
-    onToggleInstagramReelsBlock: (Boolean) -> Unit = {},
-    onToggleFacebookReelsBlock: (Boolean) -> Unit = {},
-    onToggleYouTubeShortsBlock: (Boolean) -> Unit = {},
-    onToggleIncognitoBlock: (Boolean) -> Unit = {},
-    onToggleAutoBlockNewApps: (Boolean) -> Unit = {},
     onConfirmEnablePendingFeed: () -> Unit = {},
     onDismissPendingFeedWarning: () -> Unit = {},
     onDismissAccountabilityRequiredDialog: () -> Unit = {},
     onDismissPermissionsRequiredDialog: () -> Unit = {},
-    onProceedToSetupChallenge: () -> Unit = {},
-    onCancelChallengeSetup: () -> Unit = {},
-    onDismissDeviceAdminRequiredDialog: () -> Unit = {},
-    onSetCustomBlockMessage: (String) -> Unit = {},
-    onSetBlockCountdownSeconds: (Int) -> Unit = {},
     onOpenSupportCodeDialog: () -> Unit = {},
     onDismissSupportCodeDialog: () -> Unit = {},
     onVerifySupportCode: (String) -> SupportVerificationResult = { SupportVerificationResult.InvalidCode },
@@ -58,13 +39,9 @@ fun SettingsScreen(
     onSignInWithGoogle: () -> Unit = {},
     onSignOut: () -> Unit = {},
     onSendPartnerInvite: (String) -> Unit = {},
-    onCancelPartnerInvite: (String) -> Unit = {},
     onAcceptPartnerInvite: (String) -> Unit = {},
     onDeclinePartnerInvite: (String) -> Unit = {},
-    onRequestRevokePartner: (String) -> Unit = {},
     onRefreshPermissions: () -> Unit = {},
-    onNavigateToHomeSetup: () -> Unit = {},
-    onUninstallAppClick: () -> Unit = {},
     onConfirmDirectUninstall: () -> Unit = {},
     onDismissUninstallConfirmDialog: () -> Unit = {}
 ) {

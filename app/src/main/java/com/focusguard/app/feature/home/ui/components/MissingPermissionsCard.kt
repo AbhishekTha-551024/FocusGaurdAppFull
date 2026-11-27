@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.focusguard.app.feature.home.ui.HomeUiState
 import com.focusguard.app.utils.BatteryOptimizationHelper
+import com.focusguard.app.utils.OemCompatibility
 
 /**
  * =========================================================================================
@@ -56,8 +57,7 @@ fun MissingPermissionsCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val isProblematicOem = remember { BatteryOptimizationHelper.isProblematicOem() }
-    val oemActionSummary = remember { BatteryOptimizationHelper.getOemActionSummary() }
+    val oemProfile = remember { OemCompatibility.getGuidanceProfile(context) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -162,7 +162,7 @@ fun MissingPermissionsCard(
         // ── 3. OEM AUTO-START & BATTERY RESTRICTION SHIELD ──
         val isBatteryExempt = uiState.isBatteryOptimizationIgnored ||
                 uiState.permissionStatus.isBatteryOptimizationIgnored ||
-                BatteryOptimizationHelper.isBatteryOptimizationIgnored(context)
+                OemCompatibility.isBatteryOptimizationIgnored(context)
 
         val isOemShieldNeeded = !isBatteryExempt
 
@@ -174,8 +174,12 @@ fun MissingPermissionsCard(
             SmallPermissionAlertCard(
                 icon = Icons.Default.BatteryAlert,
                 accentColor = Color(0xFFF59E0B),
-                title = BatteryOptimizationHelper.getOemProtectionTitle(),
-                subtitle = if (isProblematicOem) oemActionSummary else "Allow unrestricted background power so blocking stays active",
+                title = oemProfile.protectionTitle,
+                subtitle = if (oemProfile.requiresSpecialBackgroundConfig) {
+                    oemProfile.actionSummary
+                } else {
+                    "Allow unrestricted background power so blocking stays active"
+                },
                 buttonText = "Settings",
                 onClick = {
                     BatteryOptimizationHelper.openDirectBatterySettings(context)

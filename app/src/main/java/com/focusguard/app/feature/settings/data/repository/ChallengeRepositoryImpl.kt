@@ -93,7 +93,6 @@ class ChallengeRepositoryImpl @Inject constructor(
     val commitmentSentence: Flow<String> = prefs.commitmentSentence
     val timeDelayHours: Flow<Int> = prefs.timeDelayHours
     val isChallengeActive: Flow<Boolean> = prefs.isChallengeActive
-    val securityEvents: Flow<List<SecurityEvent>> = eventDao.observeAll()
 
     val challengeSettings: Flow<ChallengeSettings> = combine(
         prefs.challengeType,

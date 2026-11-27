@@ -42,8 +42,8 @@ fun EmergencySupportSection(
 
         Card(
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = RecoverySurface),
-            border = BorderStroke(1.dp, RecoveryBorder),
+            colors = CardDefaults.cardColors(containerColor = SupportSurface),
+            border = BorderStroke(1.dp, SupportBorder),
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onOpenSupportCodeDialog() }
@@ -57,13 +57,13 @@ fun EmergencySupportSection(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
-                        .background(RecoveryAccent.copy(alpha = 0.15f)),
+                        .background(SupportAccent.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Key,
                         contentDescription = null,
-                        tint = RecoveryAccent,
+                        tint = SupportAccent,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -78,7 +78,7 @@ fun EmergencySupportSection(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = "View registered email and enter a support passcode",
-                        color = RecoveryMuted,
+                        color = SupportMuted,
                         fontSize = 12.sp,
                         lineHeight = 16.sp
                     )

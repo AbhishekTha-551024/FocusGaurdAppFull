@@ -46,6 +46,7 @@ class SettingsViewModel @Inject constructor(
     private val _partnerInviteError = MutableStateFlow<String?>(null)
 
     private var pendingFeatureAfterChallenge: String? = null
+    private val hasDisarmedExpiredTimedLock = java.util.concurrent.atomic.AtomicBoolean(false)
     val deviceId: String = repository.getDeviceId()
 
     private val partnerFormState = combine(_isPartnerInviteLoading, _partnerInviteError) { loading, err ->
@@ -71,7 +72,13 @@ class SettingsViewModel @Inject constructor(
         val remainingUptimeMs = repository.fastTimedLockRemainingUptimeMs()
         val (state, isTimedLockExpired) =
             SettingsUiStateBuilder.buildBaseState(args, uptimeProved, remainingUptimeMs)
-        if (isTimedLockExpired) viewModelScope.launch { repository.setUninstallProtectionEnabled(false) }
+        if (isTimedLockExpired) {
+            if (hasDisarmedExpiredTimedLock.compareAndSet(false, true)) {
+                viewModelScope.launch { repository.setUninstallProtectionEnabled(false) }
+            }
+        } else {
+            hasDisarmedExpiredTimedLock.set(false)
+        }
         state
     }
 

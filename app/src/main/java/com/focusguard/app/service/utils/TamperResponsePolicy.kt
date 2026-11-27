@@ -17,11 +17,10 @@ enum class TamperResponse {
     FULL_RESPONSE,
 
     /**
-     * Haptic, HUD Toast, re-assert the accessibility setting in place, and show the full-screen
-     * recovery gate only when that silent re-assert could not be verified. Performs no global
-     * accessibility action, so it is safe inside an OEM scan window.
+     * Haptic and HUD Toast without performing a global accessibility navigation action
+     * (BACK / HOME) while an OEM security scan window is open.
      */
-    HEAL_AND_COVER,
+    CONTEST_WITHOUT_NAVIGATING,
 
     /** Ignore the attempt entirely. Kept for non-self tamper classes inside an OEM scan window. */
     SILENT
@@ -71,6 +70,8 @@ object TamperResponsePolicy {
         return targetName == TARGET_DEVICE_ADMINISTRATOR ||
                 targetName == TARGET_HIDE_APPS_PROTECTION ||
                 blockType == OverlayBlockType.UNINSTALL_ATTEMPT ||
+                blockType == OverlayBlockType.DEVICE_ADMIN_PROTECTION ||
+                blockType == OverlayBlockType.ACCESSIBILITY_PROTECTION ||
                 reason.contains("Device Admin", ignoreCase = true)
     }
 
@@ -78,8 +79,7 @@ object TamperResponsePolicy {
      * The single decision every tamper response goes through.
      *
      * Outside a scan window, or for an exempt class, the historical full response runs unchanged.
-     * Inside one, a self-accessibility attempt switches to the tapjacking-safe heal-and-cover
-     * response instead of disappearing, and everything else keeps its legacy suppression.
+     * Inside one, a self-accessibility attempt contests without global navigation actions.
      */
     fun decide(
         isOemScanWindowActive: Boolean,
@@ -87,22 +87,11 @@ object TamperResponsePolicy {
         isSelfA11yProtection: Boolean
     ): TamperResponse {
         if (!isOemScanWindowActive || isExemptFromSuppression) return TamperResponse.FULL_RESPONSE
-        return if (isSelfA11yProtection) TamperResponse.HEAL_AND_COVER else TamperResponse.SILENT
+        return if (isSelfA11yProtection) TamperResponse.CONTEST_WITHOUT_NAVIGATING else TamperResponse.SILENT
     }
 
     /**
      * True when the visible self-accessibility contest may run again.
-     *
-     * [TamperResponse.HEAL_AND_COVER] deliberately does not navigate, so the user stays on the
-     * Accessibility details screen and its `TYPE_WINDOW_CONTENT_CHANGED` stream keeps re-detecting
-     * the same attempt (~4 per second while it scrolls). Un-paced, each of those is a Toast, a
-     * haptic and a secure-setting write — and when the silent heal cannot be verified, a fresh
-     * full-screen gate every 250 ms. Pacing the contest keeps the first response instant and lets
-     * the setting-level detectors (ContentObserver, liveness probe) handle anything that happens
-     * after it.
-     *
-     * Both arguments are `SystemClock.elapsedRealtime()` values (AGENTS invariant 4); a non-positive
-     * [lastContestElapsed] means "never contested yet" and is always due.
      */
     fun isSelfA11yContestDue(lastContestElapsed: Long, nowElapsed: Long): Boolean {
         if (lastContestElapsed <= 0L) return true

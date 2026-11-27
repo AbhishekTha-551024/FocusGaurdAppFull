@@ -8,7 +8,7 @@ package com.focusguard.app.service.utils
  * The blindfold is a cost, not a benefit: while it is open, every tamper class except the
  * self-protection ones is answered with [TamperResponse.SILENT] (see
  * [TamperResponsePolicy.decide]). Its only job is to keep a response from issuing a global
- * accessibility action while Vivo's anti-tapjacking watchdog is listening.
+ * accessibility action while an OEM anti-tapjacking watchdog may be listening.
  *
  * Two kinds of arm exist:
  *
@@ -19,7 +19,7 @@ package com.focusguard.app.service.utils
  * - SPECULATIVE. "The service just connected" is not evidence of a scan. A connect also happens on
  *   every boot, every app update and after every programmatic heal — and each of those used to
  *   blind the guards for the full window, the boot connect included. Only a connect that lands on
- *   a Settings/OEM screen, or that looks like Vivo's own force-unbind/rebind, is plausibly
+ *   a Settings/OEM screen, or that looks like an OEM-forced unbind/rebind, is plausibly
  *   mid-scan, and it arms the shorter
  *   [com.focusguard.app.core.common.constants.Timings.POST_CONNECT_OEM_SCAN_WINDOW_MS].
  *
@@ -31,9 +31,8 @@ object OemScanWindowPolicy {
      * True when a service connect may open the blindfold.
      *
      * [foregroundPackage] is the window the OS reports as active at connect time; null or blank
-     * means the framework had no window yet, which is exactly the state Vivo leaves us in when it
-     * rebinds us over its own Settings screen — so an unknown foreground keeps the historical
-     * hedge and arms. [isUnexpectedRestart] is the service's own "rebound within 45 s of the last
+     * means the framework had no window yet, which can happen when the OS rebinds over a Settings
+     * screen — so an unknown foreground keeps the historical hedge and arms. [isUnexpectedRestart] is the service's own "rebound within 45 s of the last
      * live event" signal, i.e. an OEM-forced unbind rather than a deliberate enable.
      */
     fun shouldArmOnConnect(foregroundPackage: String?, isUnexpectedRestart: Boolean): Boolean {

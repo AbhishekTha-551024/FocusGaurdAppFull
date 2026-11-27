@@ -61,21 +61,6 @@ internal class SecurityTamperDelegate(
                 }
                 service.startActivity(homeIntent)
             },
-            onHealAccessibilityInPlace = {
-                // Re-assert ENABLED_ACCESSIBILITY_SERVICES from the still-bound service instead of
-                // navigating. Verified read-back is what decides whether the user also needs the
-                // full-screen gate.
-                com.focusguard.app.recovery.ProgrammaticAccessibilityEnabler
-                    .tryEnableAccessibilityProgrammatically(service.applicationContext)
-            },
-            onShowRecoveryCover = {
-                // Self-gated on isProtectionActive(): with Uninstall Protection OFF this is a no-op,
-                // which is the same rule the recovery path enforces (AGENTS invariant 3 / Rule 7).
-                com.focusguard.app.ui.recovery.AccessibilityRecoveryActivity.start(
-                    context = service,
-                    reason = "FocusGuard accessibility was just switched off (toggle contested)."
-                )
-            },
             postDelayed = { delayMs, action -> runtime.mainHandler.postDelayed(action, delayMs) },
             onTriggerBlockWithHomeAlreadySent = { srcPkg, r, bt, tn, desc ->
                 runtime.blockTrigger.triggerBlockWithHomeAlreadySent(

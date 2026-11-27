@@ -19,16 +19,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.common.validator.InputValidator
 import com.focusguard.app.core.common.validator.ValidationResult
-import com.focusguard.app.core.designsystem.theme.RecoveryAccent
-import com.focusguard.app.core.designsystem.theme.RecoveryBorder
-import com.focusguard.app.core.designsystem.theme.RecoveryMuted
-import com.focusguard.app.core.designsystem.theme.RecoverySurfaceRaised
+import com.focusguard.app.core.designsystem.theme.SupportAccent
+import com.focusguard.app.core.designsystem.theme.SupportBorder
+import com.focusguard.app.core.designsystem.theme.SupportMuted
+import com.focusguard.app.core.designsystem.theme.SupportSurfaceRaised
 import com.focusguard.app.security.SupportVerificationResult
-import kotlinx.coroutines.launch
 
-private val AccentGreen = Color(0xFF10B981)
 private val AccentRose = Color(0xFFF43F5E)
-private val TextSoft = Color(0xFFCBD5E1)
 private const val PASSCODE_LENGTH = 6
 
 /**
@@ -175,12 +172,12 @@ private fun PasscodeInputCard(
             color = Color.White
         ),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = RecoveryAccent,
-            unfocusedBorderColor = RecoveryBorder,
-            focusedLabelColor = RecoveryAccent,
-            unfocusedLabelColor = RecoveryMuted,
-            focusedContainerColor = RecoverySurfaceRaised,
-            unfocusedContainerColor = RecoverySurfaceRaised
+            focusedBorderColor = SupportAccent,
+            unfocusedBorderColor = SupportBorder,
+            focusedLabelColor = SupportAccent,
+            unfocusedLabelColor = SupportMuted,
+            focusedContainerColor = SupportSurfaceRaised,
+            unfocusedContainerColor = SupportSurfaceRaised
         ),
         shape = RoundedCornerShape(12.dp)
     )
@@ -209,7 +206,7 @@ private fun PasscodeInputCard(
             }
         },
         enabled = inputCode.length == PASSCODE_LENGTH,
-        colors = ButtonDefaults.buttonColors(containerColor = RecoveryAccent),
+        colors = ButtonDefaults.buttonColors(containerColor = SupportAccent),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {

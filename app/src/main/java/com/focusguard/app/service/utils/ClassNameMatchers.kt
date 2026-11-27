@@ -1,5 +1,7 @@
 package com.focusguard.app.service.utils
 
+import com.focusguard.app.core.common.constants.OemPackages
+
 /**
  * Pure Kotlin string-matching utilities for SystemUI shade/recents window classes
  * and OEM settings/accessibility package identifiers.
@@ -48,7 +50,8 @@ object ClassNameMatchers {
      */
     fun isSettingsOrA11yPackage(pkg: String): Boolean {
         val lower = pkg.lowercase()
-        return lower.contains("settings") ||
+        return OemPackages.OEM_SECURITY_PACKAGES.contains(lower) ||
+                lower.contains("settings") ||
                 lower.contains("imanager") ||
                 lower.contains("safecenter") ||
                 lower.contains("permissionmanager") ||

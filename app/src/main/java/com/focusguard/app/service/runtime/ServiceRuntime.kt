@@ -112,7 +112,6 @@ internal class ServiceRuntime(
             keywordDetectionHandler = deps.keywordDetectionHandler,
             heartbeatCoordinator = deps.heartbeatCoordinator,
             repository = deps.repository,
-            overlayManager = deps.overlayManager,
             foregroundSessionTracker = foregroundSessionTracker,
             timestamps = timestamps,
             blockedPackages = blockedPackages,

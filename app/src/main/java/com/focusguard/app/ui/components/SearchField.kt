@@ -21,8 +21,8 @@ private val White40 = Color(0x66FFFFFF)
 fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
-    placeholderText: String = "Search...",
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    placeholderText: String = "Search..."
 ) {
     OutlinedTextField(
         value = query,

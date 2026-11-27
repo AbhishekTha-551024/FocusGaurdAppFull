@@ -18,7 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.focusguard.app.utils.OemBrand
+import com.focusguard.app.utils.OemCompatibility
+import com.focusguard.app.utils.OemGuidanceProfile
 
 private val Navy800 = Color(0xFF0E2419)
 private val Navy900 = Color(0xFF07140D)
@@ -28,7 +29,7 @@ private val White90 = Color(0xE6FFFFFF)
 @Composable
 fun OemGuidanceAutostartCard(
     context: Context,
-    brand: OemBrand,
+    profile: OemGuidanceProfile,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -60,53 +61,19 @@ fun OemGuidanceAutostartCard(
                     )
                 }
                 Text(
-                    text = "Step 2: Enable Autostart / Auto-Launch",
+                    text = if (profile.hasResolvableOemScreen) {
+                        "Step 2: Enable Autostart / Auto-Launch"
+                    } else {
+                        "Step 2: Configure Background Settings"
+                    },
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
 
-            val oemInstructions = when (brand) {
-                OemBrand.XIAOMI -> listOf(
-                    "1. Tap 'Open Autostart Settings' below.",
-                    "2. Turn ON the toggle for 'FocusGuard'.",
-                    "3. Go to Battery Saver and choose 'No restrictions'."
-                )
-                OemBrand.OPPO_REALME -> listOf(
-                    "1. Tap 'Open Autostart Settings' below.",
-                    "2. Enable 'Auto-launch' and 'Allow background activity'.",
-                    "3. Lock FocusGuard in the Recent Apps overview."
-                )
-                OemBrand.VIVO -> listOf(
-                    "1. Tap 'Open Autostart Settings' below.",
-                    "2. In iManager, enable Autostart for FocusGuard.",
-                    "3. Under 'Background Power Consumption', select 'High background power consumption'."
-                )
-                OemBrand.SAMSUNG -> listOf(
-                    "1. Open App Info / Device Care.",
-                    "2. Ensure FocusGuard is NOT in 'Sleeping apps' or 'Deep sleeping apps'.",
-                    "3. Set Battery usage to 'Unrestricted'."
-                )
-                OemBrand.ONEPLUS -> listOf(
-                    "1. Tap 'Open Autostart Settings' below.",
-                    "2. Turn ON Auto-launch for FocusGuard.",
-                    "3. Set Battery Optimization to 'Don't optimize'."
-                )
-                OemBrand.HUAWEI -> listOf(
-                    "1. In Settings > Battery > App Launch.",
-                    "2. Switch FocusGuard to 'Manage manually'.",
-                    "3. Enable Auto-launch, Secondary launch, and Run in background."
-                )
-                OemBrand.GENERIC -> listOf(
-                    "1. Open App Info below.",
-                    "2. Ensure background activity and autostart are allowed.",
-                    "3. Exclude FocusGuard from any task killers or aggressive battery savers."
-                )
-            }
-
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                oemInstructions.forEach { step ->
+                profile.autostartInstructions.forEach { step ->
                     Text(
                         text = step,
                         color = White90,
@@ -117,7 +84,7 @@ fun OemGuidanceAutostartCard(
             }
 
             Button(
-                onClick = { OemLauncherUtils.openOemAutostartSettings(context, brand) },
+                onClick = { OemCompatibility.openAutostartSettings(context) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(46.dp),
@@ -131,7 +98,7 @@ fun OemGuidanceAutostartCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Open Autostart Settings",
+                    text = if (profile.hasResolvableOemScreen) "Open Autostart Settings" else "Open App Settings",
                     fontWeight = FontWeight.Bold
                 )
             }

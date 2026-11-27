@@ -73,10 +73,8 @@ class SettingsFeatureGuardHandler @Inject constructor(
             val isProtectionActive = protectionWanted
             val isSessionActive = sessionBlockManager.isSessionCurrentlyActive()
             if (isProtectionActive || isSessionActive) {
-                val isVivoDoubleInstance = pkg == "com.vivo.doubleinstance" ||
-                        className.contains("DoubleInstance", ignoreCase = true)
-                val isDualAppScreen = isVivoDoubleInstance ||
-                        (containsVisibleKeyword(rootNode, "Dual apps", "App clone", "Clone apps", "App twin") &&
+                val isDualAppScreen = AntiClonerEngine.isClonerPackage(pkg) ||
+                        (containsVisibleKeyword(rootNode, "Dual apps", "App clone", "Clone apps", "App twin", "Dual Messenger", "Parallel apps") &&
                                 AntiClonerEngine.isDualAppsSettingsScreen(rootNode, className, pkg))
                 if (isDualAppScreen) {
                     val appLabel = getCachedAppLabel(pkg)

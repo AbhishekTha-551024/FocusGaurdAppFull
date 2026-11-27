@@ -2,4 +2,19 @@
     <string name="app_name">FocusGuard</string>
     <string name="accessibility_service_label">FocusGuard Screen Protection</string>
     <string name="accessibility_service_description">FocusGuard uses Accessibility to help you stay focused. It detects which app is in the foreground to block the apps you chose and enforce your schedules and time limits. It reads on-screen text such as browser address bars, search boxes and YouTube titles only to match your blocked keywords, Shorts/Reels and adult-content filters. This text is processed on your device and is not uploaded. It can press Back or Home and show a full-screen overlay to close blocked content. If you turn on uninstall protection, it also detects when someone opens FocusGuard\'s uninstall or Device Admin screens.</string>
+    <string name="uninstall_protection_overlay_title">Uninstall Protection is ON</string>
+    <string name="uninstall_protection_overlay_target">FocusGuard Protection</string>
+    <string name="uninstall_protection_overlay_description">Uninstall protection is ON, so FocusGuard cannot be uninstalled or modified right now.</string>
+    <string name="launcher_hide_apps_reason">Hide Apps Access Blocked in Launcher</string>
+    <string name="launcher_hide_apps_target">Hide Apps Protection</string>
+    <string name="launcher_hide_apps_description">Hiding FocusGuard is restricted while uninstall protection is active.</string>
+    <string name="device_admin_protection_overlay_title">Device protection is ON</string>
+    <string name="device_admin_protection_overlay_target">Device Administrator</string>
+    <string name="device_admin_protection_overlay_description">Device protection is ON, so FocusGuard Device Admin cannot be deactivated right now.</string>
+    <string name="device_admin_protection_toast">Device protection is ON. Turn off Uninstall Protection in FocusGuard first.</string>
+    <string name="device_admin_disable_warning_protected">Device protection is ON. Removing Device Admin will weaken your FocusGuard protection.</string>
+    <string name="device_admin_disable_warning_unprotected">FocusGuard uses administrator access to protect against unauthorized removal.</string>
+    <string name="accessibility_protection_overlay_title">Accessibility protection is ON</string>
+    <string name="accessibility_protection_overlay_description">Accessibility protection is ON, so FocusGuard accessibility settings cannot be turned off right now.</string>
+    <string name="accessibility_protection_toast">Accessibility protection is ON. Turn off Uninstall Protection in FocusGuard first.</string>
 </resources>

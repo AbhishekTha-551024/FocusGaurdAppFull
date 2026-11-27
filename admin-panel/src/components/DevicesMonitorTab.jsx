@@ -359,7 +359,7 @@ export default function DevicesMonitorTab({ onSelectDeviceForCode }) {
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Vivo V29e / Samsung S23"
+                  placeholder="e.g. Pixel 8 / Galaxy S24"
                   value={customDevice.model}
                   onChange={(e) => setCustomDevice({ ...customDevice, model: e.target.value })}
                   className="text-input"

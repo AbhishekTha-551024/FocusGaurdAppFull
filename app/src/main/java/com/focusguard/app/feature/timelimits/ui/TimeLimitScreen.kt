@@ -1,7 +1,6 @@
 package com.focusguard.app.feature.timelimits.ui
 
 import android.content.Context
-import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,12 +18,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.timelimits.ui.components.*
+import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
 
 private val Navy900   = Color(0xFF07140D)
@@ -66,16 +63,12 @@ fun TimeLimitScreen(
     onRefreshPermissions: () -> Unit = {},
     onChallengeSuccess: (Context) -> Unit = {},
     onCancelChallenge: () -> Unit = {},
-    onCancelPendingChange: (Long) -> Unit = {},
     onActivateChallenge: (ChallengeType, String) -> Unit = { _, _ -> },
-    onDismissAccountability: () -> Unit = {},
-    onBack: () -> Unit = {}
+    onDismissAccountability: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var isAddLimitPickerOpen by remember { mutableStateOf(false) }
     var showUsageExplanation by remember { mutableStateOf(false) }
-    var isAccessibilityEnabled by remember { mutableStateOf(false) }
-    var isOverlayGranted by remember { mutableStateOf(false) }
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -83,22 +76,12 @@ fun TimeLimitScreen(
         uiState.errorMessage?.let { snackbarHostState.showSnackbar(it) }
     }
 
-    fun refreshPermissions() {
-        isAccessibilityEnabled = com.focusguard.app.recovery.AccessibilityRecoveryHelper.isAccessibilityConfiguredInSettings(context)
-        isOverlayGranted = Settings.canDrawOverlays(context)
-        onRefreshPermissions()
-    }
-
-    LaunchedEffect(Unit) { refreshPermissions() }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshPermissions()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val permissionState = rememberOverlayAndAccessibilityPermissionState(
+        context = context,
+        onAfterRefresh = onRefreshPermissions
+    )
+    val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
+    val isOverlayGranted = permissionState.isOverlayGranted
 
     val configuredApps = remember(uiState.apps) {
         uiState.apps.filter { it.isLimitConfigured }
@@ -113,7 +96,7 @@ fun TimeLimitScreen(
             floatingActionButton = {
                 FloatingActionButton(
                     onClick = {
-                        refreshPermissions()
+                        permissionState.refresh()
                         if (!uiState.hasUsagePermission) {
                             showUsageExplanation = true
                         } else if (!isAccessibilityEnabled || !isOverlayGranted) {
@@ -153,7 +136,7 @@ fun TimeLimitScreen(
                     }
                 } else if (configuredApps.isEmpty()) {
                     TimeLimitEmptyState(onAddLimitClick = {
-                        refreshPermissions()
+                        permissionState.refresh()
                         if (!uiState.hasUsagePermission) {
                             showUsageExplanation = true
                         } else if (!isAccessibilityEnabled || !isOverlayGranted) {

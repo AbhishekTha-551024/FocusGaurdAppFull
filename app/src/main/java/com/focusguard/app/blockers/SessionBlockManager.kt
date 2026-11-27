@@ -183,7 +183,9 @@ class SessionBlockManager @Inject constructor(
             System.currentTimeMillis() >= sessionEndTimeMillis.get()
         }
         if (isExpired) {
-            sessionScope.launch { stopSession(isAborted = false) }
+            if (isSessionActive.compareAndSet(true, false)) {
+                sessionScope.launch { stopSession(isAborted = false) }
+            }
             return false
         }
         return true

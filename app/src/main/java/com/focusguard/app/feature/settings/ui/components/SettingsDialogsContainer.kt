@@ -233,9 +233,6 @@ fun SettingsDialogsContainer(
     }
 
     // ── UNINSTALL PROTECTION DURATION DIALOG ──
-    // Phase B: arming goes through the shared gate — notification rationale + runtime
-    // POST_NOTIFICATIONS request, then a fail-visible warning if both recovery channels
-    // (overlay + notifications) are missing. onArm is only called after the user passes it.
     if (uiState.showUninstallDurationDialog) {
         UninstallProtectionArmingGate(
             onArm = onConfirmEnableUninstallProtection,

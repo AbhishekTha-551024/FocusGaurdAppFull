@@ -2,12 +2,43 @@ package com.focusguard.app.service.handlers
 
 import kotlin.math.abs
 
-private const val POPUP_EDGE_INSET_PX = 51
-private const val POPUP_EDGE_TOLERANCE_PX = 24
-private const val POPUP_VERTICAL_GAP_PX = 16
-private const val POPUP_VERTICAL_TOLERANCE_PX = 40
+/**
+ * Per-launcher spatial profile expressed purely as ratios of the measured icon slot size
+ * (never device-specific pixel constants).
+ */
+internal data class LauncherPopupProfile(
+    val edgeInsetWidthRatio: Float,
+    val edgeToleranceWidthRatio: Float,
+    val minVerticalGapHeightRatio: Float,
+    val maxVerticalGapHeightRatio: Float,
+    val vacatesHeldIcon: Boolean
+)
 
 internal object LauncherPopupAnchorPolicy {
+
+    /**
+     * Measured Vivo / iQOO launcher (`com.android.launcher3` / `com.bbk.launcher2`) popup anchor ratios:
+     * - Horizontal inset is ~20% of the icon slot width (~52/253 on 1080p) ± 12%.
+     * - Vertical placement ranges from overlapping the lower ~45% of the icon cell (-0.30 measured
+     *   in fg_try / col1_row2 / col2_popup) up to +25% of icon height above/below the icon.
+     */
+    val VIVO_PROFILE = LauncherPopupProfile(
+        edgeInsetWidthRatio = 0.20f,
+        edgeToleranceWidthRatio = 0.12f,
+        minVerticalGapHeightRatio = -0.45f,
+        maxVerticalGapHeightRatio = 0.25f,
+        vacatesHeldIcon = true
+    )
+
+    private val VIVO_LAUNCHER_PACKAGES = setOf(
+        "com.android.launcher3",
+        "com.bbk.launcher2"
+    )
+
+    fun profileForPackage(launcherPackage: String?): LauncherPopupProfile? {
+        val pkg = launcherPackage?.trim()?.lowercase().orEmpty()
+        return if (pkg in VIVO_LAUNCHER_PACKAGES) VIVO_PROFILE else null
+    }
 
     fun matches(
         popupLeft: Int,
@@ -17,13 +48,28 @@ internal object LauncherPopupAnchorPolicy {
         iconLeft: Int,
         iconTop: Int,
         iconRight: Int,
-        iconBottom: Int
+        iconBottom: Int,
+        profile: LauncherPopupProfile = VIVO_PROFILE
     ): Boolean {
-        val rightAligned = abs(popupRight - (iconRight - POPUP_EDGE_INSET_PX)) <= POPUP_EDGE_TOLERANCE_PX
-        val leftAligned = abs(popupLeft - (iconLeft + POPUP_EDGE_INSET_PX)) <= POPUP_EDGE_TOLERANCE_PX
-        val opensAbove = abs(popupBottom - (iconTop - POPUP_VERTICAL_GAP_PX)) <= POPUP_VERTICAL_TOLERANCE_PX
-        val opensBelow = abs(popupTop - (iconBottom + POPUP_VERTICAL_GAP_PX)) <= POPUP_VERTICAL_TOLERANCE_PX
+        val iconWidth = iconRight - iconLeft
+        val iconHeight = iconBottom - iconTop
+        if (iconWidth <= 0 || iconHeight <= 0) return false
+        if (popupRight <= popupLeft || popupBottom <= popupTop) return false
 
-        return (rightAligned || leftAligned) && (opensAbove || opensBelow)
+        val expectedInset = iconWidth * profile.edgeInsetWidthRatio
+        val edgeTolerance = iconWidth * profile.edgeToleranceWidthRatio
+
+        val rightAligned = abs(popupRight - (iconRight - expectedInset)) <= edgeTolerance
+        val leftAligned = abs(popupLeft - (iconLeft + expectedInset)) <= edgeTolerance
+        if (!rightAligned && !leftAligned) return false
+
+        val gapAbove = iconTop - popupBottom
+        val gapBelow = popupTop - iconBottom
+        val minGap = iconHeight * profile.minVerticalGapHeightRatio
+        val maxGap = iconHeight * profile.maxVerticalGapHeightRatio
+
+        val opensAbove = gapAbove.toFloat() in minGap..maxGap
+        val opensBelow = gapBelow.toFloat() in minGap..maxGap
+        return opensAbove || opensBelow
     }
 }

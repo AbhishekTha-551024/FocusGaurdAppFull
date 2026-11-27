@@ -17,10 +17,7 @@
 # Data & Domain Models (prevent Firestore serialization field stripping)
 -keep class com.focusguard.app.core.model.** { *; }
 -keepclassmembers class com.focusguard.app.core.model.** { *; }
--keep class com.focusguard.app.data.model.** { *; }
 -keep class com.focusguard.app.security.PresetIntent { *; }
--keep class com.focusguard.app.data.model.ReelTargetConfig { *; }
--keep class com.focusguard.app.data.model.ReelTargetRegistry { *; }
 
 # Hilt
 -keep class dagger.hilt.** { *; }

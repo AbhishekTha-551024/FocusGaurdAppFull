@@ -6,6 +6,8 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.focusguard.app.BuildConfig
+import com.focusguard.app.R
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.overlay.manager.BlockOverlayManager
@@ -20,7 +22,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "FG:Launcher"
-private const val VIVO_OVERLAY_RETRY_DELAY_MS = 300L
+private const val POPUP_DISMISS_SETTLE_DELAY_MS = 80L
+private const val OVERLAY_RETRY_DELAY_MS = 300L
 
 @Singleton
 class LauncherAttemptCoordinator @Inject constructor(
@@ -31,6 +34,13 @@ class LauncherAttemptCoordinator @Inject constructor(
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val mainHandler = Handler(Looper.getMainLooper())
     private val attemptPolicy = LauncherAttemptPolicy()
+
+    val isOverlayShowing: Boolean
+        get() = overlayManager.isOverlayShowing
+
+    fun onReturnedToIdle() {
+        attemptPolicy.resetOnIdle(overlayManager.isOverlayShowing)
+    }
 
     fun handle(
         service: AccessibilityService,
@@ -44,7 +54,9 @@ class LauncherAttemptCoordinator @Inject constructor(
         val dimAlpha = repository.getFastOverlayDimAlpha()
 
         if (!attemptPolicy.begin(eventTime, overlayManager.isOverlayShowing)) {
-            Log.d(TAG, "Duplicate launcher attempt skipped")
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "Duplicate launcher attempt skipped (ts=$eventTime)")
+            }
             return
         }
 
@@ -59,7 +71,11 @@ class LauncherAttemptCoordinator @Inject constructor(
         }
 
         val homeSent = AtomicBoolean(false)
-        showLauncherOverlay(service, pkg, duration, customMessage, homeSent)
+        mainHandler.postDelayed({
+            if (attemptPolicy.shouldRetry(overlayManager.isOverlayShowing)) {
+                showLauncherOverlay(service, pkg, duration, customMessage, homeSent)
+            }
+        }, POPUP_DISMISS_SETTLE_DELAY_MS)
 
         mainHandler.postDelayed({
             if (attemptPolicy.shouldRetry(overlayManager.isOverlayShowing)) {
@@ -70,9 +86,9 @@ class LauncherAttemptCoordinator @Inject constructor(
                         attemptPolicy.onAttachFailed()
                         Log.e(TAG, "Launcher overlay retry failed; allowing a later attempt")
                     }
-                }, VIVO_OVERLAY_RETRY_DELAY_MS)
+                }, OVERLAY_RETRY_DELAY_MS)
             }
-        }, VIVO_OVERLAY_RETRY_DELAY_MS)
+        }, POPUP_DISMISS_SETTLE_DELAY_MS + OVERLAY_RETRY_DELAY_MS)
 
         scope.launch {
             repository.logEvent(
@@ -92,9 +108,9 @@ class LauncherAttemptCoordinator @Inject constructor(
         overlayManager.showOverlay(
             durationSeconds = duration,
             blockType = OverlayBlockType.UNINSTALL_ATTEMPT,
-            targetName = "FocusGuard Protection",
+            targetName = service.getString(R.string.uninstall_protection_overlay_target),
             sourcePackage = pkg,
-            description = "FocusGuard is protected from uninstall & cloning.",
+            description = service.getString(R.string.uninstall_protection_overlay_description),
             customMessage = customMessage,
             sendHomeOnDismiss = false,
             onAttached = {
@@ -103,7 +119,9 @@ class LauncherAttemptCoordinator @Inject constructor(
                     sendHomeAfterOverlayAttached(service, homeSent)
                 }
             },
-            onDismissed = { attemptPolicy.onOverlayDismissed() }
+            onDismissed = {
+                attemptPolicy.onOverlayDismissed()
+            }
         )
     }
 
