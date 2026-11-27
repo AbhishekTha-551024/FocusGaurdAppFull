@@ -176,8 +176,14 @@ class BlockTrigger(
             onDismissed = {
                 val dismissTime = SystemClock.elapsedRealtime()
                 // Held shields are released when the user leaves the app, not by a countdown.
-                // Writing the dismiss cooldown there would let a fast re-open slip through.
-                if (!holdWhileForeground) {
+                // Content-surface shields (adult content, reels/shorts, deep focus lock) must also
+                // never suppress rapid re-evaluation inside browsers or feeds.
+                val skipDismissCooldown = holdWhileForeground ||
+                    blockType == OverlayBlockType.KEYWORD_BLOCK ||
+                    blockType == OverlayBlockType.SHORT_OR_REEL_BLOCK ||
+                    blockType == OverlayBlockType.INCOGNITO_BLOCK ||
+                    blockType == OverlayBlockType.SESSION_LOCK_BLOCK
+                if (!skipDismissCooldown) {
                     onUpdateLastOverlayDismiss(dismissTime, sourcePackage)
                 }
                 Log.i(TAG, "Overlay countdown ended -- $sourcePackage [isSystem=$isSystemPkg, sendHome=$shouldSendHomeOnDismiss, held=$holdWhileForeground]")

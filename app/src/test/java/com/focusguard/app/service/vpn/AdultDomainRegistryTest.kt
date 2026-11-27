@@ -1,9 +1,13 @@
 package com.focusguard.app.service.vpn
 
+import com.focusguard.app.domain.model.DnsFilterCategory
+import com.focusguard.app.domain.usecase.EvaluateAdultContentUseCase
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 class AdultDomainRegistryTest {
 
@@ -11,41 +15,55 @@ class AdultDomainRegistryTest {
 
     @Before
     fun setUp() {
-        registry = AdultDomainRegistry()
+        val candidates = listOf(
+            File("app/src/main/assets"),
+            File("src/main/assets")
+        )
+        val assetDir = candidates.firstOrNull { it.isDirectory }
+            ?: error("Could not locate app/src/main/assets from ${File(".").absolutePath}")
+
+        val blocklist = File(assetDir, "adult_blocklist_v1.txt")
+        val profileJson = File(assetDir, "adult_search_profile_v1.json").readText()
+        val profile = blocklist.inputStream().use { stream ->
+            AdultRuleAssetLoader.loadFromStreams(
+                blocklistStream = stream,
+                profileJsonText = profileJson,
+                isDebugBuild = true
+            )
+        }
+        registry = AdultDomainRegistry(profile)
     }
 
     @Test
-    fun testExactDomainIsBlocked() {
-        assertTrue(registry.isAdultDomain("pornhub.com"))
+    fun shippedAssetsLoadNonEmptyBlocklistAndHashedSearchProfile() {
+        assertTrue(registry.trie.domainCount >= 100)
+        assertTrue(registry.profile.tokenHashes.size >= 20)
+        assertTrue(registry.profile.collapsedPhraseHashes.size >= 10)
     }
 
     @Test
-    fun testSubdomainIsBlocked() {
-        assertTrue(registry.isAdultDomain("www.pornhub.com"))
-        assertTrue(registry.isAdultDomain("m.pornhub.com"))
+    fun debugTestDomainAndSubdomainsAreBlocked() {
+        val domain = EvaluateAdultContentUseCase.DEBUG_TEST_DOMAIN
+        assertTrue(registry.isAdultDomain(domain))
+        assertTrue(registry.isAdultDomain("www.$domain"))
+        assertTrue(registry.isAdultDomain("cdn.media.$domain."))
+        assertEquals(DnsFilterCategory.DEBUG_TEST_DOMAIN, registry.classifyDomain(domain))
     }
 
     @Test
-    fun testTrailingDotIsIgnored() {
-        assertTrue(registry.isAdultDomain("pornhub.com."))
-    }
-
-    @Test
-    fun testAdultTldIsBlocked() {
+    fun adultTldIsBlocked() {
         assertTrue(registry.isAdultDomain("anything.xxx"))
-        assertTrue(registry.isAdultDomain("anything.porn"))
+        assertTrue(registry.isAdultDomain("sub.anything.porn"))
+        assertEquals(DnsFilterCategory.ADULT_TLD, registry.classifyDomain("sample.adult"))
     }
 
     @Test
-    fun testLookalikeDomainIsNotBlocked() {
-        // Must match on label boundary, not raw substring.
-        assertFalse(registry.isAdultDomain("notpornhub.com"))
-        assertFalse(registry.isAdultDomain("pornhub.com.evil.test"))
-    }
-
-    @Test
-    fun testSafeDomainIsNotBlocked() {
+    fun lookalikeAndSafeDomainsAreNotBlocked() {
+        assertFalse(registry.isAdultDomain("not-${EvaluateAdultContentUseCase.DEBUG_TEST_DOMAIN}"))
+        assertFalse(registry.isAdultDomain("${EvaluateAdultContentUseCase.DEBUG_TEST_DOMAIN}.safe.example"))
         assertFalse(registry.isAdultDomain("google.com"))
+        assertFalse(registry.isAdultDomain("dns.google"))
         assertFalse(registry.isAdultDomain("wikipedia.org"))
+        assertFalse(registry.isAdultDomain("nih.gov"))
     }
 }

@@ -12,9 +12,16 @@ import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.GuardTimestamps
 import com.focusguard.app.service.utils.ClassNameMatchers
 import com.focusguard.app.service.utils.PackageClassifier
+import com.focusguard.app.tracker.BrowserPackageRegistry
 import com.focusguard.app.utils.LauncherDetector
 
 private const val TAG = "FocusGuardService"
+private val CONTENT_SURFACE_COOLDOWN_EXEMPT_PACKAGES = setOf(
+    "com.google.android.apps.chrome",
+    "com.facebook.katana",
+    "com.facebook.lite",
+    "com.instagram.android"
+)
 
 /**
  * Executes the contiguous system guard checks (1.14 to 1.16) for [FocusGuardAccessibilityService].
@@ -49,10 +56,16 @@ class SystemGuardPipeline(
         // NEVER drop launcher, system packages, settings packages, or cloners!
         val isProtectionActiveForCooldown = host.isDeviceAdminActive() && repository.isFastUninstallProtectionEnabled()
         val isSessionActiveForCooldown = sessionBlockManager.isSessionCurrentlyActive()
-        if (nowRealtime - timestamps.lastOverlayDismissTimestamp < Timings.OVERLAY_DISMISS_COOLDOWN_MS &&
+        val lowerPkgForCooldown = pkg.lowercase()
+        val exemptFromDismissCooldown = isSessionActiveForCooldown ||
+            BrowserPackageRegistry.VERIFIED_SUPPORTED_BROWSERS.contains(lowerPkgForCooldown) ||
+            BrowserPackageRegistry.YOUTUBE_PACKAGES.contains(lowerPkgForCooldown) ||
+            lowerPkgForCooldown in CONTENT_SURFACE_COOLDOWN_EXEMPT_PACKAGES
+        if (!exemptFromDismissCooldown &&
+            nowRealtime - timestamps.lastOverlayDismissTimestamp < Timings.OVERLAY_DISMISS_COOLDOWN_MS &&
             pkg == timestamps.lastDismissedPackage &&
             !PackageClassifier.isSystemOrLauncherPackage(pkg, launcherDetector, isProtectionActiveForCooldown, isSessionActiveForCooldown) &&
-            !PackageClassifier.isSettingsPackage(pkg.lowercase()) &&
+            !PackageClassifier.isSettingsPackage(lowerPkgForCooldown) &&
             !AntiClonerEngine.isClonerPackage(pkg)) {
             return true
         }

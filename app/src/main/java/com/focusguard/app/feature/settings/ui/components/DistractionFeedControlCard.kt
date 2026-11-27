@@ -166,17 +166,17 @@ fun DistractionFeedControlCard(
 
                 // Row 7: Adult Content Shield
                 DistractionSettingRow(
-                    title = "🔞 Strict Adult Content & SafeSearch Shield",
+                    title = "🔞 Strict Adult Content & Search Shield",
                     isChecked = isAdultContentBlocked,
                     onCheckedChange = onToggleAdultContent,
                     activeColor = activeGreen,
                     inactiveTrack = inactiveTrack,
                     onInfoClick = {
                         infoDialogTitle = "🔞 Adult Content Shield"
-                        infoDialogMessage = "Comprehensive 3-layer adult content protection:\n\n" +
-                            "• Layer 1 — DNS Filter: Blocks 100k+ adult domains system-wide.\n\n" +
-                            "• Layer 2 — Keyword Shield: Real-time explicit keyword matching in address bars and search.\n\n" +
-                            "• Layer 3 — Loophole Closure: Private tab detection and unmonitored browser blocking."
+                        infoDialogMessage = "On-device adult URL, search, and page protection:\n\n" +
+                            "• URL & Wrapper Shield: Matches curated adult domains/TLDs locally and unwraps AMP, Cache, Translate, and redirect links across supported browsers.\n\n" +
+                            "• Local Search & Screen Screening: Detects explicit searches, autocomplete suggestions, voice queries, and YouTube metadata (including spacing, leetspeak, homoglyph, and Hinglish obfuscations) using hashed rules without logging or storing typed text.\n\n" +
+                            "• Privacy Boundary: Excludes passwords, PINs, OTPs, messaging apps, and banking inputs, with no VPN or traffic proxy."
                     }
                 )
             }

@@ -6,6 +6,7 @@ import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import com.focusguard.app.blockers.KeywordBlocker
 import com.focusguard.app.data.repository.isShortFormContentBlocked
+import com.focusguard.app.domain.usecase.AdultScreenSurface
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.*
 import javax.inject.Inject
@@ -110,11 +111,16 @@ class BrowserHeartbeatTracker @Inject constructor(
                         for (item in ytItems) {
                             if (item.text.length >= 2) {
                                 if (repository.isFastAdultContentBlockEnabled()) {
-                                    val adultViolation = adultContentShield.checkViolation(item.text)
+                                    val surface = when (item.type) {
+                                        BrowserUrlTracker.YouTubeContentType.SEARCH_QUERY -> AdultScreenSurface.SEARCH_BOX
+                                        BrowserUrlTracker.YouTubeContentType.SEARCH_SUGGESTION -> AdultScreenSurface.AUTOCOMPLETE_OR_VOICE
+                                        else -> AdultScreenSurface.YOUTUBE_METADATA
+                                    }
+                                    val adultViolation = adultContentShield.checkViolation(item.text, surface)
                                     if (adultViolation != null) {
-                                        Log.i(TAG, "Heartbeat caught adult content violation in YouTube ($packageName)")
+                                        Log.i(TAG, "Heartbeat caught adult content violation in YouTube ($packageName) rule=${adultViolation.ruleCode}")
                                         withContext(Dispatchers.Main) {
-                                            onViolation(packageName, "Adult Content", item.text)
+                                            onViolation(packageName, "Adult Content:${adultViolation.ruleCode}", "")
                                         }
                                         return@launch
                                     }
@@ -134,11 +140,11 @@ class BrowserHeartbeatTracker @Inject constructor(
                         for (str in browserStrings) {
                             if (str.length >= 2) {
                                 if (repository.isFastAdultContentBlockEnabled()) {
-                                    val adultViolation = adultContentShield.checkViolation(str)
+                                    val adultViolation = adultContentShield.checkViolation(str, AdultScreenSurface.BROWSER_URL)
                                     if (adultViolation != null) {
-                                        Log.i(TAG, "Heartbeat caught adult content violation in browser ($packageName)")
+                                        Log.i(TAG, "Heartbeat caught adult content violation in browser ($packageName) rule=${adultViolation.ruleCode}")
                                         withContext(Dispatchers.Main) {
-                                            onViolation(packageName, "Adult Content", str)
+                                            onViolation(packageName, "Adult Content:${adultViolation.ruleCode}", "")
                                         }
                                         return@launch
                                     }
@@ -157,11 +163,11 @@ class BrowserHeartbeatTracker @Inject constructor(
                         val extracted = browserUrlTracker.extractUniversalSearchOrInputQuery(rootNode, null)
                         if (!extracted.isNullOrBlank() && extracted.length >= 2) {
                             if (repository.isFastAdultContentBlockEnabled()) {
-                                val adultViolation = adultContentShield.checkViolation(extracted)
+                                val adultViolation = adultContentShield.checkViolation(extracted, AdultScreenSurface.SEARCH_BOX)
                                 if (adultViolation != null) {
-                                    Log.i(TAG, "Heartbeat caught universal adult content violation in $packageName")
+                                    Log.i(TAG, "Heartbeat caught universal adult content violation in $packageName rule=${adultViolation.ruleCode}")
                                     withContext(Dispatchers.Main) {
-                                        onViolation(packageName, "Adult Content", extracted)
+                                        onViolation(packageName, "Adult Content:${adultViolation.ruleCode}", "")
                                     }
                                     return@launch
                                 }

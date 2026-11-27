@@ -59,8 +59,7 @@
     <!-- Wake lock to ensure background workers and boot receiver work complete before CPU sleeps -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Internet access — required by AdultContentVpnService for upstream DNS forwarding
-         and live SafeSearch IP resolution (InetAddress.getAllByName). -->
+    <!-- Internet access for Firebase Auth / Firestore accountability sync -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -127,25 +126,6 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Deep focus session countdown and lock management" />
-        </service>
-
-        <!-- ============================================================
-             LAYER 1: ADULT CONTENT DNS VPN SERVICE
-             Captures only UDP port 53 (plain-text DNS). All other traffic
-             passes through the physical NIC unmodified (zero battery impact).
-             Requires VPN permission granted by the user via system dialog.
-             ============================================================ -->
-        <service
-            android:name=".service.AdultContentVpnService"
-            android:exported="false"
-            android:permission="android.permission.BIND_VPN_SERVICE"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="DNS-level adult content filter and SafeSearch enforcement" />
-            <intent-filter>
-                <action android:name="android.net.VpnService" />
-            </intent-filter>
         </service>
 
         <!-- ============================================================

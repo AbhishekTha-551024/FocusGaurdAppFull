@@ -91,25 +91,6 @@ class SettingsFeatureGuardHandler @Inject constructor(
             }
         }
 
-        if (repository.isFastAdultContentBlockEnabled()) {
-            val isSettingsPackage = pkg == "com.android.settings" ||
-                    pkg.contains("settings", ignoreCase = true)
-            val isPrivateDnsScreen = isSettingsPackage &&
-                    (className.contains("PrivateDns", ignoreCase = true) ||
-                            containsVisibleKeyword(rootNode, "Private DNS"))
-            if (isPrivateDnsScreen) {
-                Log.w(TAG, "GUARD 4.6: Private DNS settings intercepted — adult content shield active")
-                onHandleSecurityTamper(
-                    pkg,
-                    "Private DNS Settings Blocked",
-                    "Adult Content Shield",
-                    OverlayBlockType.SETTINGS_TAMPER,
-                    "Changing Private DNS is blocked while the Adult Content Shield is active."
-                )
-                return true
-            }
-        }
-
         return false
     }
 

@@ -45,7 +45,7 @@ fun AboutFocusGuardSection(modifier: Modifier = Modifier) {
                     fontSize = 14.sp
                 )
                 Text(
-                    text = "Core blocking runs locally on your device. If you choose to sign in with Google or link an Accountability Partner, your blocklist, schedules, keywords, and device protection status sync with Firebase.",
+                    text = "Core app blocking and Adult Content URL, wrapper, search, and page-text screening run strictly locally on your device via Accessibility without any VPN or traffic proxy. Password, PIN, OTP, messaging, and banking inputs are excluded, and FocusGuard never stores or uploads typed searches, URLs, or page text. Only if you sign in with Google or link an Accountability Partner do rule names, schedules, and lock status sync with Firebase.",
                     color = White60,
                     fontSize = 12.sp,
                     lineHeight = 17.sp

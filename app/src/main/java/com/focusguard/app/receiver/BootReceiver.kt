@@ -6,7 +6,6 @@ import android.content.Intent
 import android.util.Log
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.data.repository.FocusGuardRepository
-import com.focusguard.app.service.vpn.AdultVpnController
 import com.focusguard.app.utils.AccessibilityStatusChecker
 import com.focusguard.app.worker.BatteryHealthScheduler
 import dagger.hilt.android.AndroidEntryPoint
@@ -67,16 +66,6 @@ class BootReceiver : BroadcastReceiver() {
                 BatteryHealthScheduler.schedulePeriodicCheck(context)
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to schedule battery health check: ${e.message}")
-            }
-
-            // Re-arm Adult Shield DNS tunnel if enabled and consent was granted
-            try {
-                if (repository.isFastAdultContentBlockEnabled()) {
-                    val result = AdultVpnController.ensureRunning(context, featureEnabled = true)
-                    Log.i(TAG, "Adult Shield re-arm on $action: $result")
-                }
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to re-arm Adult Shield: ${e.message}")
             }
 
             // Reconcile pending time-delay changes that matured while the device was off

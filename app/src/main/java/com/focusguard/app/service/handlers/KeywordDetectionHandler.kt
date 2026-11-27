@@ -6,7 +6,9 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.focusguard.app.blockers.AdultContentShield
 import com.focusguard.app.blockers.KeywordBlocker
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.domain.usecase.AdultScreenSurface
 import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.service.utils.DebugTraceLog
 import com.focusguard.app.tracker.BrowserUrlTracker
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,10 +20,6 @@ class KeywordDetectionHandler @Inject constructor(
     private val adultContentShield: AdultContentShield,
     private val keywordBlocker: KeywordBlocker
 ) {
-    /**
-     * Evaluates keywords, adult content shield, incognito browsing, and YouTube metadata.
-     * Returns true if an early return was triggered (e.g. Incognito or Universal Search adult violation).
-     */
     fun detectAndHandle(
         e: AccessibilityEvent?,
         rootNode: AccessibilityNodeInfo?,
@@ -38,17 +36,23 @@ class KeywordDetectionHandler @Inject constructor(
             for (item in ytItems) {
                 if (item.text.length >= 2) {
                     if (repository.isFastAdultContentBlockEnabled()) {
-                        val adultViolation = adultContentShield.checkViolation(item.text)
+                        val surface = when (item.type) {
+                            BrowserUrlTracker.YouTubeContentType.SEARCH_QUERY -> AdultScreenSurface.SEARCH_BOX
+                            BrowserUrlTracker.YouTubeContentType.SEARCH_SUGGESTION -> AdultScreenSurface.AUTOCOMPLETE_OR_VOICE
+                            else -> AdultScreenSurface.YOUTUBE_METADATA
+                        }
+                        val adultViolation = adultContentShield.checkViolation(item.text, surface)
                         if (adultViolation != null) {
-                            Log.i(TAG, "YouTube adult content violation detected in $pkg")
+                            Log.i(TAG, "Adult violation blocked in $pkg rule=${adultViolation.ruleCode}")
+                            DebugTraceLog.d("Adult.blocked pkg=$pkg cat=${adultViolation.category} rule=${adultViolation.ruleCode}")
                             triggerBlock(
                                 pkg,
-                                "Explicit YouTube Content Blocked",
+                                "Adult Content Blocked (${adultViolation.ruleCode})",
                                 OverlayBlockType.KEYWORD_BLOCK,
-                                "🔞 Adult Content Shield",
+                                "Adult Content Shield",
                                 adultViolation.reason
                             )
-                            break
+                            return true
                         }
                     }
                     val matchedKeyword = keywordBlocker.isViolationDetectedSync(item.text)
@@ -101,17 +105,18 @@ class KeywordDetectionHandler @Inject constructor(
             for (str in browserStrings) {
                 if (str.length >= 2) {
                     if (repository.isFastAdultContentBlockEnabled()) {
-                        val adultViolation = adultContentShield.checkViolation(str)
+                        val adultViolation = adultContentShield.checkViolation(str, AdultScreenSurface.BROWSER_URL)
                         if (adultViolation != null) {
-                            Log.i(TAG, "Browser adult content violation detected in $pkg")
+                            Log.i(TAG, "Browser adult violation blocked in $pkg rule=${adultViolation.ruleCode}")
+                            DebugTraceLog.d("Adult.blocked pkg=$pkg cat=${adultViolation.category} rule=${adultViolation.ruleCode}")
                             triggerBlock(
                                 pkg,
-                                "Adult Content Blocked: '${adultViolation.matchedTerm}'",
+                                "Adult Content Blocked (${adultViolation.ruleCode})",
                                 OverlayBlockType.KEYWORD_BLOCK,
-                                "🔞 Adult Content Shield",
+                                "Adult Content Shield",
                                 adultViolation.reason
                             )
-                            break
+                            return true
                         }
                     }
                     val matchedKeyword = keywordBlocker.isViolationDetectedSync(str)
@@ -132,15 +137,15 @@ class KeywordDetectionHandler @Inject constructor(
             val queryToInspect = browserUrlTracker.extractUniversalSearchOrInputQuery(rootNode, e)
             if (!queryToInspect.isNullOrBlank() && queryToInspect.length >= 2) {
                 if (repository.isFastAdultContentBlockEnabled()) {
-                    val adultViolation = adultContentShield.checkViolation(queryToInspect)
+                    val adultViolation = adultContentShield.checkViolation(queryToInspect, AdultScreenSurface.SEARCH_BOX)
                     if (adultViolation != null) {
-                        val appLabel = getCachedAppLabel(pkg)
-                        Log.i(TAG, "Universal search adult content violation detected in $appLabel ($pkg)")
+                        Log.i(TAG, "Search adult violation blocked in $pkg rule=${adultViolation.ruleCode}")
+                        DebugTraceLog.d("Adult.blocked pkg=$pkg cat=${adultViolation.category} rule=${adultViolation.ruleCode}")
                         triggerBlock(
                             pkg,
-                            "Adult Search Blocked in $appLabel",
+                            "Adult Search Blocked (${adultViolation.ruleCode})",
                             OverlayBlockType.KEYWORD_BLOCK,
-                            "🔞 Adult Content Shield",
+                            "Adult Content Shield",
                             adultViolation.reason
                         )
                         return true

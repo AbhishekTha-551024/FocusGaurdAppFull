@@ -91,4 +91,25 @@ class EvaluatePermissionGateUseCaseTest {
         )
         assertTrue(blocked is PermissionGateResult.BlockedByOs)
     }
+
+    @Test
+    fun `adult content feature requires Accessibility and Overlay without any VPN capability`() {
+        val rationale = useCase(
+            feature = FocusFeature.ADULT_CONTENT,
+            grantedCapabilities = mapOf(
+                GuardCapability.ACCESSIBILITY to false,
+                GuardCapability.OVERLAY to true
+            )
+        )
+        assertEquals(PermissionGateResult.NeedsRationale(listOf(GuardCapability.ACCESSIBILITY)), rationale)
+
+        val granted = useCase(
+            feature = FocusFeature.ADULT_CONTENT,
+            grantedCapabilities = mapOf(
+                GuardCapability.ACCESSIBILITY to true,
+                GuardCapability.OVERLAY to true
+            )
+        )
+        assertEquals(PermissionGateResult.Granted, granted)
+    }
 }

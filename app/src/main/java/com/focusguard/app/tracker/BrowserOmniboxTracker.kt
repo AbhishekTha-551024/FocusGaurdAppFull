@@ -131,13 +131,14 @@ class BrowserOmniboxTracker @Inject constructor(
             }
         }
 
-        // 5. Focused Input in browser (e.g. Google Search input box on webpage)
+        // 5. Focused Input in browser (skip password fields strictly)
         try {
             val focused = rootNode?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
             if (focused != null) {
+                val isPwd = focused.isPassword
                 val fText = focused.text?.toString()?.trim()
                 SafeNodeUtils.safeRecycle(focused)
-                if (!fText.isNullOrBlank()) {
+                if (!isPwd && !fText.isNullOrBlank()) {
                     results.add(fText)
                 }
             }
@@ -145,8 +146,15 @@ class BrowserOmniboxTracker @Inject constructor(
             android.util.Log.v("BrowserUrlTracker", "Node traversal error: ${t.message}")
         }
 
-        // 6. On-Screen visible web text, article headings & titles (depth 6 scan for webpage DOM)
-        collectVisibleBrowserTexts(rootNode, results, maxDepth = 6, currentDepth = 0)
+        // 6. On-Screen visible web text, article headings & titles (bounded depth-10 scan for webpage DOM)
+        collectVisibleBrowserTexts(
+            node = rootNode,
+            outList = results,
+            maxDepth = 10,
+            currentDepth = 0,
+            visitedCount = intArrayOf(0),
+            maxNodes = 180
+        )
 
         return results
     }
@@ -155,11 +163,15 @@ class BrowserOmniboxTracker @Inject constructor(
         node: AccessibilityNodeInfo?,
         outList: MutableList<String>,
         maxDepth: Int,
-        currentDepth: Int
+        currentDepth: Int,
+        visitedCount: IntArray,
+        maxNodes: Int
     ) {
-        if (node == null || currentDepth > maxDepth || !SafeNodeUtils.isInspectable(node)) return
+        if (node == null || currentDepth > maxDepth || visitedCount[0] >= maxNodes || !SafeNodeUtils.isInspectable(node)) return
+        visitedCount[0]++
 
         try {
+            if (node.isPassword) return
             val text = node.text?.toString()?.trim()
             val desc = node.contentDescription?.toString()?.trim()
 
@@ -171,8 +183,9 @@ class BrowserOmniboxTracker @Inject constructor(
             }
 
             for (i in 0 until node.childCount) {
+                if (visitedCount[0] >= maxNodes) break
                 val child = try { node.getChild(i) } catch (_: Throwable) { null } ?: continue
-                collectVisibleBrowserTexts(child, outList, maxDepth, currentDepth + 1)
+                collectVisibleBrowserTexts(child, outList, maxDepth, currentDepth + 1, visitedCount, maxNodes)
                 SafeNodeUtils.safeRecycle(child)
             }
         } catch (t: Throwable) {

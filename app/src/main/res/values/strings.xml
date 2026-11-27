@@ -20,7 +20,7 @@
     <string name="jit_gate_title">Permission Needed for %1$s</string>
     <string name="jit_gate_subtitle">FocusGuard only asks for permissions when you turn on a feature that needs them.</string>
     <string name="jit_a11y_disclosure_title">Accessibility Service Disclosure</string>
-    <string name="jit_a11y_disclosure_body">FocusGuard uses the Accessibility Service strictly on-device to detect blocked apps, short-video tabs, and browser URLs so it can show your focus overlay. No screen text or browsing data ever leaves your phone.</string>
+    <string name="jit_a11y_disclosure_body">FocusGuard uses the Accessibility Service strictly on-device to detect blocked apps, short-video tabs, and browser URLs so it can show your focus overlay. Password, PIN, OTP, and banking fields are excluded, and no screen text or browsing data ever leaves your phone.</string>
     <string name="jit_restricted_settings_title">Sideloaded build on Android 13+</string>
     <string name="jit_restricted_settings_body">If Accessibility is greyed out as restricted, open App Info, tap the top-right 3-dot menu, choose Allow restricted settings, then return here.</string>
     <string name="jit_open_app_info">Open App Info</string>

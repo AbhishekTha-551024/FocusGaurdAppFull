@@ -45,7 +45,8 @@ class HeartbeatCoordinator @Inject constructor(
         val isReelTarget = reelBlocker.isTargetPackage(pkg)
         val isReelBlockedForPkg = repository.isShortFormContentBlocked(pkg)
         val hasKeywords = repository.getFastBlockedKeywords().isNotEmpty()
-        val shouldStartHeartbeat = (isBrowser || isYt || (isReelTarget && isReelBlockedForPkg) || hasKeywords) &&
+        val isAdultShieldEnabled = repository.isFastAdultContentBlockEnabled()
+        val shouldStartHeartbeat = (isBrowser || isYt || (isReelTarget && isReelBlockedForPkg) || hasKeywords || isAdultShieldEnabled) &&
                 !browserUrlTracker.isMessagingOrChatPackage(pkg)
 
         if (shouldStartHeartbeat) {
@@ -68,6 +69,18 @@ class HeartbeatCoordinator @Inject constructor(
                             OverlayBlockType.SHORT_OR_REEL_BLOCK,
                             matchedKeyword,
                             desc
+                        )
+                        return@startHeartbeat
+                    }
+
+                    if (matchedKeyword.startsWith("Adult Content:")) {
+                        val ruleCode = matchedKeyword.substringAfter(':')
+                        onTriggerBlock(
+                            sourcePkg,
+                            "Adult Content Blocked ($ruleCode)",
+                            OverlayBlockType.KEYWORD_BLOCK,
+                            "Adult Content Shield",
+                            "Content blocked by FocusGuard Adult Shield ($ruleCode) to protect your focus."
                         )
                         return@startHeartbeat
                     }
