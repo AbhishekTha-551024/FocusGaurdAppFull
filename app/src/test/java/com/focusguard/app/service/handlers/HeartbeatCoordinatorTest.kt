@@ -1,6 +1,10 @@
 package com.focusguard.app.service.handlers
 
 import com.focusguard.app.blockers.ReelBlocker
+import com.focusguard.app.domain.model.MatchSurface
+import com.focusguard.app.domain.model.ShortVideoPlatform
+import com.focusguard.app.domain.usecase.AdultScreenSurface
+import com.focusguard.app.tracker.BrowserUrlTracker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -8,66 +12,27 @@ import org.junit.Test
 class HeartbeatCoordinatorTest {
 
     @Test
-    fun reelDescription_returnsExactDescription_forInstagramReels() {
-        val desc = HeartbeatCoordinator.reelDescription("Instagram Reels")
-        assertEquals(
-            "Instagram Reels is blocked to protect your focus. Feed, profile, and direct messages remain accessible.",
-            desc
-        )
+    fun platformForPackage_mapsAllShortVideoAppsCorrectly() {
+        assertEquals(ShortVideoPlatform.INSTAGRAM_REELS, ReelDetectionHandler.platformForPackage(ReelBlocker.INSTAGRAM_PACKAGE))
+        assertEquals(ShortVideoPlatform.FACEBOOK_REELS, ReelDetectionHandler.platformForPackage(ReelBlocker.FACEBOOK_PACKAGE))
+        assertEquals(ShortVideoPlatform.FACEBOOK_REELS, ReelDetectionHandler.platformForPackage(ReelBlocker.FACEBOOK_LITE_PACKAGE))
+        assertEquals(ShortVideoPlatform.YOUTUBE_SHORTS, ReelDetectionHandler.platformForPackage(ReelBlocker.YOUTUBE_PACKAGE))
+        assertEquals(ShortVideoPlatform.SNAPCHAT_SPOTLIGHT, ReelDetectionHandler.platformForPackage(ReelBlocker.SNAPCHAT_PACKAGE))
+        assertEquals(ShortVideoPlatform.TIKTOK, ReelDetectionHandler.platformForPackage(ReelBlocker.TIKTOK_PACKAGE))
     }
 
     @Test
-    fun reelDescription_returnsExactDescription_forFacebookReels() {
-        val desc = HeartbeatCoordinator.reelDescription("Facebook Reels")
-        assertEquals(
-            "Facebook Reels is blocked to protect your focus. Feed, groups, and messages remain accessible.",
-            desc
-        )
-    }
+    fun youtubeAndBrowserSurfaceMappingsPreserveExactSurfaces() {
+        assertEquals(MatchSurface.SEARCH_FIELD, ContentViolationEvaluator.youtubeSurface(BrowserUrlTracker.YouTubeContentType.SEARCH_QUERY))
+        assertEquals(MatchSurface.AUTOCOMPLETE, ContentViolationEvaluator.youtubeSurface(BrowserUrlTracker.YouTubeContentType.SEARCH_SUGGESTION))
+        assertEquals(MatchSurface.PAGE_TITLE, ContentViolationEvaluator.youtubeSurface(BrowserUrlTracker.YouTubeContentType.VIDEO_TITLE))
+        assertEquals(MatchSurface.PAGE_TEXT, ContentViolationEvaluator.youtubeSurface(BrowserUrlTracker.YouTubeContentType.DESCRIPTION))
 
-    @Test
-    fun reelDescription_returnsExactDescription_forYouTubeShortsAndDefault() {
-        val descShorts = HeartbeatCoordinator.reelDescription("YouTube Shorts")
-        val descOther = HeartbeatCoordinator.reelDescription("Other Shorts")
-        val expected = "YouTube Shorts is blocked to protect your focus. Normal videos and search remain accessible."
-        assertEquals(expected, descShorts)
-        assertEquals(expected, descOther)
-    }
-
-    @Test
-    fun buildKeywordViolationText_returnsYouTubeSpecificText_whenIsYtViolIsTrue() {
-        val (reason, desc) = HeartbeatCoordinator.buildKeywordViolationText(
-            matchedKeyword = "gaming",
-            appLabel = "YouTube",
-            isYtViol = true,
-            isBrowserViol = false
-        )
-        assertEquals("YouTube Search Blocked: 'gaming'", reason)
-        assertEquals("Searching for 'gaming' is blocked in YouTube to protect your focus.", desc)
-    }
-
-    @Test
-    fun buildKeywordViolationText_returnsBrowserSpecificText_whenIsBrowserViolIsTrue() {
-        val (reason, desc) = HeartbeatCoordinator.buildKeywordViolationText(
-            matchedKeyword = "casino",
-            appLabel = "Chrome",
-            isYtViol = false,
-            isBrowserViol = true
-        )
-        assertEquals("Keyword Blocked: 'casino'", reason)
-        assertEquals("Access to 'casino' is blocked across all browsers.", desc)
-    }
-
-    @Test
-    fun buildKeywordViolationText_returnsGeneralAppText_whenNeitherYtNorBrowser() {
-        val (reason, desc) = HeartbeatCoordinator.buildKeywordViolationText(
-            matchedKeyword = "distraction",
-            appLabel = "Notes",
-            isYtViol = false,
-            isBrowserViol = false
-        )
-        assertEquals("Keyword Blocked in Notes: 'distraction'", reason)
-        assertEquals("Searching for or typing 'distraction' is blocked in Notes.", desc)
+        assertEquals(AdultScreenSurface.BROWSER_URL, ContentViolationEvaluator.adultSurfaceFor(MatchSurface.URL_BAR))
+        assertEquals(AdultScreenSurface.SEARCH_BOX, ContentViolationEvaluator.adultSurfaceFor(MatchSurface.SEARCH_FIELD))
+        assertEquals(AdultScreenSurface.AUTOCOMPLETE_OR_VOICE, ContentViolationEvaluator.adultSurfaceFor(MatchSurface.AUTOCOMPLETE))
+        assertEquals(AdultScreenSurface.BROWSER_TITLE, ContentViolationEvaluator.adultSurfaceFor(MatchSurface.PAGE_TITLE))
+        assertEquals(AdultScreenSurface.BROWSER_PAGE_TEXT, ContentViolationEvaluator.adultSurfaceFor(MatchSurface.PAGE_TEXT))
     }
 
     @Test
@@ -79,4 +44,3 @@ class HeartbeatCoordinatorTest {
         assertNotNull(ReelBlocker.INSTAGRAM_PACKAGE)
     }
 }
-

@@ -73,6 +73,35 @@ class EvaluateAdultContentUseCaseTest {
     }
 
     @Test
+    fun populatesTransientMatchedTermAcrossDebugDomainRuleDomainRuleTldAndDebugTokenWhileAllowedIsNull() {
+        val debugDomain = useCase.evaluate("https://${EvaluateAdultContentUseCase.DEBUG_TEST_DOMAIN}/watch", AdultScreenSurface.BROWSER_URL, true)
+        assertTrue(debugDomain.blocked)
+        assertEquals(EvaluateAdultContentUseCase.DEBUG_TEST_DOMAIN, debugDomain.transientMatchedTerm)
+
+        val ruleDomain = useCase.evaluate("https://sub.synthetic-blocked.example/path", AdultScreenSurface.BROWSER_URL, false)
+        assertTrue(ruleDomain.blocked)
+        assertEquals("sub.synthetic-blocked.example", ruleDomain.transientMatchedTerm)
+
+        val tldTrie = DomainSuffixTrie(
+            blockedDomains = emptySet(),
+            adultTlds = setOf("xxx"),
+            debugTestDomains = emptySet()
+        )
+        val tldUseCase = EvaluateAdultContentUseCase(tldTrie, emptySet(), emptySet())
+        val ruleTld = tldUseCase.evaluate("https://demo.xxx/page", AdultScreenSurface.BROWSER_URL, false)
+        assertTrue(ruleTld.blocked)
+        assertEquals("demo.xxx", ruleTld.transientMatchedTerm)
+
+        val debugToken = useCase.evaluate("search ${EvaluateAdultContentUseCase.DEBUG_TEST_TOKEN}", AdultScreenSurface.SEARCH_BOX, true)
+        assertTrue(debugToken.blocked)
+        assertEquals(EvaluateAdultContentUseCase.DEBUG_TEST_TOKEN, debugToken.transientMatchedTerm)
+
+        val allowed = useCase.evaluate("kotlin coroutines stateflow", AdultScreenSurface.SEARCH_BOX, true)
+        assertFalse(allowed.blocked)
+        assertEquals(null, allowed.transientMatchedTerm)
+    }
+
+    @Test
     fun zeroFalseBlocksAcross210BenignMedicalGeoEducationalNewsAndHinglishQueries() {
         val benignQueries = listOf(
             // Scunthorpe & false-substring classic cases (45)

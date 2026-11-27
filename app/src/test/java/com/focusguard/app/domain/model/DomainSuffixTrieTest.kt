@@ -15,9 +15,9 @@ class DomainSuffixTrieTest {
 
     @Test
     fun matchesExactAndDeepSubdomainsWithoutSubstringFalsePositives() {
-        assertEquals(DnsFilterCategory.ADULT_DOMAIN, trie.classify("blocked-sample.example"))
-        assertEquals(DnsFilterCategory.ADULT_DOMAIN, trie.classify("WWW.BLOCKED-SAMPLE.EXAMPLE."))
-        assertEquals(DnsFilterCategory.ADULT_DOMAIN, trie.classify("a.b.c.blocked-sample.example"))
+        assertEquals(DomainMatchCategory.ADULT_DOMAIN, trie.classify("blocked-sample.example"))
+        assertEquals(DomainMatchCategory.ADULT_DOMAIN, trie.classify("WWW.BLOCKED-SAMPLE.EXAMPLE."))
+        assertEquals(DomainMatchCategory.ADULT_DOMAIN, trie.classify("a.b.c.blocked-sample.example"))
         assertTrue(trie.isBlocked("https://sub.blocked-sample.example/path?a=1"))
 
         // Parent domain not in list must stay allowed
@@ -31,10 +31,10 @@ class DomainSuffixTrieTest {
 
     @Test
     fun matchesDebugAndAdultTlds() {
-        assertEquals(DnsFilterCategory.DEBUG_TEST_DOMAIN, trie.classify("m.fg-test-blocked-domain.invalid"))
-        assertEquals(DnsFilterCategory.ADULT_TLD, trie.classify("host.xxx"))
-        assertEquals(DnsFilterCategory.ADULT_TLD, trie.classify("site.porn"))
-        assertEquals(DnsFilterCategory.NONE, trie.classify("dns.google"))
+        assertEquals(DomainMatchCategory.DEBUG_TEST_DOMAIN, trie.classify("m.fg-test-blocked-domain.invalid"))
+        assertEquals(DomainMatchCategory.ADULT_TLD, trie.classify("host.xxx"))
+        assertEquals(DomainMatchCategory.ADULT_TLD, trie.classify("site.porn"))
+        assertEquals(DomainMatchCategory.NONE, trie.classify("dns.google"))
     }
 
     @Test
