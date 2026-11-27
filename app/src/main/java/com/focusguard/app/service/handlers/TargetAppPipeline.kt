@@ -148,7 +148,7 @@ class TargetAppPipeline(
                 reason = "Unsupported Browser Blocked: ${unsupportedBrowserAction.appLabel}",
                 blockType = OverlayBlockType.APP_BLOCK,
                 targetName = unsupportedBrowserAction.appLabel,
-                description = "Unsupported browser detected. FocusGuard only permits its verified browser list for safe filtering."
+                description = "Unsupported browser blocked. Use a supported browser: ${unsupportedBrowserAction.supportedBrowsersSummary}."
             )
             return
         }

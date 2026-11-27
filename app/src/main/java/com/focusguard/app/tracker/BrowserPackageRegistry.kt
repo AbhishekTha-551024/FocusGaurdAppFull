@@ -152,10 +152,10 @@ class BrowserPackageRegistry @Inject constructor() {
     fun isSupportedBrowser(pkg: String): Boolean {
         val lower = pkg.lowercase()
         if (VERIFIED_SUPPORTED_BROWSERS.contains(lower)) return true
-        if (browserResourceIdMap.containsKey(lower)) return true
-        return lower.contains("browser") ||
-                lower.contains("chrome") ||
-                lower.contains("firefox")
+        return lower in setOf(
+            "com.google.android.apps.chrome",
+            "com.sec.android.app.sbrowser.beta"
+        )
     }
 
     /**

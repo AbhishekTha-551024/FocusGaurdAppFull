@@ -1,38 +1,54 @@
 package com.focusguard.app.service.handlers
 
 import android.util.Log
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.data.repository.FocusGuardRepository
-import com.focusguard.app.tracker.BrowserUrlTracker
+import com.focusguard.app.domain.usecase.BrowserBlockDecision
+import com.focusguard.app.domain.usecase.ShouldBlockBrowserUseCase
+import com.focusguard.app.service.utils.DebugTraceLog
+import com.focusguard.app.tracker.BrowserDiscoveryManager
 import javax.inject.Inject
 import javax.inject.Singleton
 
 data class UnsupportedBrowserAction(
-    val appLabel: String
+    val appLabel: String,
+    val supportedBrowsersSummary: String
 )
 
 /**
  * Browser quarantine layer.
- *
- * Classification lives entirely in [BrowserUrlTracker]'s registry: only packages that ship
- * their own browser surface are quarantined, never Custom Tabs hosts or apps that merely
- * resolve http(s) links. The block itself is executed by the shared BlockTrigger path in
- * TargetAppPipeline, so this handler stays allocation-light on the accessibility thread.
+ * Uses cached PackageManager browser discovery + [ShouldBlockBrowserUseCase] with zero Binder IPC
+ * on the accessibility thread.
  */
 @Singleton
 class BrowserGuardHandler @Inject constructor(
     private val repository: FocusGuardRepository,
-    private val browserUrlTracker: BrowserUrlTracker
+    private val browserDiscoveryManager: BrowserDiscoveryManager,
+    private val shouldBlockBrowserUseCase: ShouldBlockBrowserUseCase
 ) {
     fun checkUnsupportedBrowser(
         pkg: String,
         getCachedAppLabel: (String) -> String
     ): UnsupportedBrowserAction? {
-        if (!repository.isFastBlockUnsupportedBrowsersEnabled()) return null
-        if (!browserUrlTracker.isUnsupportedBrowser(pkg)) return null
-
-        val appLabel = getCachedAppLabel(pkg)
-        Log.i(TAG, "Unsupported browser blocked: $pkg ($appLabel)")
-        return UnsupportedBrowserAction(appLabel = appLabel)
+        val tier = browserDiscoveryManager.classify(pkg)
+        val label = getCachedAppLabel(pkg)
+        val decision = shouldBlockBrowserUseCase(
+            packageName = pkg,
+            displayName = label,
+            tier = tier,
+            blockUnsupportedBrowsersEnabled = repository.isFastBlockUnsupportedBrowsersEnabled()
+        )
+        return when (decision) {
+            BrowserBlockDecision.Allow -> null
+            is BrowserBlockDecision.Block -> {
+                Log.i(TAG, "Unsupported browser blocked: $pkg (${decision.displayName}) tier=$tier")
+                if (BuildConfig.DEBUG) DebugTraceLog.d("Browser.blocked pkg=$pkg tier=$tier")
+                UnsupportedBrowserAction(
+                    appLabel = decision.displayName,
+                    supportedBrowsersSummary = decision.supportedBrowsersSummary
+                )
+            }
+        }
     }
 
     companion object {
