@@ -7,7 +7,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.service.handlers.SystemGuardHost
 import com.focusguard.app.service.handlers.TargetAppHost
 import com.focusguard.app.service.runtime.FocusGuardServiceDeps
@@ -120,18 +120,12 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
         deps.globalActionGate.dispatch(action) { performGlobalAction(it) }
 
     override fun handleSecurityTamper(
-        sourcePackage: String,
-        reason: String,
-        targetName: String,
-        blockType: OverlayBlockType,
-        customToastMessage: String?
+        reason: BlockReason,
+        toastMessage: String?
     ) {
         runtime.tamperDelegate.handleSecurityTamper(
-            sourcePackage = sourcePackage,
             reason = reason,
-            targetName = targetName,
-            blockType = blockType,
-            customToastMessage = customToastMessage
+            toastMessage = toastMessage
         )
     }
 
@@ -153,20 +147,8 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
 
     override fun isOverlayShowing(): Boolean = deps.overlayManager.isOverlayShowing
 
-    override fun triggerBlock(
-        sourcePackage: String,
-        reason: String,
-        blockType: OverlayBlockType,
-        targetName: String,
-        description: String
-    ) {
-        runtime.blockTrigger.triggerBlock(
-            sourcePackage = sourcePackage,
-            reason = reason,
-            blockType = blockType,
-            targetName = targetName,
-            description = description
-        )
+    override fun triggerBlock(reason: BlockReason) {
+        runtime.blockTrigger.triggerBlock(reason)
     }
 
     override fun isLauncherPackage(pkg: String): Boolean {

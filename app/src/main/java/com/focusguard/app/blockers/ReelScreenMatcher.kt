@@ -1,6 +1,7 @@
 package com.focusguard.app.blockers
 
 import com.focusguard.app.core.model.ReelTargetRegistry
+import com.focusguard.app.domain.model.ShortVideoSurface
 
 /**
  * Pure Kotlin, version-tolerant short-form video detector.
@@ -9,28 +10,47 @@ import com.focusguard.app.core.model.ReelTargetRegistry
  */
 internal object ReelScreenMatcher {
 
+    fun detectSurface(
+        event: ReelEventSignals?,
+        root: ReelNodeSnapshot?,
+        targetPackage: String?,
+        screenWidth: Int,
+        screenHeight: Int
+    ): ShortVideoSurface? {
+        val pkg = (event?.packageName?.takeIf { it.isNotBlank() } ?: targetPackage.orEmpty()).lowercase()
+        if (pkg.isBlank() || ReelTargetRegistry.targets.none { it.packageName.equals(pkg, ignoreCase = true) }) {
+            return null
+        }
+
+        if (root != null && matchesVersionedViewIds(root, pkg, screenWidth, screenHeight)) {
+            return ShortVideoSurface.PLAYER_FEED
+        }
+        if (root != null && isReelsTabSelected(root, pkg, screenWidth, screenHeight)) {
+            return if (pkg == ReelTargetRegistry.YOUTUBE_PACKAGE) ShortVideoSurface.SHORTS_TAB
+            else ShortVideoSurface.REELS_TAB
+        }
+        if (pkg == ReelTargetRegistry.FACEBOOK_PACKAGE || pkg == ReelTargetRegistry.FACEBOOK_LITE_PACKAGE) {
+            if (event != null && matchesFacebookClassOrViewId(event, screenWidth, screenHeight)) {
+                return ShortVideoSurface.SHARED_LINK_OR_PLAYER
+            }
+            if (root != null && isNonReelsFacebookTabSelected(root, screenWidth, screenHeight)) return null
+        }
+        if (event != null && matchesEventSignals(event, pkg, screenWidth, screenHeight)) {
+            return ShortVideoSurface.SHARED_LINK_OR_PLAYER
+        }
+        if (root != null && matchesStructuralOrFullScreenHeuristic(root, pkg, screenWidth, screenHeight)) {
+            return ShortVideoSurface.PLAYER_FEED
+        }
+        return null
+    }
+
     fun isDetected(
         event: ReelEventSignals?,
         root: ReelNodeSnapshot?,
         targetPackage: String?,
         screenWidth: Int,
         screenHeight: Int
-    ): Boolean {
-        val pkg = (event?.packageName?.takeIf { it.isNotBlank() } ?: targetPackage.orEmpty()).lowercase()
-        if (pkg.isBlank() || ReelTargetRegistry.targets.none { it.packageName.equals(pkg, ignoreCase = true) }) {
-            return false
-        }
-
-        if (root != null && matchesVersionedViewIds(root, pkg, screenWidth, screenHeight)) return true
-        if (root != null && isReelsTabSelected(root, pkg, screenWidth, screenHeight)) return true
-        if (pkg == ReelTargetRegistry.FACEBOOK_PACKAGE || pkg == ReelTargetRegistry.FACEBOOK_LITE_PACKAGE) {
-            if (event != null && matchesFacebookClassOrViewId(event, screenWidth, screenHeight)) return true
-            if (root != null && isNonReelsFacebookTabSelected(root, screenWidth, screenHeight)) return false
-        }
-        if (event != null && matchesEventSignals(event, pkg, screenWidth, screenHeight)) return true
-        if (root != null && matchesStructuralOrFullScreenHeuristic(root, pkg, screenWidth, screenHeight)) return true
-        return false
-    }
+    ): Boolean = detectSurface(event, root, targetPackage, screenWidth, screenHeight) != null
 
     private fun isNonReelsFacebookTabSelected(root: ReelNodeSnapshot, screenW: Int, screenH: Int): Boolean {
         var foundOtherSelected = false

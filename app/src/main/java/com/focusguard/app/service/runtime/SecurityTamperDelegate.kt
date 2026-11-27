@@ -2,49 +2,22 @@ package com.focusguard.app.service.runtime
 
 import android.content.Intent
 import android.widget.Toast
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.R
+import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.service.FocusGuardAccessibilityService
 
-/**
- * Handles system tampering attempts (Settings deactivation, Device Admin removal,
- * Package Installer uninstall attempts, launcher icon manipulations).
- *
- * Phase 5 split: former [FocusGuardAccessibilityService.handleSecurityTamper] body, moved
- * verbatim. The service override stays as the [com.focusguard.app.service.handlers.SystemGuardHost]
- * entry point and forwards here.
- *
- * CRITICAL SECURITY ARCHITECTURE:
- * NEVER attach a WindowManager TYPE_ACCESSIBILITY_OVERLAY directly over system settings or
- * package installer screens! Doing so triggers Android 12+ and OEM (Vivo FuntouchOS/OriginOS/ColorOS)
- * anti-tapjacking security watchdogs, which forcibly unbind and disable the AccessibilityService.
- *
- * Instead, we immediately execute GLOBAL_ACTION_HOME + launch the Home launcher intent to
- * boot the user to the Home screen in <2ms, display an informative HUD Toast, and then
- * mount the rich Block Overlay over the Home screen after 150ms.
- *
- * FIX C5 -- Double-HOME Prevention:
- * We send HOME here (step 2) to exit the dangerous settings/installer screen.
- * triggerBlock() -> forceCloseApp() would send a SECOND HOME via its onAttached callback,
- * causing launcher flicker on MIUI/ColorOS/FuntouchOS. We use
- * triggerBlockWithHomeAlreadySent() to suppress the redundant HOME inside forceCloseApp().
- */
 internal class SecurityTamperDelegate(
     private val service: FocusGuardAccessibilityService,
     private val runtime: ServiceRuntime
 ) {
     fun handleSecurityTamper(
-        sourcePackage: String,
-        reason: String,
-        targetName: String,
-        blockType: OverlayBlockType,
-        customToastMessage: String?
+        reason: BlockReason,
+        toastMessage: String? = null
     ) {
+        val resolvedToast = toastMessage ?: defaultToastFor(reason)
         runtime.deps.tamperResponseHandler.handleSecurityTamper(
-            sourcePackage = sourcePackage,
             reason = reason,
-            targetName = targetName,
-            blockType = blockType,
-            customToastMessage = customToastMessage,
+            toastMessage = resolvedToast,
             isOemScanWindowActive = { service.isOemScanWindowActive() },
             onUpdateLastBlockTimestamp = { runtime.timestamps.lastBlockTimestamp = it },
             triggerBlockHaptic = { runtime.windowActions.triggerBlockHaptic() },
@@ -62,16 +35,19 @@ internal class SecurityTamperDelegate(
                 service.startActivity(homeIntent)
             },
             postDelayed = { delayMs, action -> runtime.mainHandler.postDelayed(action, delayMs) },
-            onTriggerBlockWithHomeAlreadySent = { srcPkg, r, bt, tn, desc ->
-                runtime.blockTrigger.triggerBlockWithHomeAlreadySent(
-                    sourcePackage = srcPkg,
-                    reason = r,
-                    blockType = bt,
-                    targetName = tn,
-                    description = desc
-                )
+            onTriggerBlockWithHomeAlreadySent = { blockReason ->
+                runtime.blockTrigger.triggerBlockWithHomeAlreadySent(blockReason)
             },
             scope = runtime.scope
         )
+    }
+
+    private fun defaultToastFor(reason: BlockReason): String = when (reason) {
+        is BlockReason.AccessibilityDisableAttempt -> service.getString(R.string.accessibility_protection_toast)
+        is BlockReason.DeviceAdminDeactivation -> service.getString(R.string.device_admin_protection_toast)
+        is BlockReason.SettingsTamper.HideAppsBlocked -> service.getString(R.string.toast_hide_apps_protected)
+        is BlockReason.AntiCloner -> service.getString(R.string.toast_cloner_protected)
+        is BlockReason.UninstallProtection.SettingsForceStopOrClearData -> service.getString(R.string.toast_app_info_protected)
+        else -> service.getString(R.string.toast_uninstall_protected)
     }
 }

@@ -6,35 +6,22 @@ import com.focusguard.app.utils.ServiceLifecycleOwner
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
-enum class OverlayBlockType {
-    UNINSTALL_ATTEMPT,
-    DEVICE_ADMIN_PROTECTION,
-    ACCESSIBILITY_PROTECTION,
-    SETTINGS_TAMPER,
-    APP_BLOCK,
-    KEYWORD_BLOCK,
-    SCHEDULE_BLOCK,
-    TIME_LIMIT_BLOCK,
-    SHORT_OR_REEL_BLOCK,
-    INCOGNITO_BLOCK,
-    CLONER_BLOCK,
-    SESSION_LOCK_BLOCK
-}
-
 /**
  * Deterministic owner for a single mounted overlay window.
  *
  * Every async callback (`view.post { onAttached() }`, Compose countdown/button `onDismiss`,
  * and the fallback `safetyTimeout`) closes over an instance of [OverlayMountSession] and checks
- * [isCurrent] before mutating window state or firing user callbacks. This guarantees that a slow
- * `onAttached()` or superseded timeout from an older overlay can never dismiss or hijack a newer
- * overlay mount, and guarantees `STARTED -> RESUMED -> DESTROYED` transitions run deterministically.
+ * [OverlaySessionTracker.isCurrent] before mutating window state or firing user callbacks.
+ * When a different [BlockReason] updates the overlay in place, [holdPackage],
+ * [sendHomeOnDismiss], and [onDismissedCallback] update cleanly on this session without
+ * tearing down the WindowManager view.
  */
 internal class OverlayMountSession(
     val id: Long,
-    val holdPackage: String?,
-    val sendHomeOnDismiss: Boolean,
-    val lifecycleOwner: ServiceLifecycleOwner
+    @Volatile var holdPackage: String?,
+    @Volatile var sendHomeOnDismiss: Boolean,
+    val lifecycleOwner: ServiceLifecycleOwner,
+    @Volatile var onDismissedCallback: () -> Unit = {}
 ) {
     @Volatile
     var view: View? = null

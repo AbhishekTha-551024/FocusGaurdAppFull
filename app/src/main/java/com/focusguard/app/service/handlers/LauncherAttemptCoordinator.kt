@@ -7,11 +7,11 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.focusguard.app.BuildConfig
-import com.focusguard.app.R
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.overlay.manager.BlockOverlayManager
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.overlay.manager.BlockOverlayRequest
 import com.focusguard.app.service.utils.DebugTraceLog
 import com.focusguard.app.service.utils.GlobalActionGate
 import kotlinx.coroutines.CoroutineScope
@@ -61,18 +61,18 @@ class LauncherAttemptCoordinator @Inject constructor(
     fun handle(
         service: AccessibilityService,
         pkg: String,
-        reason: String,
-        eventTime: Long
+        blockReason: BlockReason,
+        eventTimestamp: Long
     ) {
         val duration = repository.getFastBlockCountdownSeconds().coerceAtLeast(3)
         val customMessage = repository.getFastCustomBlockMessage().takeIf { it.isNotBlank() }
         val presetId = repository.getFastOverlayPresetId()
         val dimAlpha = repository.getFastOverlayDimAlpha()
 
-        val generation = attemptPolicy.begin(eventTime, overlayManager.isOverlayShowing)
+        val generation = attemptPolicy.begin(eventTimestamp, overlayManager.isOverlayShowing)
         if (generation == null) {
             if (BuildConfig.DEBUG) {
-                Log.d(TAG, "Duplicate launcher attempt skipped (ts=$eventTime)")
+                Log.d(TAG, "Duplicate launcher attempt skipped (ts=$eventTimestamp)")
             }
             return
         }
@@ -87,7 +87,8 @@ class LauncherAttemptCoordinator @Inject constructor(
         if (!backSent) {
             Log.w(TAG, "Launcher BACK was refused; continuing with the FocusGuard protection overlay")
         }
-        DebugTraceLog.d("Launcher.handle gen=$generation backSent=$backSent reason=$reason")
+        val audit = blockReason.safeAuditSummary()
+        DebugTraceLog.d("Launcher.handle gen=$generation backSent=$backSent reason=$audit")
 
         val homeSent = AtomicBoolean(false)
         val postedElapsed = android.os.SystemClock.elapsedRealtime()
@@ -104,7 +105,7 @@ class LauncherAttemptCoordinator @Inject constructor(
                 Log.w(TAG, "MAIN_LOOPER_LAG launcher show delayed: elapsed=${lagElapsed}ms uptime=${lagUptime}ms (expected=${POPUP_DISMISS_SETTLE_DELAY_MS}ms)")
             }
             if (retryOk) {
-                showLauncherOverlay(service, pkg, duration, customMessage, homeSent, generation)
+                showLauncherOverlay(service, blockReason, duration, customMessage, homeSent, generation)
             }
         }
         pendingShowRunnable = showRunnable
@@ -115,7 +116,7 @@ class LauncherAttemptCoordinator @Inject constructor(
             DebugTraceLog.d("Launcher.retryRunnable gen=$generation retryOk=$retryOk showing=${overlayManager.isOverlayShowing}")
             if (retryOk) {
                 Log.w(TAG, "Launcher overlay was not attached; retrying once")
-                showLauncherOverlay(service, pkg, duration, customMessage, homeSent, generation)
+                showLauncherOverlay(service, blockReason, duration, customMessage, homeSent, generation)
                 val failRunnable = Runnable {
                     if (attemptPolicy.shouldRetry(overlayManager.isOverlayShowing, generation)) {
                         attemptPolicy.onAttachFailed(generation)
@@ -131,40 +132,36 @@ class LauncherAttemptCoordinator @Inject constructor(
         mainHandler.postDelayed(retryRunnable, POPUP_DISMISS_SETTLE_DELAY_MS + OVERLAY_RETRY_DELAY_MS)
 
         scope.launch {
-            repository.logEvent(
-                EventType.UNINSTALL_ATTEMPT,
-                "Target=FocusGuard Launcher | Pkg=$pkg | $reason"
-            )
+            repository.logEvent(EventType.UNINSTALL_ATTEMPT, audit)
         }
     }
 
     private fun showLauncherOverlay(
         service: AccessibilityService,
-        pkg: String,
+        blockReason: BlockReason,
         duration: Int,
         customMessage: String?,
         homeSent: AtomicBoolean,
         generation: Long
     ) {
         overlayManager.showOverlay(
-            durationSeconds = duration,
-            blockType = OverlayBlockType.UNINSTALL_ATTEMPT,
-            targetName = service.getString(R.string.uninstall_protection_overlay_target),
-            sourcePackage = pkg,
-            description = service.getString(R.string.uninstall_protection_overlay_description),
-            customMessage = customMessage,
-            sendHomeOnDismiss = false,
-            onAttached = {
-                if (overlayManager.isOverlayShowing) {
+            BlockOverlayRequest(
+                reason = blockReason,
+                durationSeconds = duration,
+                customMessage = customMessage,
+                sendHomeOnDismiss = false,
+                onAttached = {
+                    if (overlayManager.isOverlayShowing) {
+                        clearPendingRunnables()
+                        attemptPolicy.onOverlayAttached(generation)
+                        sendHomeAfterOverlayAttached(service, homeSent)
+                    }
+                },
+                onDismissed = {
                     clearPendingRunnables()
-                    attemptPolicy.onOverlayAttached(generation)
-                    sendHomeAfterOverlayAttached(service, homeSent)
+                    attemptPolicy.onOverlayDismissed()
                 }
-            },
-            onDismissed = {
-                clearPendingRunnables()
-                attemptPolicy.onOverlayDismissed()
-            }
+            )
         )
     }
 

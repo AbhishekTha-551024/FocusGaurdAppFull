@@ -6,14 +6,13 @@ import com.focusguard.app.BuildConfig
 import com.focusguard.app.blockers.ReelBlocker
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.data.repository.isShortFormContentBlocked
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.ShortVideoPlatform
+import com.focusguard.app.domain.model.ShortVideoSurface
+import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.service.utils.DebugTraceLog
 import javax.inject.Inject
 import javax.inject.Singleton
-
-data class ReelBlockAction(
-    val targetLabel: String,
-    val targetDesc: String
-)
 
 @Singleton
 class ReelDetectionHandler @Inject constructor(
@@ -28,31 +27,33 @@ class ReelDetectionHandler @Inject constructor(
         e: AccessibilityEvent?,
         rootNode: AccessibilityNodeInfo?,
         pkg: String,
+        appLabel: String,
         isDebounceElapsed: Boolean,
         isOverlayShowing: Boolean
-    ): ReelBlockAction? {
+    ): BlockReason.ReelsOrShortsBlocked? {
         if (!reelBlocker.isTargetPackage(pkg)) return null
         if (!isReelBlockedForPkg(pkg)) return null
 
-        if (reelBlocker.isReelsOrShortsDetected(e, rootNode, pkg)) {
-            if (!isOverlayShowing && isDebounceElapsed) {
-                if (BuildConfig.DEBUG) DebugTraceLog.d("Reel.blocked pkg=$pkg")
-                val targetLabel = when (pkg) {
-                    ReelBlocker.INSTAGRAM_PACKAGE -> "Instagram Reels"
-                    ReelBlocker.FACEBOOK_PACKAGE, ReelBlocker.FACEBOOK_LITE_PACKAGE -> "Facebook Reels"
-                    else -> "YouTube Shorts"
-                }
-                val targetDesc = when (pkg) {
-                    ReelBlocker.INSTAGRAM_PACKAGE -> "Instagram Reels is blocked to protect your focus. Feed, profile, and direct messages remain accessible."
-                    ReelBlocker.FACEBOOK_PACKAGE, ReelBlocker.FACEBOOK_LITE_PACKAGE -> "Facebook Reels is blocked to protect your focus. Feed, groups, and messages remain accessible."
-                    else -> "YouTube Shorts is blocked to protect your focus. Normal videos and search remain accessible."
-                }
-                return ReelBlockAction(
-                    targetLabel = targetLabel,
-                    targetDesc = targetDesc
-                )
-            }
+        val surface = reelBlocker.detectShortVideoSurface(e, rootNode, pkg) ?: return null
+        if (!isOverlayShowing && isDebounceElapsed) {
+            if (BuildConfig.DEBUG) DebugTraceLog.d("Reel.blocked pkg=$pkg surface=$surface")
+            return BlockReason.ReelsOrShortsBlocked(
+                sourceApp = TriggerAppInfo(pkg, appLabel),
+                platform = platformForPackage(pkg),
+                surface = surface
+            )
         }
         return null
+    }
+
+    companion object {
+        fun platformForPackage(pkg: String): ShortVideoPlatform = when (pkg.lowercase()) {
+            ReelBlocker.INSTAGRAM_PACKAGE -> ShortVideoPlatform.INSTAGRAM_REELS
+            ReelBlocker.FACEBOOK_PACKAGE, ReelBlocker.FACEBOOK_LITE_PACKAGE -> ShortVideoPlatform.FACEBOOK_REELS
+            ReelBlocker.SNAPCHAT_PACKAGE -> ShortVideoPlatform.SNAPCHAT_SPOTLIGHT
+            ReelBlocker.TIKTOK_PACKAGE, ReelBlocker.TIKTOK_LITE_PACKAGE -> ShortVideoPlatform.TIKTOK
+            ReelBlocker.REDDIT_PACKAGE -> ShortVideoPlatform.REDDIT_SHORT_VIDEO
+            else -> ShortVideoPlatform.YOUTUBE_SHORTS
+        }
     }
 }

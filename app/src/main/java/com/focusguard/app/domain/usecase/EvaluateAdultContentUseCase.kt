@@ -1,6 +1,6 @@
 package com.focusguard.app.domain.usecase
 
-import com.focusguard.app.domain.model.DnsFilterCategory
+import com.focusguard.app.domain.model.DomainMatchCategory
 import com.focusguard.app.domain.model.DomainSuffixTrie
 import com.focusguard.app.domain.model.SearchNormalizer
 import java.util.Locale
@@ -17,7 +17,9 @@ enum class AdultScreenSurface {
 data class AdultScreenDecision(
     val blocked: Boolean,
     val category: String,
-    val ruleCode: String
+    val ruleCode: String,
+    /** Transient in-memory matched token/host ONLY; never logged, persisted, or serialized. */
+    val transientMatchedTerm: String? = null
 )
 
 /**
@@ -51,15 +53,15 @@ class EvaluateAdultContentUseCase(
             val candidateHost = DomainSuffixTrie.normalizeHost(segment)
             if (candidateHost != null) {
                 if (isDebugBuild && (candidateHost == DEBUG_TEST_DOMAIN || candidateHost.endsWith(".$DEBUG_TEST_DOMAIN"))) {
-                    return AdultScreenDecision(true, "ADULT_DOMAIN", "DEBUG_TEST_DOMAIN")
+                    return AdultScreenDecision(true, "ADULT_DOMAIN", "DEBUG_TEST_DOMAIN", candidateHost)
                 }
-                when (val dnsCat = domainTrie.classify(candidateHost)) {
-                    DnsFilterCategory.ADULT_TLD -> return AdultScreenDecision(true, "ADULT_TLD", "RULE_TLD")
-                    DnsFilterCategory.ADULT_DOMAIN -> return AdultScreenDecision(true, "ADULT_DOMAIN", "RULE_DOMAIN")
-                    DnsFilterCategory.DEBUG_TEST_DOMAIN -> if (isDebugBuild) {
-                        return AdultScreenDecision(true, "ADULT_DOMAIN", "DEBUG_TEST_DOMAIN")
+                when (domainTrie.classify(candidateHost)) {
+                    DomainMatchCategory.ADULT_TLD -> return AdultScreenDecision(true, "ADULT_TLD", "RULE_TLD", candidateHost)
+                    DomainMatchCategory.ADULT_DOMAIN -> return AdultScreenDecision(true, "ADULT_DOMAIN", "RULE_DOMAIN", candidateHost)
+                    DomainMatchCategory.DEBUG_TEST_DOMAIN -> if (isDebugBuild) {
+                        return AdultScreenDecision(true, "ADULT_DOMAIN", "DEBUG_TEST_DOMAIN", candidateHost)
                     }
-                    DnsFilterCategory.NONE -> Unit
+                    DomainMatchCategory.NONE -> Unit
                 }
             }
 
@@ -67,8 +69,10 @@ class EvaluateAdultContentUseCase(
             val normalized = SearchNormalizer.normalizeSurfaceText(segment)
             if (normalized.length < 2) continue
 
-            if (isDebugBuild && matchesDebugTestTokens(normalized)) {
-                return AdultScreenDecision(true, "ADULT_SEARCH", "DEBUG_TEST_TOKEN")
+            if (isDebugBuild) {
+                extractMatchedDebugToken(normalized)?.let { tok ->
+                    return AdultScreenDecision(true, "ADULT_SEARCH", "DEBUG_TEST_TOKEN", tok)
+                }
             }
 
             val words = SearchNormalizer.tokenizeWords(normalized)
@@ -76,7 +80,7 @@ class EvaluateAdultContentUseCase(
                 // Single-char separated obfuscation check (e.g. "x x x" or "f g t e s t")
                 val compact = collapseSingleCharTokens(normalized)
                 if (compact != null && matchesHashedRule(compact, isDebugBuild, allowCollapsedPhrase = true)) {
-                    return AdultScreenDecision(true, "ADULT_SEARCH", "RULE_OBFUSCATED_SPACED")
+                    return AdultScreenDecision(true, "ADULT_SEARCH", "RULE_OBFUSCATED_SPACED", compact)
                 }
                 continue
             }
@@ -85,19 +89,19 @@ class EvaluateAdultContentUseCase(
             for (word in words) {
                 if (word in BENIGN_ALLOWLIST) continue
                 if (matchesHashedRule(word, isDebugBuild, allowCollapsedPhrase = false)) {
-                    return AdultScreenDecision(true, categoryForSurface(surface), "RULE_TOKEN")
+                    return AdultScreenDecision(true, categoryForSurface(surface), "RULE_TOKEN", word)
                 }
                 val leetWord = SearchNormalizer.decodeLeetspeakAndCollapse(word, maxRepeats = 2, stripSpaces = true)
                 if (leetWord.length >= 3 && leetWord !in BENIGN_ALLOWLIST &&
                     matchesHashedRule(leetWord, isDebugBuild, allowCollapsedPhrase = false)
                 ) {
-                    return AdultScreenDecision(true, categoryForSurface(surface), "RULE_LEET_TOKEN")
+                    return AdultScreenDecision(true, categoryForSurface(surface), "RULE_LEET_TOKEN", leetWord)
                 }
                 val singleRepeat = SearchNormalizer.decodeLeetspeakAndCollapse(word, maxRepeats = 1, stripSpaces = true)
                 if (singleRepeat.length >= 3 && singleRepeat !in BENIGN_ALLOWLIST &&
                     matchesHashedRule(singleRepeat, isDebugBuild, allowCollapsedPhrase = false)
                 ) {
-                    return AdultScreenDecision(true, categoryForSurface(surface), "RULE_STRETCHED_TOKEN")
+                    return AdultScreenDecision(true, categoryForSurface(surface), "RULE_STRETCHED_TOKEN", singleRepeat)
                 }
             }
 
@@ -105,14 +109,14 @@ class EvaluateAdultContentUseCase(
             for (i in 0 until words.size - 1) {
                 val bigram = "${words[i]} ${words[i + 1]}"
                 if (matchesHashedRule(bigram, isDebugBuild, allowCollapsedPhrase = false)) {
-                    return AdultScreenDecision(true, categoryForSurface(surface), "RULE_BIGRAM")
+                    return AdultScreenDecision(true, categoryForSurface(surface), "RULE_BIGRAM", bigram)
                 }
             }
 
             // Check spaced single-character runs (e.g. "x x x" or spaced tokens)
             val spacedMerged = collapseSingleCharTokens(normalized)
             if (spacedMerged != null && matchesHashedRule(spacedMerged, isDebugBuild, allowCollapsedPhrase = true)) {
-                return AdultScreenDecision(true, categoryForSurface(surface), "RULE_SPACED")
+                return AdultScreenDecision(true, categoryForSurface(surface), "RULE_SPACED", spacedMerged)
             }
 
             // Check collapsed search-bar / URL-path obfuscations (only on search boxes & URLs)
@@ -121,7 +125,7 @@ class EvaluateAdultContentUseCase(
             ) {
                 val fullyCollapsed = SearchNormalizer.decodeLeetspeakAndCollapse(normalized, maxRepeats = 2, stripSpaces = true)
                 if (fullyCollapsed.length >= 4 && matchesHashedRule(fullyCollapsed, isDebugBuild, allowCollapsedPhrase = true)) {
-                    return AdultScreenDecision(true, categoryForSurface(surface), "RULE_COLLAPSED_QUERY")
+                    return AdultScreenDecision(true, categoryForSurface(surface), "RULE_COLLAPSED_QUERY", fullyCollapsed)
                 }
             }
         }
@@ -136,19 +140,25 @@ class EvaluateAdultContentUseCase(
         return allowCollapsedPhrase && digest in collapsedPhraseHashes
     }
 
-    private fun matchesDebugTestTokens(normalized: String): Boolean {
+    private fun matchesDebugTestTokens(normalized: String): Boolean =
+        extractMatchedDebugToken(normalized) != null
+
+    private fun extractMatchedDebugToken(normalized: String): String? {
         val alphaNumOnly = normalized.replace(NON_ALPHANUM_REGEX, "")
         val compact = SearchNormalizer.decodeLeetspeakAndCollapse(normalized, maxRepeats = 1, stripSpaces = true)
             .replace("_", "")
-        return normalized.contains(DEBUG_TEST_TOKEN) ||
-            alphaNumOnly.contains(DEBUG_TEST_TOKEN_COMPACT) ||
-            compact.contains(DEBUG_TEST_TOKEN_COMPACT) ||
-            compact.contains(DEBUG_TEST_TOKEN_LEET) ||
-            compact.contains(DEBUG_TEST_TOKEN_LEET_L) ||
+        return when {
+            normalized.contains(DEBUG_TEST_TOKEN) ||
+                alphaNumOnly.contains(DEBUG_TEST_TOKEN_COMPACT) ||
+                compact.contains(DEBUG_TEST_TOKEN_COMPACT) ||
+                compact.contains(DEBUG_TEST_TOKEN_LEET) ||
+                compact.contains(DEBUG_TEST_TOKEN_LEET_L) -> DEBUG_TEST_TOKEN
             normalized.contains(DEBUG_TEST_HINGLISH_TOKEN) ||
-            alphaNumOnly.contains(DEBUG_TEST_HINGLISH_COMPACT) ||
-            compact.contains(DEBUG_TEST_HINGLISH_COMPACT) ||
-            compact.contains(DEBUG_TEST_HINGLISH_LEET)
+                alphaNumOnly.contains(DEBUG_TEST_HINGLISH_COMPACT) ||
+                compact.contains(DEBUG_TEST_HINGLISH_COMPACT) ||
+                compact.contains(DEBUG_TEST_HINGLISH_LEET) -> DEBUG_TEST_HINGLISH_TOKEN
+            else -> null
+        }
     }
 
     private fun collapseSingleCharTokens(normalized: String): String? {

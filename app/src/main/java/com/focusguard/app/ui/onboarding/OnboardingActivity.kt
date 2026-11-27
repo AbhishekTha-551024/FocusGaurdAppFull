@@ -285,8 +285,5 @@ class OnboardingActivity : ComponentActivity() {
         }
         onboardingViewModel.refresh()
         homeViewModel.refreshPermissions()
-        // Adult shield: starts the DNS tunnel right after the user approves the system VPN
-        // consent dialog, and re-arms it if the OS or another VPN killed it.
-        settingsViewModel.ensureAdultShieldRunning()
     }
 }

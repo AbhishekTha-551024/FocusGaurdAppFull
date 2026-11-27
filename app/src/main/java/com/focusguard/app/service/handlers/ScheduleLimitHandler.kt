@@ -3,7 +3,8 @@ package com.focusguard.app.service.handlers
 import android.util.Log
 import com.focusguard.app.data.repository.AccessDecision
 import com.focusguard.app.data.repository.FocusGuardRepository
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.TriggerAppInfo
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -21,20 +22,22 @@ class ScheduleLimitHandler @Inject constructor(
         getLastBlockTimestamp: () -> Long,
         clock: () -> Long,
         onUpdateLastBlockTimestamp: (Long) -> Unit,
-        onTriggerBlock: (sourcePackage: String, reason: String, blockType: OverlayBlockType, targetName: String, description: String) -> Unit,
+        onTriggerBlock: (BlockReason) -> Unit,
         onStartForegroundPolling: (pkg: String, appLabel: String) -> Unit
     ) {
+        val appInfo = TriggerAppInfo(pkg, appLabel)
         when (val decision = repository.evaluateAccess(pkg, appLabel, liveSessionMs)) {
             is AccessDecision.BlockedBySchedule -> {
                 if (isOverlayShowing() || (clock() - getLastBlockTimestamp() < 1500L)) return
                 onUpdateLastBlockTimestamp(clock())
-                Log.i(TAG, "Focus Schedule block triggered for $pkg: '${decision.scheduleTitle}' until ${decision.endTimeFormatted}")
+                Log.i(TAG, "Focus Schedule block triggered for $pkg: '${decision.scheduleTitle}'")
                 onTriggerBlock(
-                    pkg,
-                    "Focus Schedule Blocked: $appLabel (${decision.scheduleTitle})",
-                    OverlayBlockType.SCHEDULE_BLOCK,
-                    appLabel,
-                    "Blocked by Focus Schedule '${decision.scheduleTitle}' until ${decision.endTimeFormatted}."
+                    BlockReason.ScheduleBlock(
+                        sourceApp = appInfo,
+                        scheduleName = decision.scheduleTitle,
+                        endsAtHour24 = decision.endMinuteOfDay / 60,
+                        endsAtMinute = decision.endMinuteOfDay % 60
+                    )
                 )
             }
             is AccessDecision.BlockedByTimeLimit -> {
@@ -43,24 +46,19 @@ class ScheduleLimitHandler @Inject constructor(
                 onUpdateLastBlockTimestamp(clock())
                 Log.i(TAG, "Time Limit block triggered for $pkg: ${decision.usedMinutes}/${decision.limitMinutes}m")
                 onTriggerBlock(
-                    pkg,
-                    "Daily Time Limit Exceeded: $appLabel (${decision.usedMinutes}/${decision.limitMinutes}m)",
-                    OverlayBlockType.TIME_LIMIT_BLOCK,
-                    appLabel,
-                    "Daily cap of ${decision.limitMinutes} min reached (${decision.usedMinutes} min used). Resets at midnight."
+                    BlockReason.TimeLimitReached(
+                        sourceApp = appInfo,
+                        limitMinutes = decision.limitMinutes,
+                        usedMinutes = decision.usedMinutes,
+                        resetsAtEpochMs = 0L
+                    )
                 )
             }
             is AccessDecision.BlockedByAppBlocker -> {
                 if (isOverlayShowing() || (clock() - getLastBlockTimestamp() < 1500L)) return
                 onUpdateLastBlockTimestamp(clock())
                 Log.i(TAG, "Hard App Blocker triggered for $pkg")
-                onTriggerBlock(
-                    pkg,
-                    "App Blocked: $appLabel",
-                    OverlayBlockType.APP_BLOCK,
-                    appLabel,
-                    "This app is in your FocusGuard blocklist. Take a breath and stay on track!"
-                )
+                onTriggerBlock(BlockReason.HardBlockedApp(sourceApp = appInfo))
             }
             AccessDecision.Allowed -> {
                 onStartForegroundPolling(pkg, appLabel)
@@ -68,4 +66,3 @@ class ScheduleLimitHandler @Inject constructor(
         }
     }
 }
-

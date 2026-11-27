@@ -8,7 +8,9 @@ import com.focusguard.app.blockers.SessionBlockManager
 import com.focusguard.app.blockers.TimeTamperGuard
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.data.repository.FocusGuardRepository
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.ClonerDetectionSource
+import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.GuardTimestamps
 import com.focusguard.app.service.utils.ClassNameMatchers
@@ -124,10 +126,10 @@ class SystemGuardPipeline(
                 val appLabel = host.cachedAppLabel(pkg)
                 Log.w(TAG, "ANTI-CLONING INTERCEPT: Cloner / Virtual Container blocked: $pkg ($appLabel)")
                 host.handleSecurityTamper(
-                    sourcePackage = pkg,
-                    reason = "App Cloner Blocked: $appLabel",
-                    targetName = "App Cloning Prohibited",
-                    customToastMessage = "🚫 App cloning and dual apps are prohibited while FocusGuard protection is active."
+                    reason = BlockReason.AntiCloner(
+                        sourceApp = TriggerAppInfo(pkg, appLabel),
+                        detectionSource = ClonerDetectionSource.CLONER_PACKAGE
+                    )
                 )
                 return true
             }
@@ -139,11 +141,9 @@ class SystemGuardPipeline(
             if (isProtectionActive || sessionBlockManager.isSessionCurrentlyActive()) {
                 Log.e(TAG, "Clock tampering detected! Triggering security tamper block.")
                 host.triggerBlock(
-                    sourcePackage = pkg,
-                    reason = "System Clock Tampering Detected",
-                    blockType = OverlayBlockType.SETTINGS_TAMPER,
-                    targetName = "Time Manipulation Blocked",
-                    description = "FocusGuard detected an unauthorized change to the system clock. Clock rollbacks and artificial time jumps are blocked to protect your focus integrity."
+                    BlockReason.SettingsTamper.ClockTamperDetected(
+                        sourceApp = TriggerAppInfo(pkg, host.cachedAppLabel(pkg))
+                    )
                 )
                 return true
             }

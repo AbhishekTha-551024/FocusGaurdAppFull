@@ -4,13 +4,19 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.PixelFormat
 import android.os.Build
 import android.util.Log
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.view.WindowManager
+import com.focusguard.app.BuildConfig
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -19,6 +25,7 @@ import com.focusguard.app.overlay.mindful.MindfulBreathingContent
 import com.focusguard.app.overlay.standard.BlockOverlayContent
 import com.focusguard.app.ui.theme.FocusGuardTheme
 import com.focusguard.app.utils.ServiceLifecycleOwner
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Stateless UI construction and window chrome helpers extracted from [BlockOverlayManager]
@@ -38,29 +45,24 @@ internal object OverlayWindowHelper {
     }
 
     fun buildStandardOverlayContent(
-        durationSeconds: Int,
-        blockType: OverlayBlockType,
-        targetName: String,
-        description: String?,
-        customMessage: String?,
-        wallpaperBitmap: Bitmap?,
-        presetId: Int,
-        dimAlpha: Float,
-        holdUntilForegroundChanges: Boolean,
-        onDismiss: () -> Unit
+        stateFlow: StateFlow<ActiveBlockOverlayState?>,
+        wallpaperBitmapProvider: () -> Bitmap?,
+        presetIdProvider: () -> Int,
+        dimAlphaProvider: () -> Float,
+        onDismiss: () -> Unit,
+        onGoBack: () -> Unit
     ): @Composable () -> Unit = {
-        BlockOverlayContent(
-            durationSeconds = durationSeconds,
-            blockType = blockType,
-            targetName = targetName,
-            contextLine = description,
-            customMessage = customMessage,
-            wallpaperBitmap = wallpaperBitmap,
-            presetId = presetId,
-            dimAlpha = dimAlpha,
-            holdUntilForegroundChanges = holdUntilForegroundChanges,
-            onDismiss = onDismiss
-        )
+        val activeState by stateFlow.collectAsState()
+        activeState?.let { state ->
+            BlockOverlayContent(
+                activeState = state,
+                wallpaperBitmap = wallpaperBitmapProvider(),
+                presetId = presetIdProvider(),
+                dimAlpha = dimAlphaProvider(),
+                onDismiss = onDismiss,
+                onGoBack = onGoBack
+            )
+        }
     }
 
     fun buildMindfulOverlayView(
@@ -140,6 +142,27 @@ internal object OverlayWindowHelper {
             view.windowInsetsController?.let { controller ->
                 controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 controller.hide(WindowInsets.Type.navigationBars() or WindowInsets.Type.statusBars())
+            }
+        }
+    }
+
+    fun createOverlayLayoutParams(): WindowManager.LayoutParams {
+        val secureFlag = if (!BuildConfig.DEBUG) WindowManager.LayoutParams.FLAG_SECURE else 0
+        return WindowManager.LayoutParams().apply {
+            type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+            format = PixelFormat.TRANSLUCENT
+            @Suppress("DEPRECATION")
+            flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_FULLSCREEN or
+                WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS or
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                secureFlag
+            width = WindowManager.LayoutParams.MATCH_PARENT
+            height = WindowManager.LayoutParams.MATCH_PARENT
+            gravity = Gravity.CENTER
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
     }

@@ -62,14 +62,8 @@ internal class ServiceRuntime(
                 val isSessionActive = deps.sessionBlockManager.isSessionCurrentlyActive()
                 PackageClassifier.isSystemOrLauncherPackage(pkg, deps.launcherDetector, isProtectionActive, isSessionActive)
             },
-            onTriggerBlock = { sourcePkg, reason, blockType, targetName, description ->
-                service.triggerBlock(
-                    sourcePackage = sourcePkg,
-                    reason = reason,
-                    blockType = blockType,
-                    targetName = targetName,
-                    description = description
-                )
+            onTriggerBlock = { reason ->
+                service.triggerBlock(reason)
             },
             onStopBrowserHeartbeat = {
                 deps.browserHeartbeatTracker.stopHeartbeat()

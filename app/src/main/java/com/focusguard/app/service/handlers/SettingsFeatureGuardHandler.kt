@@ -5,7 +5,9 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.focusguard.app.blockers.AntiClonerEngine
 import com.focusguard.app.blockers.SessionBlockManager
 import com.focusguard.app.data.repository.FocusGuardRepository
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.ClonerDetectionSource
+import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.utils.SafeNodeUtils
 import java.util.ArrayDeque
 import javax.inject.Inject
@@ -26,7 +28,7 @@ class SettingsFeatureGuardHandler @Inject constructor(
         className: String,
         protectionWanted: Boolean,
         getCachedAppLabel: (String) -> String,
-        onHandleSecurityTamper: (sourcePackage: String, reason: String, targetName: String, blockType: OverlayBlockType, customToastMessage: String?) -> Unit
+        onHandleSecurityTamper: (reason: BlockReason, customToastMessage: String?) -> Unit
     ): Boolean {
         val hasFocusedSearchControl = hasFocusedSearchControl(rootNode)
         if (SettingsTamperPolicy.isSettingsSearchScreen(className, hasFocusedSearchControl)) {
@@ -60,11 +62,11 @@ class SettingsFeatureGuardHandler @Inject constructor(
         if ((protectionWanted || sessionBlockManager.isSessionCurrentlyActive()) && isHideAppsSettings) {
             Log.w(TAG, "BLOCKING Hide Apps / Private Space tamper attempt in Settings ($pkg - $className)!")
             onHandleSecurityTamper(
-                pkg,
-                "Hide Apps / Private Space Access Blocked in Settings",
-                "Hide Apps Protection",
-                OverlayBlockType.SETTINGS_TAMPER,
-                "Hiding apps is restricted to prevent bypassing FocusGuard protection."
+                BlockReason.SettingsTamper.HideAppsBlocked(
+                    sourceApp = TriggerAppInfo(pkg, getCachedAppLabel(pkg)),
+                    inSystemSettings = true
+                ),
+                null
             )
             return true
         }
@@ -80,11 +82,11 @@ class SettingsFeatureGuardHandler @Inject constructor(
                     val appLabel = getCachedAppLabel(pkg)
                     Log.w(TAG, "ANTI-CLONING INTERCEPT: OEM Dual Apps Settings blocked: $pkg ($appLabel)")
                     onHandleSecurityTamper(
-                        pkg,
-                        "Dual Apps Settings Blocked in $appLabel",
-                        "App Cloning Prohibited",
-                        OverlayBlockType.SETTINGS_TAMPER,
-                        "App cloning and dual apps are prohibited while FocusGuard protection is active."
+                        BlockReason.AntiCloner(
+                            sourceApp = TriggerAppInfo(pkg, appLabel),
+                            detectionSource = ClonerDetectionSource.SETTINGS_DUAL_APPS
+                        ),
+                        null
                     )
                     return true
                 }

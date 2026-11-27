@@ -29,7 +29,7 @@ import javax.inject.Singleton
  *    - [permissionStatus]: Exposes [ProtectionPermissionStatus] tracking Accessibility Service,
  *      Device Admin policy, System Alert Window overlay, and battery optimization exemptions.
  *    - [healthSummary]: Aggregates health indicators and capabilities into a unified security score.
- *    - [capabilityStates]: Maps each [Capability] (App Blocker, Keyword Blocker, VPN filter, etc.)
+ *    - [capabilityStates]: Maps each [Capability] (App Blocker, Keyword Blocker, etc.)
  *      to its current runtime health state ([CapabilityState]).
  *
  * 3. 0ms Immediate Startup Hydration ([getInitialCounts]):

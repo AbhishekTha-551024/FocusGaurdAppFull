@@ -2,9 +2,15 @@ package com.focusguard.app.tracker
 
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.focusguard.app.domain.model.MatchSurface
 import com.focusguard.app.utils.SafeNodeUtils
 import javax.inject.Inject
 import javax.inject.Singleton
+
+data class BrowserTextSignal(
+    val text: String,
+    val surface: MatchSurface
+)
 
 /**
  * BrowserOmniboxTracker
@@ -73,25 +79,28 @@ class BrowserOmniboxTracker @Inject constructor(
         return false
     }
 
-    fun extractBrowserStrings(rootNode: AccessibilityNodeInfo?, event: AccessibilityEvent?, pkg: String): List<String> {
+    fun extractBrowserStrings(rootNode: AccessibilityNodeInfo?, event: AccessibilityEvent?, pkg: String): List<String> =
+        extractTypedBrowserSignals(rootNode, event, pkg).map { it.text }
+
+    fun extractTypedBrowserSignals(rootNode: AccessibilityNodeInfo?, event: AccessibilityEvent?, pkg: String): List<BrowserTextSignal> {
         if (isBrowserSettingsScreen(rootNode, event, pkg)) {
             return emptyList()
         }
 
-        val results = mutableListOf<String>()
+        val results = mutableListOf<BrowserTextSignal>()
 
         // 1. Fast-Path: Real-time event text (typed in address bar or Google search input)
         if (event != null && event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) {
             val eventText = event.text.joinToString(" ").trim()
             if (eventText.isNotBlank()) {
-                results.add(eventText)
+                results.add(BrowserTextSignal(eventText, MatchSurface.SEARCH_FIELD))
             }
         }
 
-        // 2. Window Title (e.g. "Chrome: reddit - Google Search")
+        // 2. Window Title (e.g. "Chrome: topic - Google Search")
         val winTitle = rootNode?.window?.title?.toString()?.trim()
         if (!winTitle.isNullOrBlank()) {
-            results.add(winTitle)
+            results.add(BrowserTextSignal(winTitle, MatchSurface.PAGE_TITLE))
         }
 
         // 3. Address Bar URL / Query via View IDs
@@ -104,7 +113,7 @@ class BrowserOmniboxTracker @Inject constructor(
                         val text = node.text?.toString()?.trim()
                         SafeNodeUtils.safeRecycle(node)
                         if (!text.isNullOrBlank()) {
-                            results.add(text)
+                            results.add(BrowserTextSignal(text, MatchSurface.URL_BAR))
                         }
                     }
                 }
@@ -122,7 +131,7 @@ class BrowserOmniboxTracker @Inject constructor(
                         val text = node.text?.toString()?.trim()
                         SafeNodeUtils.safeRecycle(node)
                         if (!text.isNullOrBlank()) {
-                            results.add(text)
+                            results.add(BrowserTextSignal(text, MatchSurface.AUTOCOMPLETE))
                         }
                     }
                 }
@@ -139,7 +148,7 @@ class BrowserOmniboxTracker @Inject constructor(
                 val fText = focused.text?.toString()?.trim()
                 SafeNodeUtils.safeRecycle(focused)
                 if (!isPwd && !fText.isNullOrBlank()) {
-                    results.add(fText)
+                    results.add(BrowserTextSignal(fText, MatchSurface.SEARCH_FIELD))
                 }
             }
         } catch (t: Throwable) {
@@ -147,14 +156,18 @@ class BrowserOmniboxTracker @Inject constructor(
         }
 
         // 6. On-Screen visible web text, article headings & titles (bounded depth-10 scan for webpage DOM)
+        val visibleTexts = mutableListOf<String>()
         collectVisibleBrowserTexts(
             node = rootNode,
-            outList = results,
+            outList = visibleTexts,
             maxDepth = 10,
             currentDepth = 0,
             visitedCount = intArrayOf(0),
             maxNodes = 180
         )
+        for (txt in visibleTexts) {
+            results.add(BrowserTextSignal(txt, MatchSurface.PAGE_TEXT))
+        }
 
         return results
     }

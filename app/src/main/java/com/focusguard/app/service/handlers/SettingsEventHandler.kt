@@ -6,6 +6,11 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.focusguard.app.R
 import com.focusguard.app.core.common.constants.Timings
+import com.focusguard.app.domain.model.AccessibilityTamperSurface
+import com.focusguard.app.domain.model.AppInfoDestructiveAction
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.ForceStopOrClearAction
+import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.domain.policy.AccessibilityDisableDecision
 import com.focusguard.app.domain.policy.AccessibilityDisablePolicy
 import com.focusguard.app.domain.policy.DeviceAdminDeactivationDecision
@@ -13,7 +18,6 @@ import com.focusguard.app.domain.policy.UninstallAttemptDecision
 import com.focusguard.app.domain.usecase.ShouldBlockAccessibilityDetailAccessUseCase
 import com.focusguard.app.domain.usecase.ShouldBlockDeviceAdminDeactivationUseCase
 import com.focusguard.app.domain.usecase.ShouldBlockUninstallAttemptUseCase
-import com.focusguard.app.overlay.manager.OverlayBlockType
 import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.utils.AccessibilityNodeSnapshotBuilder
 import com.focusguard.app.service.utils.AccessibilityServiceScreenMatcher
@@ -33,7 +37,7 @@ private const val TAG = "FG:Settings"
  * - Detects tampering with Accessibility Services and Device Administration.
  * - Inspects Force Stop, Clear Storage, and Uninstall buttons specifically on FocusGuard's details page.
  * - Filters out false-positive Vivo SubSettings and general settings navigation.
- * - Enforces Private DNS and OEM Dual Apps restrictions when shields are active.
+ * - Enforces OEM Dual Apps and Hide Apps restrictions when shields are active.
  */
 @Singleton
 class SettingsEventHandler @Inject constructor(
@@ -61,7 +65,7 @@ class SettingsEventHandler @Inject constructor(
         isDeviceAdminCurrentlyActive: Boolean,
         nowRealtime: Long,
         getCachedAppLabel: (String) -> String,
-        onHandleSecurityTamper: (sourcePackage: String, reason: String, targetName: String, blockType: OverlayBlockType, customToastMessage: String?) -> Unit,
+        onHandleSecurityTamper: (reason: BlockReason, customToastMessage: String?) -> Unit,
         isOnboardingComplete: Boolean = true
     ): Boolean {
         // Throttling: Cap TYPE_WINDOW_CONTENT_CHANGED scans to at most 1 per 150ms
@@ -122,10 +126,10 @@ class SettingsEventHandler @Inject constructor(
                 lastEarlyA11yDetailBlockTimestamp = nowRealtime
                 Log.w(TAG, "BLOCKING FocusGuard Accessibility detail screen early! (cls: $className, event: ${e.eventType})")
                 onHandleSecurityTamper(
-                    pkg,
-                    earlyA11yDecision.reason,
-                    TamperResponsePolicy.TARGET_ACCESSIBILITY_SETTINGS,
-                    OverlayBlockType.ACCESSIBILITY_PROTECTION,
+                    BlockReason.AccessibilityDisableAttempt(
+                        sourceApp = TriggerAppInfo(pkg, getCachedAppLabel(pkg)),
+                        surface = AccessibilityTamperSurface.DETAIL_PAGE
+                    ),
                     service.getString(R.string.accessibility_protection_toast)
                 )
             } else {
@@ -149,8 +153,8 @@ class SettingsEventHandler @Inject constructor(
                 contestSelfA11yTamper(
                     nowRealtime = nowRealtime,
                     pkg = pkg,
-                    reason = "Disable FocusGuard in Accessibility Settings",
-                    customToastMessage = "🚫 FocusGuard accessibility service is protected. Complete the friction challenge in the app to modify.",
+                    appLabel = getCachedAppLabel(pkg),
+                    customToastMessage = service.getString(R.string.toast_a11y_protected),
                     onHandleSecurityTamper = onHandleSecurityTamper
                 )
                 return true
@@ -178,10 +182,10 @@ class SettingsEventHandler @Inject constructor(
                 lastDeviceAdminBlockTimestamp = nowRealtime
                 Log.w(TAG, "BLOCKING FocusGuard Device Admin detail screen! (cls: $className, event: ${e.eventType})")
                 onHandleSecurityTamper(
-                    pkg,
-                    adminDecision.reason,
-                    TamperResponsePolicy.TARGET_DEVICE_ADMINISTRATOR,
-                    OverlayBlockType.DEVICE_ADMIN_PROTECTION,
+                    BlockReason.DeviceAdminDeactivation(
+                        sourceApp = TriggerAppInfo(pkg, getCachedAppLabel(pkg)),
+                        deactivateClicked = clickedAction == SettingsDestructiveAction.DISABLE
+                    ),
                     service.getString(R.string.device_admin_protection_toast)
                 )
             } else {
@@ -204,14 +208,15 @@ class SettingsEventHandler @Inject constructor(
             ) {
                 if (nowRealtime - lastAppInfoBlockTimestamp >= Timings.TRANSITION_DEBOUNCE_MS) {
                     lastAppInfoBlockTimestamp = nowRealtime
-                    Log.w(TAG, "BLOCKING destructive action on FocusGuard App Info page")
-                    onHandleSecurityTamper(
-                        pkg,
-                        "FocusGuard destructive action blocked in Settings",
-                        "FocusGuard App Info",
-                        OverlayBlockType.UNINSTALL_ATTEMPT,
-                        "🚫 Modifying FocusGuard settings or storage is restricted. Complete the friction challenge in the app."
-                    )
+                    Log.w(TAG, "BLOCKING destructive action ($clickedAction) on FocusGuard App Info page")
+                    val appInfo = TriggerAppInfo(pkg, getCachedAppLabel(pkg))
+                    val blockReason = when (clickedAction) {
+                        SettingsDestructiveAction.FORCE_STOP -> BlockReason.UninstallProtection.SettingsForceStopOrClearData(appInfo, ForceStopOrClearAction.FORCE_STOP)
+                        SettingsDestructiveAction.CLEAR_DATA -> BlockReason.UninstallProtection.SettingsForceStopOrClearData(appInfo, ForceStopOrClearAction.CLEAR_DATA)
+                        SettingsDestructiveAction.DISABLE -> BlockReason.UninstallProtection.AppInfoScreen(appInfo, AppInfoDestructiveAction.DISABLE)
+                        else -> BlockReason.UninstallProtection.AppInfoScreen(appInfo, AppInfoDestructiveAction.UNINSTALL)
+                    }
+                    onHandleSecurityTamper(blockReason, service.getString(R.string.toast_app_info_protected))
                 } else {
                     Log.d(TAG, "App Info destructive block debounced while Settings transitions")
                 }
@@ -267,20 +272,20 @@ class SettingsEventHandler @Inject constructor(
     private fun contestSelfA11yTamper(
         nowRealtime: Long,
         pkg: String,
-        reason: String,
+        appLabel: String,
         customToastMessage: String,
-        onHandleSecurityTamper: (sourcePackage: String, reason: String, targetName: String, blockType: OverlayBlockType, customToastMessage: String?) -> Unit
+        onHandleSecurityTamper: (reason: BlockReason, customToastMessage: String?) -> Unit
     ) {
         if (!TamperResponsePolicy.isSelfA11yContestDue(lastSelfA11yContestTimestamp, nowRealtime)) {
-            Log.d(TAG, "Self-a11y contest paced out for a repeat attempt [$reason]")
+            Log.d(TAG, "Self-a11y contest paced out for a repeat attempt")
             return
         }
         lastSelfA11yContestTimestamp = nowRealtime
         onHandleSecurityTamper(
-            pkg,
-            reason,
-            TamperResponsePolicy.TARGET_ACCESSIBILITY_SETTINGS,
-            OverlayBlockType.SETTINGS_TAMPER,
+            BlockReason.AccessibilityDisableAttempt(
+                sourceApp = TriggerAppInfo(pkg, appLabel),
+                surface = AccessibilityTamperSurface.TOGGLE_CLICK
+            ),
             customToastMessage
         )
     }

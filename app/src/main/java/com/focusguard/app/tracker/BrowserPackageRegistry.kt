@@ -97,12 +97,12 @@ class BrowserPackageRegistry @Inject constructor() {
         )
 
         val KNOWN_UNSUPPORTED_BROWSERS = setOf(
-            // ── Tor / Onion Browsers (bypass DNS via encrypted relay — auto-block entirely) ──
+            // ── Tor / Onion Browsers (encrypted relay — auto-block entirely) ──
             "org.torproject.torbrowser",        // Tor Browser (stable)
             "org.torproject.torbrowser_alpha",  // Tor Browser (alpha)
             "org.torproject.android",           // Orbot / legacy Tor
             "onion.torsearch",                  // Onion Search
-            // ── Puffin (cloud-proxy, bypasses local DNS) ──
+            // ── Puffin (cloud-proxy renders pages remotely — auto-block entirely) ──
             "com.cloudmosa.puffinfree",
             "com.cloudmosa.puffin",
             // ── Firefox Focus (no URL-bar accessibility node exposure) ──

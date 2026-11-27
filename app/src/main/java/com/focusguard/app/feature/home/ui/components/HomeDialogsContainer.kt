@@ -180,7 +180,7 @@ fun HomeDialogsContainer(
             "youtube" -> "YouTube Shorts Block"
             "auto_block" -> "Auto-Block Newly Installed Apps"
             "unsupported_browsers" -> "Block Unsupported Browsers"
-            "adult_content" -> "Strict Adult Blocker & SafeSearch"
+            "adult_content" -> "Strict Adult Content & Search Shield"
             else -> "Distraction Feed Control"
         }
         FeedControlWarningDialog(

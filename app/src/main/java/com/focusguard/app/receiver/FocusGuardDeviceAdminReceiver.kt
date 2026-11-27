@@ -123,8 +123,7 @@ class FocusGuardDeviceAdminReceiver : DeviceAdminReceiver() {
             val adminComponent = android.content.ComponentName(context, FocusGuardDeviceAdminReceiver::class.java)
             return if (dpm.isDeviceOwnerApp(context.packageName)) {
                 try {
-                    // 1. Network & Private DNS bypass protection
-                    dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_CONFIG_VPN)
+                    // 1. Network reset protection
                     dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_NETWORK_RESET)
 
                     // 2. Safe Mode reboot bypass protection
@@ -192,7 +191,7 @@ class FocusGuardDeviceAdminReceiver : DeviceAdminReceiver() {
                         Log.w(TAG, "Failed to apply Chrome managed policy", e)
                     }
 
-                    Log.i(TAG, "Device Owner active: All DPC security policies enforced (SafeBoot, DateTime, Guest, VPN, Chrome).")
+                    Log.i(TAG, "Device Owner active: All DPC security policies enforced (SafeBoot, DateTime, Guest, Chrome).")
                     true
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to apply DPC security restrictions: ${e.message}", e)

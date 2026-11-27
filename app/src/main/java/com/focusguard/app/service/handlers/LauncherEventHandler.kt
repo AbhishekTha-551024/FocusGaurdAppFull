@@ -6,11 +6,12 @@ import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.focusguard.app.BuildConfig
-import com.focusguard.app.R
 import com.focusguard.app.service.utils.DebugTraceLog
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.LauncherPopupAction
+import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.domain.policy.UninstallAttemptDecision
 import com.focusguard.app.domain.usecase.ShouldBlockUninstallAttemptUseCase
-import com.focusguard.app.overlay.manager.OverlayBlockType
 import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.utils.SafeNodeUtils
 import kotlinx.coroutines.CoroutineScope
@@ -60,7 +61,7 @@ class LauncherEventHandler @Inject constructor(
         className: String,
         protectionWanted: Boolean,
         nowRealtime: Long,
-        onTriggerBlock: (sourcePackage: String, reason: String, blockType: OverlayBlockType, targetName: String, description: String) -> Unit,
+        onTriggerBlock: (BlockReason) -> Unit,
         isDeviceAdminActive: Boolean = protectionWanted
     ): Boolean {
         if (attemptCoordinator.isAttaching && e.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
@@ -113,17 +114,10 @@ class LauncherEventHandler @Inject constructor(
             if (allSnapshots.any { popupDetector.isLauncherHideApps(className, it) } && shouldBlockLauncherHideApps(target)) {
                 if (shouldBlockUninstallAttemptUseCase(isDeviceAdminActive, isLauncherHideAppsForFocusGuard = true) is UninstallAttemptDecision.Block) {
                     cancelRecheck()
-                    onTriggerBlock(
-                        pkg,
-                        service.getString(R.string.launcher_hide_apps_reason),
-                        OverlayBlockType.SETTINGS_TAMPER,
-                        service.getString(R.string.launcher_hide_apps_target),
-                        service.getString(R.string.launcher_hide_apps_description)
-                    )
+                    onTriggerBlock(BlockReason.SettingsTamper.HideAppsBlocked(launcherAppInfo(service, pkg), inSystemSettings = false))
                 }
                 return true
             }
-
             if (e.eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED) {
                 targetResolver.noteInteractionStarted()
                 when (target) {
@@ -131,7 +125,7 @@ class LauncherEventHandler @Inject constructor(
                         if (shouldBlockUninstallAttemptUseCase(isDeviceAdminActive, isLauncherPopupForFocusGuard = true) is UninstallAttemptDecision.Block) {
                             focusGuardLatchUntil = nowRealtime + LATCH_DURATION_MS
                             cancelRecheck()
-                            attemptCoordinator.handle(service, pkg, "Launcher Long-Press on FocusGuard", nowRealtime)
+                            attemptCoordinator.handle(service, pkg, BlockReason.UninstallProtection.LauncherLongPressPopup(launcherAppInfo(service, pkg), LauncherPopupAction.LONG_PRESS_MENU), nowRealtime)
                         }
                         return true
                     }
@@ -190,9 +184,21 @@ class LauncherEventHandler @Inject constructor(
         if (isTargetingFg && shouldBlockUninstallAttemptUseCase(isDeviceAdminActive, isLauncherPopupForFocusGuard = true) is UninstallAttemptDecision.Block) {
             focusGuardLatchUntil = 0L
             cancelRecheck()
-            attemptCoordinator.handle(service, pkg, if (isClone) "Launcher Preemptive Clone Block" else "Launcher Preemptive Uninstall Block", nowRealtime)
+            attemptCoordinator.handle(
+                service, pkg,
+                BlockReason.UninstallProtection.LauncherLongPressPopup(
+                    launcherAppInfo(service, pkg),
+                    if (isClone) LauncherPopupAction.CLONE_SHORTCUT else LauncherPopupAction.UNINSTALL_SHORTCUT
+                ),
+                nowRealtime
+            )
         }
         return true
+    }
+
+    private fun launcherAppInfo(service: AccessibilityService, pkg: String): TriggerAppInfo {
+        val label = (service as? FocusGuardAccessibilityService)?.cachedAppLabel(pkg).orEmpty()
+        return TriggerAppInfo(pkg, label)
     }
 
     private fun evaluateSnapshotsNow(
@@ -224,7 +230,11 @@ class LauncherEventHandler @Inject constructor(
                 focusGuardLatchUntil = 0L
                 popupDetector.clearPopupSeed()
                 if (BuildConfig.DEBUG) Log.d(TAG, "Blocked FocusGuard launcher popup (pkg=$pkg)")
-                attemptCoordinator.handle(service, pkg, "Launcher Hold Reactive Block", nowRealtime)
+                attemptCoordinator.handle(
+                    service, pkg,
+                    BlockReason.UninstallProtection.LauncherLongPressPopup(launcherAppInfo(service, pkg), LauncherPopupAction.LONG_PRESS_MENU),
+                    nowRealtime
+                )
                 return true
             }
         }
@@ -235,7 +245,11 @@ class LauncherEventHandler @Inject constructor(
         ) {
             focusGuardLatchUntil = 0L
             if (BuildConfig.DEBUG) Log.d(TAG, "Blocked drag-to-uninstall FocusGuard (pkg=$pkg)")
-            attemptCoordinator.handle(service, pkg, "Launcher Drop-to-Uninstall FocusGuard", nowRealtime)
+            attemptCoordinator.handle(
+                service, pkg,
+                BlockReason.UninstallProtection.LauncherDragUninstall(launcherAppInfo(service, pkg)),
+                nowRealtime
+            )
             return true
         }
         return false

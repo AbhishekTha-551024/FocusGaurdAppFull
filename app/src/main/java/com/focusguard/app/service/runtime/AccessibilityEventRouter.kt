@@ -7,8 +7,8 @@ import android.view.accessibility.AccessibilityEvent
 import com.focusguard.app.blockers.MultiWindowGuard
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.core.database.entity.EventType
+import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.feature.session.ui.SessionLockActivity
-import com.focusguard.app.overlay.manager.OverlayBlockType
 import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.utils.PackageClassifier
 import com.focusguard.app.service.utils.SystemShadeDetector
@@ -61,17 +61,8 @@ internal class AccessibilityEventRouter(
                 service = service,
                 repository = runtime.deps.repository,
                 sessionBlockManager = runtime.deps.sessionBlockManager,
-                onIntercept = { sourcePkg, reason, targetName, desc ->
-                    val isDeepFocus = runtime.deps.sessionBlockManager.isSessionCurrentlyActive()
-                    val appLabel = service.cachedAppLabel(sourcePkg)
-                    service.triggerBlock(
-                        sourcePackage = sourcePkg,
-                        reason = reason,
-                        blockType = if (isDeepFocus) OverlayBlockType.SESSION_LOCK_BLOCK else OverlayBlockType.APP_BLOCK,
-                        targetName = if (targetName == sourcePkg) appLabel else targetName,
-                        description = desc
-                    )
-                }
+                appLabelProvider = { service.cachedAppLabel(it) },
+                onIntercept = { blockReason -> service.triggerBlock(blockReason) }
             )
             if (isIntercepted) return
             if (rawPkg.isBlank()) return
@@ -174,8 +165,8 @@ internal class AccessibilityEventRouter(
                         className = className,
                         protectionWanted = protectionWanted,
                         nowRealtime = nowRealtime,
-                        onTriggerBlock = { sourcePkg, reason, blockType, targetName, desc ->
-                            service.triggerBlock(sourcePkg, reason, blockType, targetName, desc)
+                        onTriggerBlock = { blockReason ->
+                            service.triggerBlock(blockReason)
                         },
                         isDeviceAdminActive = isDeviceAdminCurrentlyActive
                     )) {
@@ -197,17 +188,11 @@ internal class AccessibilityEventRouter(
                         pkg = pkg,
                         className = className,
                         protectionWanted = protectionWanted,
-                        onTamperTriggered = { sourcePkg, reason, targetName, toastMsg ->
+                        onTamperTriggered = { blockReason, toastMsg ->
                             // handleSecurityTamper already sends BACK then HOME; sending HOME here
                             // too put three navigation actions on one installer event, which is the
                             // burst Vivo's watchdog punishes by unbinding this service.
-                            service.handleSecurityTamper(
-                                sourcePackage = sourcePkg,
-                                reason = reason,
-                                targetName = targetName,
-                                blockType = OverlayBlockType.UNINSTALL_ATTEMPT,
-                                customToastMessage = toastMsg
-                            )
+                            service.handleSecurityTamper(blockReason, toastMsg)
                         },
                         isDeviceAdminActive = isDeviceAdminCurrentlyActive
                     )) {
@@ -234,8 +219,8 @@ internal class AccessibilityEventRouter(
                         isDeviceAdminCurrentlyActive = isDeviceAdminCurrentlyActive,
                         nowRealtime = nowRealtime,
                         getCachedAppLabel = { service.cachedAppLabel(it) },
-                        onHandleSecurityTamper = { sourcePkg, reason, targetName, blockType, toastMsg ->
-                            service.handleSecurityTamper(sourcePkg, reason, targetName, blockType, toastMsg)
+                        onHandleSecurityTamper = { blockReason, toastMsg ->
+                            service.handleSecurityTamper(blockReason, toastMsg)
                         },
                         isOnboardingComplete = isOnboardingDone
                     )) {

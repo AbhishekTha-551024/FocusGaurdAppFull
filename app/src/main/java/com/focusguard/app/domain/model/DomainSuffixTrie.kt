@@ -1,6 +1,6 @@
 package com.focusguard.app.domain.model
 
-enum class DnsFilterCategory {
+enum class DomainMatchCategory {
     NONE,
     ADULT_TLD,
     ADULT_DOMAIN,
@@ -21,7 +21,7 @@ class DomainSuffixTrie(
 ) {
     private class Node {
         var children: HashMap<String, Node>? = null
-        var category: DnsFilterCategory? = null
+        var category: DomainMatchCategory? = null
     }
 
     private val root = Node()
@@ -37,15 +37,15 @@ class DomainSuffixTrie(
     init {
         var count = 0
         blockedDomains.forEach { d ->
-            if (insertHost(d, DnsFilterCategory.ADULT_DOMAIN)) count++
+            if (insertHost(d, DomainMatchCategory.ADULT_DOMAIN)) count++
         }
         debugTestDomains.forEach { d ->
-            if (insertHost(d, DnsFilterCategory.DEBUG_TEST_DOMAIN)) count++
+            if (insertHost(d, DomainMatchCategory.DEBUG_TEST_DOMAIN)) count++
         }
         domainCount = count
     }
 
-    private fun insertHost(rawHost: String, category: DnsFilterCategory): Boolean {
+    private fun insertHost(rawHost: String, category: DomainMatchCategory): Boolean {
         val clean = normalizeHost(rawHost) ?: return false
         val labels = clean.split('.')
         var curr = root
@@ -59,8 +59,8 @@ class DomainSuffixTrie(
         return true
     }
 
-    fun classify(rawHost: String): DnsFilterCategory {
-        val clean = normalizeHost(rawHost) ?: return DnsFilterCategory.NONE
+    fun classify(rawHost: String): DomainMatchCategory {
+        val clean = normalizeHost(rawHost) ?: return DomainMatchCategory.NONE
         val labels = clean.split('.')
         var curr = root
         for (i in labels.size - 1 downTo 0) {
@@ -74,13 +74,13 @@ class DomainSuffixTrie(
         }
         for (tld in normalizedTlds) {
             if (clean.endsWith(tld) && clean.length > tld.length) {
-                return DnsFilterCategory.ADULT_TLD
+                return DomainMatchCategory.ADULT_TLD
             }
         }
-        return DnsFilterCategory.NONE
+        return DomainMatchCategory.NONE
     }
 
-    fun isBlocked(rawHost: String): Boolean = classify(rawHost) != DnsFilterCategory.NONE
+    fun isBlocked(rawHost: String): Boolean = classify(rawHost) != DomainMatchCategory.NONE
 
     companion object {
         val DEFAULT_ADULT_TLDS = setOf(

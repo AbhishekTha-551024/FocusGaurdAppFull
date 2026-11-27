@@ -81,6 +81,13 @@ class BrowserUrlTracker @Inject constructor(
     fun extractBrowserStrings(rootNode: AccessibilityNodeInfo?, event: AccessibilityEvent?, pkg: String): List<String> =
         omniboxTracker.extractBrowserStrings(rootNode, event, pkg)
 
+    fun extractTypedBrowserSignals(
+        rootNode: AccessibilityNodeInfo?,
+        event: AccessibilityEvent?,
+        pkg: String
+    ): List<BrowserTextSignal> =
+        omniboxTracker.extractTypedBrowserSignals(rootNode, event, pkg)
+
     fun isIncognitoOrPrivateTab(rootNode: AccessibilityNodeInfo?, event: AccessibilityEvent?, packageName: String): Boolean =
         incognitoDetector.isIncognitoOrPrivateTab(rootNode, event, packageName)
 }

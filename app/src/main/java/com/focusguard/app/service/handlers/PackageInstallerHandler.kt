@@ -3,6 +3,8 @@ package com.focusguard.app.service.handlers
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.domain.policy.UninstallAttemptDecision
 import com.focusguard.app.domain.usecase.ShouldBlockUninstallAttemptUseCase
 import com.focusguard.app.utils.LauncherDetector
@@ -36,7 +38,7 @@ class PackageInstallerHandler @Inject constructor(
         pkg: String,
         className: String,
         protectionWanted: Boolean,
-        onTamperTriggered: (sourcePkg: String, reason: String, targetName: String, customToastMessage: String) -> Unit,
+        onTamperTriggered: (reason: BlockReason, customToastMessage: String?) -> Unit,
         isDeviceAdminActive: Boolean = protectionWanted
     ): Boolean {
         val policyCheck = shouldBlockUninstallAttemptUseCase(
@@ -49,6 +51,7 @@ class PackageInstallerHandler @Inject constructor(
         }
 
         val isPlayStore = pkg == "com.android.vending"
+        val appInfo = TriggerAppInfo(pkg, if (isPlayStore) "Google Play Store" else "Package Installer")
         val eventText = e.text.joinToString(" ")
         val isFastFgTarget = eventText.contains("FocusGuard", ignoreCase = true) ||
                 eventText.contains("com.focusguard.app", ignoreCase = true)
@@ -56,10 +59,8 @@ class PackageInstallerHandler @Inject constructor(
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && isFastFgTarget) {
             Log.w(TAG, "PREEMPTIVE BLOCK: Instant pre-render kill for PackageInstaller targeting FocusGuard ($pkg)")
             onTamperTriggered(
-                pkg,
-                if (isPlayStore) "Google Play Store Uninstall Targeting FocusGuard" else "Package Installer Targeting FocusGuard",
-                "FocusGuard Uninstall",
-                "🚫 Uninstalling FocusGuard is protected. Complete the friction challenge in the app."
+                BlockReason.UninstallProtection.UninstallDialog(sourceApp = appInfo, isPlayStore = isPlayStore),
+                null
             )
             return true
         }
@@ -67,10 +68,8 @@ class PackageInstallerHandler @Inject constructor(
         if (rootNode != null && (isUninstallConfirmationForFocusGuard(rootNode) ||
                     SafeNodeUtils.containsKeywords(rootNode, "FocusGuard", "com.focusguard.app"))) {
             onTamperTriggered(
-                pkg,
-                if (isPlayStore) "Google Play Store Uninstall Targeting FocusGuard" else "Package Installer Targeting FocusGuard",
-                "FocusGuard Uninstall",
-                "🚫 Uninstalling FocusGuard is protected. Complete the friction challenge in the app."
+                BlockReason.UninstallProtection.UninstallDialog(sourceApp = appInfo, isPlayStore = isPlayStore),
+                null
             )
             return true
         }

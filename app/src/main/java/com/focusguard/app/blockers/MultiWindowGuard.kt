@@ -5,6 +5,9 @@ import android.os.Build
 import android.util.Log
 import android.view.accessibility.AccessibilityWindowInfo
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.ClonerDetectionSource
+import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.utils.SafeNodeUtils
 
 /**
@@ -32,7 +35,8 @@ object MultiWindowGuard {
         service: AccessibilityService,
         repository: FocusGuardRepository,
         sessionBlockManager: SessionBlockManager,
-        onIntercept: (sourcePackage: String, reason: String, targetName: String, description: String) -> Unit
+        appLabelProvider: (String) -> String = { it },
+        onIntercept: (BlockReason) -> Unit
     ): Boolean {
         val windows = try {
             service.windows
@@ -104,11 +108,13 @@ object MultiWindowGuard {
                     val isBlocked = sessionBlockManager.isPackageBlockedInSession(pkg)
                     if (isBlocked) {
                         Log.w(TAG, "Multi-window bypass detected unauthorized app/launcher during Deep Focus: $pkg")
+                        val remainingMs = sessionBlockManager.getRemainingTimeMillis().takeIf { it > 0L }
                         onIntercept(
-                            pkg,
-                            "Split-Screen App Blocked in Deep Focus: $pkg",
-                            "Deep Focus Lockdown",
-                            "Split-screen and floating pop-up windows cannot be used to run unapproved apps or launchers during Deep Focus."
+                            BlockReason.DeepFocusOrLockdown(
+                                sourceApp = TriggerAppInfo(pkg, appLabelProvider(pkg)),
+                                remainingMillis = remainingMs,
+                                inSplitScreen = true
+                            )
                         )
                         return true
                     }
@@ -118,18 +124,21 @@ object MultiWindowGuard {
                 val isHardBlocked = repository.isFastBlockedApp(pkg)
                 val isTimeLimitExceeded = repository.isFastTimeLimitExceeded(pkg)
                 if (isHardBlocked || isTimeLimitExceeded) {
-                    val reason = if (isTimeLimitExceeded) {
-                        "Daily Limit Exceeded in Split-Screen: $pkg"
+                    val appInfo = TriggerAppInfo(pkg, appLabelProvider(pkg))
+                    val blockReason = if (isTimeLimitExceeded && !isHardBlocked) {
+                        val limitMins = repository.getFastTimeLimits()[pkg.lowercase()]?.dailyLimitMinutes ?: 0
+                        BlockReason.TimeLimitReached(
+                            sourceApp = appInfo,
+                            limitMinutes = limitMins,
+                            usedMinutes = null,
+                            resetsAtEpochMs = 0L,
+                            inSplitScreen = true
+                        )
                     } else {
-                        "Blocked App in Split-Screen: $pkg"
+                        BlockReason.HardBlockedApp(sourceApp = appInfo, inSplitScreen = true)
                     }
-                    val desc = if (isTimeLimitExceeded) {
-                        "This app has exceeded its daily limit and cannot be used in split-screen or floating window mode."
-                    } else {
-                        "This app is in your blocklist and cannot be run side-by-side in split-screen."
-                    }
-                    Log.w(TAG, "Multi-window bypass detected blocked app: $pkg ($reason)")
-                    onIntercept(pkg, reason, pkg, desc)
+                    Log.w(TAG, "Multi-window bypass detected blocked app: $pkg (${blockReason.safeAuditSummary()})")
+                    onIntercept(blockReason)
                     return true
                 }
 
@@ -138,10 +147,10 @@ object MultiWindowGuard {
                 if ((isProtectionActive || isSessionActive) && repository.isFastAntiCloningShieldEnabled() && AntiClonerEngine.isClonerPackage(pkg)) {
                     Log.w(TAG, "Multi-window bypass detected cloner app: $pkg")
                     onIntercept(
-                        pkg,
-                        "Cloner App Blocked in Split-Screen",
-                        "App Cloner",
-                        "Virtual containers and app cloners cannot be run in split-screen or pop-up mode."
+                        BlockReason.AntiCloner(
+                            sourceApp = TriggerAppInfo(pkg, appLabelProvider(pkg)),
+                            detectionSource = ClonerDetectionSource.SPLIT_SCREEN
+                        )
                     )
                     return true
                 }

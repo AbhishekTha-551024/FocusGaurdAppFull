@@ -6,6 +6,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.focusguard.app.core.model.BlockAction
 import com.focusguard.app.core.model.ReelTargetRegistry
+import com.focusguard.app.domain.model.ShortVideoSurface
 import com.focusguard.app.utils.SafeNodeUtils
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,18 +35,18 @@ class ReelBlocker @Inject constructor() {
     fun isTargetPackage(packageName: String): Boolean =
         ReelTargetRegistry.targets.any { it.packageName.equals(packageName, ignoreCase = true) }
 
-    fun isReelsOrShortsDetected(
+    fun detectShortVideoSurface(
         e: AccessibilityEvent?,
         rootNode: AccessibilityNodeInfo?,
         targetPackage: String? = null
-    ): Boolean {
+    ): ShortVideoSurface? {
         val pkg = e?.packageName?.toString() ?: targetPackage ?: rootNode?.packageName?.toString() ?: ""
-        if (!isTargetPackage(pkg)) return false
+        if (!isTargetPackage(pkg)) return null
 
         val metrics = Resources.getSystem().displayMetrics
         val eventSignals = e?.let { buildEventSignals(it, pkg) }
         val rootSnapshot = rootNode?.let { toSnapshot(it) }
-        return ReelScreenMatcher.isDetected(
+        return ReelScreenMatcher.detectSurface(
             event = eventSignals,
             root = rootSnapshot,
             targetPackage = pkg,
@@ -53,6 +54,12 @@ class ReelBlocker @Inject constructor() {
             screenHeight = metrics.heightPixels
         )
     }
+
+    fun isReelsOrShortsDetected(
+        e: AccessibilityEvent?,
+        rootNode: AccessibilityNodeInfo?,
+        targetPackage: String? = null
+    ): Boolean = detectShortVideoSurface(e, rootNode, targetPackage) != null
 
     fun isShortsDetectedFast(e: AccessibilityEvent, rootNode: AccessibilityNodeInfo?): Boolean =
         isReelsOrShortsDetected(e, rootNode, YOUTUBE_PACKAGE)

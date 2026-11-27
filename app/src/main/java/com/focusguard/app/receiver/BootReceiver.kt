@@ -19,7 +19,7 @@ import javax.inject.Inject
 private const val TAG = "FGBootReceiver"
 
 /**
- * Re-arms FocusGuard background checks, DPC policies, Adult Shield VPN, and pending changes
+ * Re-arms FocusGuard background checks, DPC policies, and pending changes
  * upon device boot, unlock, and package update.
  */
 @AndroidEntryPoint

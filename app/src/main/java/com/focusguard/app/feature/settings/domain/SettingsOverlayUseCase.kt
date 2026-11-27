@@ -2,8 +2,9 @@ package com.focusguard.app.feature.settings.domain
 
 import android.net.Uri
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.overlay.manager.BlockOverlayManager
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.overlay.manager.BlockOverlayRequest
 import com.focusguard.app.overlay.wallpaper.OverlayWallpaperManager
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -53,12 +54,12 @@ class SettingsOverlayUseCase @Inject constructor(
         overlayManager.currentPresetId = presetId
         overlayManager.currentDimAlpha = dimAlpha
         overlayManager.showOverlay(
-            durationSeconds = countdownSeconds,
-            blockType = OverlayBlockType.APP_BLOCK,
-            targetName = "Preview Mode",
-            sourcePackage = "preview.focusguard",
-            description = customMessage.ifBlank { "This page is blocked." },
-            sendHomeOnDismiss = false
+            BlockOverlayRequest(
+                reason = BlockReason.OverlayPreview,
+                durationSeconds = countdownSeconds,
+                customMessage = customMessage.takeIf { it.isNotBlank() },
+                sendHomeOnDismiss = false
+            )
         )
     }
 }
