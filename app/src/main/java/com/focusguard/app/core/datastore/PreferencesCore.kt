@@ -57,6 +57,7 @@ object PreferenceKeys {
     val INCOGNITO_BLOCK_ENABLED = booleanPreferencesKey("incognito_block_enabled")
     val BLOCK_UNSUPPORTED_BROWSERS_ENABLED = booleanPreferencesKey("block_unsupported_browsers_enabled")
     val ADULT_CONTENT_BLOCK_ENABLED = booleanPreferencesKey("adult_content_block_enabled")
+    val SHOW_EXACT_MATCHED_WORD = booleanPreferencesKey("show_exact_matched_word")
     val ANTI_CLONING_SHIELD_ENABLED = booleanPreferencesKey("anti_cloning_shield_enabled")
 
     val CUSTOM_BLOCK_MESSAGE = stringPreferencesKey("custom_block_message")
@@ -176,6 +177,7 @@ class PreferencesCore @Inject constructor(
         prefs[PreferenceKeys.INCOGNITO_BLOCK_ENABLED]?.let { editor.putBoolean("incognito_block_enabled", it) }
         prefs[PreferenceKeys.BLOCK_UNSUPPORTED_BROWSERS_ENABLED]?.let { editor.putBoolean("block_unsupported_browsers_enabled", it) }
         prefs[PreferenceKeys.ADULT_CONTENT_BLOCK_ENABLED]?.let { editor.putBoolean("adult_content_block_enabled", it) }
+        prefs[PreferenceKeys.SHOW_EXACT_MATCHED_WORD]?.let { editor.putBoolean("show_exact_matched_word", it) }
         prefs[PreferenceKeys.ANTI_CLONING_SHIELD_ENABLED]?.let { editor.putBoolean("anti_cloning_shield_enabled", it) }
         prefs[PreferenceKeys.AUTH_USER_ID]?.let { editor.putString("auth_user_id", it) }
         prefs[PreferenceKeys.AUTH_USER_NAME]?.let { editor.putString("auth_user_name", it) }
@@ -213,6 +215,7 @@ class PreferencesCore @Inject constructor(
             isIncognitoBlockEnabled = prefs[PreferenceKeys.INCOGNITO_BLOCK_ENABLED] ?: false,
             isBlockUnsupportedBrowsersEnabled = prefs[PreferenceKeys.BLOCK_UNSUPPORTED_BROWSERS_ENABLED] ?: false,
             isAdultContentBlockEnabled = prefs[PreferenceKeys.ADULT_CONTENT_BLOCK_ENABLED] ?: false,
+            showExactMatchedWord = prefs[PreferenceKeys.SHOW_EXACT_MATCHED_WORD] ?: false,
             isAntiCloningShieldEnabled = prefs[PreferenceKeys.ANTI_CLONING_SHIELD_ENABLED] ?: true,
             overlayWallpaperPath = prefs[PreferenceKeys.OVERLAY_WALLPAPER_PATH] ?: "",
             overlayPresetId = prefs[PreferenceKeys.OVERLAY_PRESET_ID] ?: 0,

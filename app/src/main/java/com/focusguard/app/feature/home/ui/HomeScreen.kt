@@ -100,7 +100,8 @@ fun HomeScreen(
     onRequireSignIn: (String, () -> Unit) -> Unit = { _, _ -> },
     onProceedToSetupChallenge: () -> Unit = {},
     onCancelChallengeSetup: () -> Unit = {},
-    onToggleAdultContentBlock: (Boolean) -> Unit = {}
+    onToggleAdultContentBlock: (Boolean) -> Unit = {},
+    onToggleShowExactMatchedWord: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
@@ -194,7 +195,9 @@ fun HomeScreen(
                 isBlockUnsupportedBrowsers = settingsUiState.isBlockUnsupportedBrowsersEnabled,
                 onToggleBlockUnsupportedBrowsers = onToggleBlockUnsupportedBrowsers,
                 isAdultContentBlocked = settingsUiState.isAdultContentBlockEnabled,
-                onToggleAdultContent = onToggleAdultContentBlock
+                onToggleAdultContent = onToggleAdultContentBlock,
+                showExactMatchedWord = settingsUiState.showExactMatchedWord,
+                onToggleShowExactMatchedWord = onToggleShowExactMatchedWord
             )
 
             // Accountability Challenge Card

@@ -40,6 +40,7 @@ class FocusGuardPreferences @Inject constructor(
         val isIncognitoBlockEnabled: Boolean = false,
         val isBlockUnsupportedBrowsersEnabled: Boolean = false,
         val isAdultContentBlockEnabled: Boolean = false,
+        val showExactMatchedWord: Boolean = false,
         val isAntiCloningShieldEnabled: Boolean = true,
         val overlayWallpaperPath: String = "",
         val overlayPresetId: Int = 0,
@@ -74,6 +75,7 @@ class FocusGuardPreferences @Inject constructor(
     val isIncognitoBlockEnabled: Flow<Boolean> get() = feed.isIncognitoBlockEnabled
     val isBlockUnsupportedBrowsersEnabled: Flow<Boolean> get() = feed.isBlockUnsupportedBrowsersEnabled
     val isAdultContentBlockEnabled: Flow<Boolean> get() = feed.isAdultContentBlockEnabled
+    val showExactMatchedWord: Flow<Boolean> get() = feed.showExactMatchedWord
     val isAntiCloningShieldEnabled: Flow<Boolean> get() = protection.isAntiCloningShieldEnabled
     val currentAuthUser: Flow<AuthUser?> get() = onboarding.currentAuthUser
     val oemGuidanceAcknowledged: Flow<Boolean> get() = onboarding.oemGuidanceAcknowledged
@@ -88,6 +90,7 @@ class FocusGuardPreferences @Inject constructor(
     val syncIncognitoBlockEnabled: Boolean get() = feed.syncIncognitoBlockEnabled
     val syncBlockUnsupportedBrowsersEnabled: Boolean get() = feed.syncBlockUnsupportedBrowsersEnabled
     val syncAdultContentBlockEnabled: Boolean get() = feed.syncAdultContentBlockEnabled
+    val syncShowExactMatchedWord: Boolean get() = feed.syncShowExactMatchedWord
     val syncAntiCloningShieldEnabled: Boolean get() = protection.syncAntiCloningShieldEnabled
     val syncIsLoggedIn: Boolean get() = onboarding.syncIsLoggedIn
     val syncAuthUser: AuthUser? get() = onboarding.syncAuthUser
@@ -166,6 +169,7 @@ class FocusGuardPreferences @Inject constructor(
     suspend fun setIncognitoBlockEnabled(enabled: Boolean) = feed.setIncognitoBlockEnabled(enabled)
     suspend fun setBlockUnsupportedBrowsersEnabled(enabled: Boolean) = feed.setBlockUnsupportedBrowsersEnabled(enabled)
     suspend fun setAdultContentBlockEnabled(enabled: Boolean) = feed.setAdultContentBlockEnabled(enabled)
+    suspend fun setShowExactMatchedWord(enabled: Boolean) = feed.setShowExactMatchedWord(enabled)
     suspend fun setAntiCloningShieldEnabled(enabled: Boolean) = protection.setAntiCloningShieldEnabled(enabled)
     suspend fun saveAuthUser(user: AuthUser) = onboarding.saveAuthUser(user)
     suspend fun clearAuthUser() = onboarding.clearAuthUser()

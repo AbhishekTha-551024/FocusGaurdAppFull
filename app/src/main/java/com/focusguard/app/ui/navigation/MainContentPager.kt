@@ -162,6 +162,9 @@ fun MainContentPager(
                             gateEnable(enable, FocusFeature.ADULT_CONTENT, "Adult & NSFW Content Blocker") {
                                 settingsViewModel.toggleAdultContentBlock(enable)
                             }
+                        },
+                        onToggleShowExactMatchedWord = { enable ->
+                            settingsViewModel.setShowExactMatchedWord(enable)
                         }
                     )
                 }

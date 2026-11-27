@@ -47,16 +47,9 @@ class SettingsFeedUseCase @Inject constructor(
         }
     }
 
-    fun ensureAdultShieldRunning() {
-        // On-device URL/search/screen Adult Shield runs via AccessibilityService (no VPN layer).
-    }
-
-    suspend fun setShortsReels(enable: Boolean) = repository.setShortsReelsBlockEnabled(enable)
-    suspend fun setInstagram(enable: Boolean) = repository.setInstagramReelsBlockEnabled(enable)
-    suspend fun setFacebook(enable: Boolean) = repository.setFacebookReelsBlockEnabled(enable)
-    suspend fun setYouTube(enable: Boolean) = repository.setYouTubeShortsBlockEnabled(enable)
     suspend fun setIncognito(enable: Boolean) = repository.setIncognitoBlockEnabled(enable)
     suspend fun setUnsupportedBrowsers(enable: Boolean) = repository.setBlockUnsupportedBrowsersEnabled(enable)
+    suspend fun setShowExactMatchedWord(enable: Boolean) = repository.setShowExactMatchedWord(enable)
     suspend fun setAutoBlockNewApps(enable: Boolean) {
         repository.setAutoBlockNewAppsEnabled(enable)
         if (!enable) repository.unblockAllAutoBlockedNewApps()

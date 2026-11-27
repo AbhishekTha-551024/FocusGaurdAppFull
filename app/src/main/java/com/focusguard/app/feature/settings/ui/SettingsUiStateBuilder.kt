@@ -64,6 +64,7 @@ object SettingsUiStateBuilder {
             isIncognitoBlockEnabled = settings.isIncognitoBlockEnabled,
             isBlockUnsupportedBrowsersEnabled = settings.isBlockUnsupportedBrowsersEnabled,
             isAdultContentBlockEnabled = settings.isAdultContentBlockEnabled,
+            showExactMatchedWord = settings.showExactMatchedWord,
             isAntiCloningShieldEnabled = settings.isAntiCloningShieldEnabled,
             activeChallenge = challenge,
             showUninstallDurationDialog = showDurationDialog,

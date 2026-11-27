@@ -54,59 +54,38 @@ class SettingsViewModel @Inject constructor(
     }
 
     private val baseSettingsFlow = combine(
-        repository.settingsSnapshot,
-        permissionStatusRepository.status,
-        _activeChallenge,
-        _showUninstallDurationDialog,
-        _showDeviceAdminRequiredDialog,
-        _showAccountabilityRequiredDialog,
-        _accountabilityRequiredFeature,
-        _pendingFeedWarning,
-        _showSupportCodeDialog,
-        _showUninstallConfirmDialog,
-        _permissionsRequiredFeature
+        repository.settingsSnapshot, permissionStatusRepository.status, _activeChallenge,
+        _showUninstallDurationDialog, _showDeviceAdminRequiredDialog, _showAccountabilityRequiredDialog,
+        _accountabilityRequiredFeature, _pendingFeedWarning, _showSupportCodeDialog,
+        _showUninstallConfirmDialog, _permissionsRequiredFeature
     ) { args: Array<Any?> ->
         // The monotonic ledger has to vouch for the elapsed duration before this screen is allowed
         // to disarm an expired lock; otherwise a clock move alone would erase protection on open.
         val uptimeProved = repository.isFastTimedLockDurationElapsed()
         val remainingUptimeMs = repository.fastTimedLockRemainingUptimeMs()
-        val (state, isTimedLockExpired) =
-            SettingsUiStateBuilder.buildBaseState(args, uptimeProved, remainingUptimeMs)
+        val (state, isTimedLockExpired) = SettingsUiStateBuilder.buildBaseState(args, uptimeProved, remainingUptimeMs)
         if (isTimedLockExpired) {
             if (hasDisarmedExpiredTimedLock.compareAndSet(false, true)) {
                 viewModelScope.launch { repository.setUninstallProtectionEnabled(false) }
             }
-        } else {
-            hasDisarmedExpiredTimedLock.set(false)
-        }
+        } else hasDisarmedExpiredTimedLock.set(false)
         state
     }
 
-    val uiState: StateFlow<SettingsUiState> = combine(
-        baseSettingsFlow,
-        partnerUseCase.partnerDataFlow,
-        partnerFormState
-    ) { base, partnerTriple, formList ->
+    val uiState: StateFlow<SettingsUiState> = combine(baseSettingsFlow, partnerUseCase.partnerDataFlow, partnerFormState) { base, partnerTriple, formList ->
         SettingsUiStateBuilder.buildFullState(
             base, partnerTriple, formList, deviceId,
-            repository.getSupportCooldownRemainingSeconds(),
-            authRepository.isSignOutLocked(),
-            authRepository.getSignOutLockReason()
+            repository.getSupportCooldownRemainingSeconds(), authRepository.isSignOutLocked(), authRepository.getSignOutLockReason()
         )
     }.stateIn(
-        viewModelScope,
-        SharingStarted.Eagerly,
+        viewModelScope, SharingStarted.Eagerly,
         repository.getCurrentSettingsSnapshot().copy(
-            deviceId = repository.getDeviceId(),
-            supportCooldownSeconds = repository.getSupportCooldownRemainingSeconds(),
+            deviceId = repository.getDeviceId(), supportCooldownSeconds = repository.getSupportCooldownRemainingSeconds(),
             permissionStatus = permissionStatusRepository.status.value
         )
     )
 
     fun refreshPermissions() = permissionStatusRepository.refresh()
-
-    /** Re-arms the adult-content DNS shield on resume (consent may have just been granted). */
-    fun ensureAdultShieldRunning() = feedUseCase.ensureAdultShieldRunning()
     fun ensurePermissionsGranted(featureName: String): Boolean {
         val status = permissionStatusRepository.status.value
         if (!status.isAccessibilityGranted || !status.isOverlayGranted) {
@@ -151,7 +130,9 @@ class SettingsViewModel @Inject constructor(
     fun toggleAutoBlockNewApps(enable: Boolean) = handleFeedToggle("auto_block", "Auto-Block New Apps", enable)
     fun toggleNsfwBlock(enable: Boolean) = handleFeedToggle("adult_content", "Adult & NSFW Content Blocker", enable)
     fun toggleAdultContentBlock(enable: Boolean) = toggleNsfwBlock(enable)
-    fun toggleSearchShield(enable: Boolean) = handleFeedToggle("search_shield", "SafeSearch Shield", enable)
+    fun setShowExactMatchedWord(enable: Boolean) {
+        viewModelScope.launch { feedUseCase.setShowExactMatchedWord(enable) }
+    }
     fun toggleNotificationsBlock(enable: Boolean) = handleFeedToggle("notifications", "Notification Guard", enable)
 
     fun confirmFeedEnable() {
@@ -209,70 +190,48 @@ class SettingsViewModel @Inject constructor(
     fun dismissUninstallDurationDialog() { _showUninstallDurationDialog.value = false }
     fun dismissDeviceAdminRequiredDialog() { _showDeviceAdminRequiredDialog.value = false }
     fun dismissAccountabilityRequiredDialog() {
-        _showAccountabilityRequiredDialog.value = false
-        pendingFeatureAfterChallenge = null
+        _showAccountabilityRequiredDialog.value = false; pendingFeatureAfterChallenge = null
     }
-
     fun activateChallengeAndApplyPending() {
         viewModelScope.launch {
-            repository.setChallengeActive(true)
-            triggerPendingFeatureAfterChallenge()
+            repository.setChallengeActive(true); triggerPendingFeatureAfterChallenge()
         }
     }
     fun proceedToSetupChallenge() = activateChallengeAndApplyPending()
     fun cancelChallengeSetup() = dismissAccountabilityRequiredDialog()
     fun activateChallenge() = activateChallengeAndApplyPending()
-
     private fun triggerPendingFeatureAfterChallenge() {
-        val pending = pendingFeatureAfterChallenge
-        pendingFeatureAfterChallenge = null
+        val pending = pendingFeatureAfterChallenge; pendingFeatureAfterChallenge = null
         _showAccountabilityRequiredDialog.value = false
         when {
-            pending == "uninstall_protection" -> {
-                if (!uiState.value.permissionStatus.isDeviceAdminGranted) {
-                    _showDeviceAdminRequiredDialog.value = true
-                } else {
-                    _showUninstallDurationDialog.value = true
-                }
-            }
-            pending?.startsWith("feed_") == true -> {
-                _pendingFeedWarning.value = pending.removePrefix("feed_")
-            }
+            pending == "uninstall_protection" ->
+                if (!uiState.value.permissionStatus.isDeviceAdminGranted) _showDeviceAdminRequiredDialog.value = true
+                else _showUninstallDurationDialog.value = true
+            pending?.startsWith("feed_") == true -> _pendingFeedWarning.value = pending.removePrefix("feed_")
         }
     }
-
     fun requestDisableChallenge() {
-        val remainingDays = repository.getFastTimedLockRemainingDays()
-        _activeChallenge.value = SettingsChallengeHandler.createRemoveChallengeState(remainingDays)
+        _activeChallenge.value = SettingsChallengeHandler.createRemoveChallengeState(repository.getFastTimedLockRemainingDays())
     }
     fun requestRemoveChallenge() = requestDisableChallenge()
-
     fun requestChangeChallenge(type: ChallengeType, sentence: String, delayHours: Int) {
         if (uiState.value.isChallengeActive) {
             _activeChallenge.value = SettingsChallengeHandler.createChangeChallengeState(type, sentence, delayHours)
         } else {
             viewModelScope.launch {
-                repository.setChallengeType(type)
-                repository.setCommitmentSentence(sentence)
-                repository.setTimeDelayHours(delayHours)
-                repository.setChallengeActive(true)
+                repository.setChallengeType(type); repository.setCommitmentSentence(sentence)
+                repository.setTimeDelayHours(delayHours); repository.setChallengeActive(true)
                 triggerPendingFeatureAfterChallenge()
             }
         }
     }
-
     fun onChallengeSuccess(context: Context) {
         val challenge = _activeChallenge.value ?: return
         viewModelScope.launch {
-            when (val result = SettingsChallengeHandler.resolveChallengeSuccess(
-                challenge, context, feedUseCase, overlayUseCase, protectionUseCase
-            )) {
+            when (val result = SettingsChallengeHandler.resolveChallengeSuccess(challenge, context, feedUseCase, overlayUseCase, protectionUseCase)) {
                 ChallengeApplyResult.Applied -> _activeChallenge.value = null
-                is ChallengeApplyResult.Retryable -> {
-                    // Nothing changed, so the challenge stays open with the reason as its prompt: the
-                    // user fixes the cause (connection, partner) and confirms again from the same dialog.
-                    _activeChallenge.value = challenge.copy(description = result.message)
-                }
+                // Nothing changed, so the challenge stays open with the reason as its prompt: the user fixes the cause and confirms again.
+                is ChallengeApplyResult.Retryable -> _activeChallenge.value = challenge.copy(description = result.message)
             }
         }
     }
@@ -285,7 +244,6 @@ class SettingsViewModel @Inject constructor(
     fun setOverlayDimAlpha(dimAlpha: Float) = viewModelScope.launch { overlayUseCase.setDimAlpha(dimAlpha) }
     fun setDimAlpha(alpha: Float) = setOverlayDimAlpha(alpha)
     fun setCustomBlockMessage(message: String) = viewModelScope.launch { overlayUseCase.setCustomBlockMessage(message) }
-
     fun setBlockCountdownSeconds(seconds: Int) {
         val currentSeconds = uiState.value.blockCountdownSeconds
         if (seconds < currentSeconds && uiState.value.isChallengeActive) {
@@ -294,51 +252,33 @@ class SettingsViewModel @Inject constructor(
         }
         viewModelScope.launch { overlayUseCase.setBlockCountdownSeconds(seconds) }
     }
-
-    fun previewOverlay() = with(uiState.value) {
-        overlayUseCase.previewOverlay(overlayPresetId, overlayDimAlpha, blockCountdownSeconds, customBlockMessage)
-    }
+    fun previewOverlay() = with(uiState.value) { overlayUseCase.previewOverlay(overlayPresetId, overlayDimAlpha, blockCountdownSeconds, customBlockMessage) }
     fun openSupportCodeDialog() { _showSupportCodeDialog.value = true }
     fun dismissSupportCodeDialog() { _showSupportCodeDialog.value = false }
     fun verifySupportCode(code: String): SupportVerificationResult = protectionUseCase.verifySupportCode(code)
-
-    suspend fun applySupportAction(verified: SupportVerificationResult.Success): Boolean =
-        protectionUseCase.executeSupportAction(verified)
-
+    suspend fun applySupportAction(verified: SupportVerificationResult.Success): Boolean = protectionUseCase.executeSupportAction(verified)
     fun sendPartnerInvite(email: String) {
         viewModelScope.launch {
-            _isPartnerInviteLoading.value = true
-            _partnerInviteError.value = null
-            try {
-                partnerUseCase.sendInvite(email).onFailure { _partnerInviteError.value = it.localizedMessage }
-            } catch (e: Exception) {
-                _partnerInviteError.value = e.localizedMessage ?: "Failed to send invitation."
-            } finally {
-                _isPartnerInviteLoading.value = false
-            }
+            _isPartnerInviteLoading.value = true; _partnerInviteError.value = null
+            try { partnerUseCase.sendInvite(email).onFailure { _partnerInviteError.value = it.localizedMessage } }
+            catch (e: Exception) { _partnerInviteError.value = e.localizedMessage ?: "Failed to send invitation." }
+            finally { _isPartnerInviteLoading.value = false }
         }
     }
     fun cancelPartnerInvite(partnershipId: String) = viewModelScope.launch { partnerUseCase.cancelInvite(partnershipId) }
     fun acceptPartnerInvite(partnershipId: String) = viewModelScope.launch { partnerUseCase.acceptInvite(partnershipId) }
     fun declinePartnerInvite(partnershipId: String) = viewModelScope.launch { partnerUseCase.declineInvite(partnershipId) }
     fun requestRevokePartner(partnershipId: String) {
-        val remainingDays = repository.getFastTimedLockRemainingDays()
-        _activeChallenge.value = SettingsChallengeHandler.createRevokePartnerChallenge(partnershipId, remainingDays)
+        _activeChallenge.value = SettingsChallengeHandler.createRevokePartnerChallenge(partnershipId, repository.getFastTimedLockRemainingDays())
     }
     fun requestUninstallApp() {
         if (uiState.value.isUninstallProtectionEnabled || uiState.value.isChallengeActive) {
-            val remainingDays = repository.getFastTimedLockRemainingDays()
-            _activeChallenge.value = SettingsChallengeHandler.createUninstallChallenge(remainingDays)
-        } else {
-            _showUninstallConfirmDialog.value = true
-        }
+            _activeChallenge.value = SettingsChallengeHandler.createUninstallChallenge(repository.getFastTimedLockRemainingDays())
+        } else _showUninstallConfirmDialog.value = true
     }
     fun confirmDirectUninstall(context: Context) {
         _showUninstallConfirmDialog.value = false
-        viewModelScope.launch {
-            protectionUseCase.disableProtection()
-            com.focusguard.app.utils.UninstallHelper.performCleanUninstall(context)
-        }
+        viewModelScope.launch { protectionUseCase.disableProtection(); com.focusguard.app.utils.UninstallHelper.performCleanUninstall(context) }
     }
     fun dismissUninstallConfirmDialog() { _showUninstallConfirmDialog.value = false }
     fun setCommitmentSentence(sentence: String) = viewModelScope.launch { repository.setCommitmentSentence(sentence) }

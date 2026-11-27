@@ -29,6 +29,7 @@ class DistractionFeedRepositoryImpl @Inject constructor(
     private val cachedIncognitoBlockEnabled = AtomicBoolean(prefs.syncIncognitoBlockEnabled)
     private val cachedBlockUnsupportedBrowsersEnabled = AtomicBoolean(prefs.syncBlockUnsupportedBrowsersEnabled)
     private val cachedAdultContentBlockEnabled = AtomicBoolean(prefs.syncAdultContentBlockEnabled)
+    private val cachedShowExactMatchedWord = AtomicBoolean(prefs.syncShowExactMatchedWord)
     private val cachedAntiCloningShieldEnabled = AtomicBoolean(prefs.syncAntiCloningShieldEnabled)
 
     init {
@@ -77,6 +78,11 @@ class DistractionFeedRepositoryImpl @Inject constructor(
                 Log.d(TAG, "Synchronized adult content block cache: $enabled")
             }
         }
+        repoScope.launch {
+            prefs.showExactMatchedWord.collect { enabled ->
+                cachedShowExactMatchedWord.set(enabled)
+            }
+        }
     }
 
     // ── Fast In-Memory Checks (< 0.01ms Hot Path for Accessibility) ──
@@ -87,6 +93,7 @@ class DistractionFeedRepositoryImpl @Inject constructor(
     fun isFastIncognitoBlockEnabled(): Boolean = cachedIncognitoBlockEnabled.get()
     fun isFastBlockUnsupportedBrowsersEnabled(): Boolean = cachedBlockUnsupportedBrowsersEnabled.get()
     fun isFastAdultContentBlockEnabled(): Boolean = cachedAdultContentBlockEnabled.get()
+    fun isFastShowExactMatchedWordEnabled(): Boolean = cachedShowExactMatchedWord.get()
     fun isFastAntiCloningShieldEnabled(): Boolean = cachedAntiCloningShieldEnabled.get()
 
     // ── Flows ──
@@ -97,6 +104,7 @@ class DistractionFeedRepositoryImpl @Inject constructor(
     val isIncognitoBlockEnabled: Flow<Boolean> get() = prefs.isIncognitoBlockEnabled
     val isBlockUnsupportedBrowsersEnabled: Flow<Boolean> get() = prefs.isBlockUnsupportedBrowsersEnabled
     val isAdultContentBlockEnabled: Flow<Boolean> get() = prefs.isAdultContentBlockEnabled
+    val showExactMatchedWord: Flow<Boolean> get() = prefs.showExactMatchedWord
     val isAntiCloningShieldEnabled: Flow<Boolean> get() = prefs.isAntiCloningShieldEnabled
 
     // ── Mutations ──
@@ -136,6 +144,11 @@ class DistractionFeedRepositoryImpl @Inject constructor(
     suspend fun setAdultContentBlockEnabled(enabled: Boolean) {
         cachedAdultContentBlockEnabled.set(enabled)
         prefs.setAdultContentBlockEnabled(enabled)
+    }
+
+    suspend fun setShowExactMatchedWord(enabled: Boolean) {
+        cachedShowExactMatchedWord.set(enabled)
+        prefs.setShowExactMatchedWord(enabled)
     }
 
     suspend fun setAntiCloningShieldEnabled(enabled: Boolean) {

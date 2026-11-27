@@ -12,9 +12,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.focusguard.app.R
 import com.focusguard.app.core.designsystem.theme.*
 
 @Composable
@@ -32,7 +34,9 @@ fun DistractionFeedControlCard(
     isBlockUnsupportedBrowsers: Boolean = false,
     onToggleBlockUnsupportedBrowsers: (Boolean) -> Unit = {},
     isAdultContentBlocked: Boolean = false,
-    onToggleAdultContent: (Boolean) -> Unit = {}
+    onToggleAdultContent: (Boolean) -> Unit = {},
+    showExactMatchedWord: Boolean = false,
+    onToggleShowExactMatchedWord: (Boolean) -> Unit = {}
 ) {
     var infoDialogTitle by remember { mutableStateOf<String?>(null) }
     var infoDialogMessage by remember { mutableStateOf<String?>(null) }
@@ -176,7 +180,27 @@ fun DistractionFeedControlCard(
                         infoDialogMessage = "On-device adult URL, search, and page protection:\n\n" +
                             "• URL & Wrapper Shield: Matches curated adult domains/TLDs locally and unwraps AMP, Cache, Translate, and redirect links across supported browsers.\n\n" +
                             "• Local Search & Screen Screening: Detects explicit searches, autocomplete suggestions, voice queries, and YouTube metadata (including spacing, leetspeak, homoglyph, and Hinglish obfuscations) using hashed rules without logging or storing typed text.\n\n" +
-                            "• Privacy Boundary: Excludes passwords, PINs, OTPs, messaging apps, and banking inputs, with no VPN or traffic proxy."
+                            "• Privacy Boundary: Excludes passwords, PINs, OTPs, messaging apps, and banking inputs."
+                    }
+                )
+
+                HorizontalDivider(
+                    color = Color.White.copy(alpha = 0.06f),
+                    thickness = 0.8.dp
+                )
+
+                // Row 8: Show exact matched word on overlay (off by default for privacy)
+                val exactWordTitle = stringResource(R.string.show_exact_matched_word_title)
+                val exactWordInfo = stringResource(R.string.show_exact_matched_word_info_body)
+                DistractionSettingRow(
+                    title = exactWordTitle,
+                    isChecked = showExactMatchedWord,
+                    onCheckedChange = onToggleShowExactMatchedWord,
+                    activeColor = activeGreen,
+                    inactiveTrack = inactiveTrack,
+                    onInfoClick = {
+                        infoDialogTitle = exactWordTitle
+                        infoDialogMessage = exactWordInfo
                     }
                 )
             }
