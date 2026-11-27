@@ -3,6 +3,9 @@ package com.focusguard.app.core.datastore
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.AuthUser
 import com.focusguard.app.domain.model.CommitmentLockState
+import com.focusguard.app.domain.model.DeepFocusClockSample
+import com.focusguard.app.domain.model.DeepFocusEvaluation
+import com.focusguard.app.domain.model.DeepFocusLedgerSnapshot
 import com.focusguard.app.domain.repository.LocalCommitmentStore
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -130,6 +133,11 @@ class FocusGuardPreferences @Inject constructor(
     fun markSupportCodeConsumed(matchedDate: String, codeFingerprint: String) = onboarding.markSupportCodeConsumed(matchedDate, codeFingerprint)
     fun clearSupportCodeLedger() = onboarding.clearSupportCodeLedger()
     fun replenishDailyParachuteIfNeeded() = session.replenishDailyParachuteIfNeeded()
+    fun currentDeepFocusClockSample(): DeepFocusClockSample = session.readClockSample()
+    fun readMonotonicSessionEvaluation(): DeepFocusEvaluation = session.readMonotonicSessionEvaluation()
+    fun startSessionLockSync(snapshot: DeepFocusLedgerSnapshot, suitcasePackages: Set<String>) =
+        session.startSessionLockSync(snapshot, suitcasePackages)
+    fun clearSessionLockSync() = session.clearSessionLockSync()
 
     // ── Suspend Methods ──
     suspend fun setOnboardingComplete(complete: Boolean) = onboarding.setOnboardingComplete(complete)

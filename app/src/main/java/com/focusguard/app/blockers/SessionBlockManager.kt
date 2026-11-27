@@ -5,6 +5,8 @@ import android.media.AudioManager
 import android.os.SystemClock
 import android.util.Log
 import com.focusguard.app.core.datastore.FocusGuardPreferences
+import com.focusguard.app.domain.model.DeepFocusPhase
+import com.focusguard.app.domain.model.DeepFocusStateMachine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,31 +78,32 @@ class SessionBlockManager @Inject constructor(
     val sessionStateFlow: StateFlow<SessionUiState> = _sessionStateFlow.asStateFlow()
 
     init {
-        // Eager hydration from synchronous prefs on process creation
-        if (preferences.syncSessionLockActive) {
-            val end = preferences.syncSessionEndTimeMs
-            val remainingWall = end - System.currentTimeMillis()
-            if (remainingWall > 0L) {
-                isSessionActive.set(true)
-                sessionEndTimeMillis.set(end)
-                sessionEndElapsedRealtime.set(SystemClock.elapsedRealtime() + remainingWall)
-                sessionTotalMinutes.set(preferences.syncSessionTotalMinutes)
-                suitcasePackages.addAll(preferences.syncSuitcasePackages.map { it.lowercase() })
-                suitcasePackages.add(context.packageName.lowercase())
-                Log.i(TAG, "Restored active Deep Focus session ending in ${remainingWall / 60000} mins")
-            } else {
-                scope.launch { preferences.stopSessionLock() }
-            }
+        // Eager monotonic hydration from DE/CE prefs on process creation (survives reboots & clock jumps)
+        val evaluation = preferences.readMonotonicSessionEvaluation()
+        if ((evaluation.phase == DeepFocusPhase.ACTIVE || evaluation.phase == DeepFocusPhase.PAUSED_ALLOWLIST) &&
+            evaluation.remainingMs > 0L
+        ) {
+            isSessionActive.set(true)
+            sessionEndTimeMillis.set(evaluation.displayEndWallMs)
+            sessionEndElapsedRealtime.set(SystemClock.elapsedRealtime() + evaluation.remainingMs)
+            sessionTotalMinutes.set(evaluation.updatedSnapshot.totalMinutes)
+            suitcasePackages.addAll(preferences.syncSuitcasePackages.map { it.lowercase() })
+            suitcasePackages.add(context.packageName.lowercase())
+            Log.i(TAG, "Restored monotonic Deep Focus session ending in ${evaluation.remainingMs / 1000}s")
+        } else if (evaluation.phase == DeepFocusPhase.EXPIRED) {
+            scope.launch { preferences.stopSessionLock() }
         }
         updateStateFlow()
     }
 
     fun updateStateFlow() {
         val remaining = getRemainingTimeMillis()
-        val end = sessionEndTimeMillis.get()
+        val active = isSessionActive.get() && remaining > 0L
+        val displayEnd = if (active) System.currentTimeMillis() + remaining else 0L
+        if (active) sessionEndTimeMillis.set(displayEnd)
         _sessionStateFlow.value = SessionUiState(
-            isActive = isSessionActive.get() && remaining > 0L,
-            endTimeMillis = end,
+            isActive = active,
+            endTimeMillis = displayEnd,
             totalMinutes = sessionTotalMinutes.get(),
             remainingMillis = remaining,
             packedPackages = suitcasePackages.toSet(),
@@ -209,25 +212,26 @@ class SessionBlockManager @Inject constructor(
 
     fun startSession(durationMinutes: Int, packedApps: Set<String>) {
         systemCallPackages = SessionAllowlist.resolveSystemCallPackages(context)
-        val durationMs = durationMinutes * 60 * 1000L
-        val end = System.currentTimeMillis() + durationMs
-        val endReal = SystemClock.elapsedRealtime() + durationMs
+        val clock = preferences.currentDeepFocusClockSample()
+        val snapshot = DeepFocusStateMachine.start(durationMinutes, clock)
+        val endReal = SystemClock.elapsedRealtime() + snapshot.durationMs
 
         suitcasePackages.clear()
         suitcasePackages.addAll(packedApps.map { it.lowercase() })
         suitcasePackages.add(context.packageName.lowercase()) // Invariant: self exclusion
 
-        sessionEndTimeMillis.set(end)
+        preferences.startSessionLockSync(snapshot, packedApps)
+        sessionEndTimeMillis.set(snapshot.endWallMs)
         sessionEndElapsedRealtime.set(endReal)
-        sessionTotalMinutes.set(durationMinutes)
+        sessionTotalMinutes.set(snapshot.totalMinutes)
         isSessionActive.set(true)
 
         scope.launch {
-            preferences.startSessionLock(durationMinutes, packedApps)
+            preferences.startSessionLock(snapshot.totalMinutes, packedApps)
         }
 
         updateStateFlow()
-        Log.i(TAG, "Deep Focus Lockdown session STARTED for $durationMinutes minutes with ${packedApps.size} packed apps.")
+        Log.i(TAG, "Deep Focus Lockdown session STARTED for ${snapshot.totalMinutes}m with ${packedApps.size} packed apps.")
     }
 
     fun stopSession(isAborted: Boolean) {
@@ -235,6 +239,7 @@ class SessionBlockManager @Inject constructor(
         isSessionActive.set(false)
         sessionEndTimeMillis.set(0L)
         sessionEndElapsedRealtime.set(0L)
+        preferences.clearSessionLockSync()
 
         scope.launch {
             if (isAborted) {
@@ -263,6 +268,7 @@ class SessionBlockManager @Inject constructor(
         isSessionActive.set(false)
         sessionEndTimeMillis.set(0L)
         sessionEndElapsedRealtime.set(0L)
+        preferences.clearSessionLockSync()
 
         scope.launch {
             preferences.consumeEmergencyParachute()

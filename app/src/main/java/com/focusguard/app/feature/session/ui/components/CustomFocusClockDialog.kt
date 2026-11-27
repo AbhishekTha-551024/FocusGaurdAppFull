@@ -149,8 +149,8 @@ private fun ClockSteppersRow(
         CompactStepper(
             label = "MINUTES",
             value = selectedMinutes,
-            onDecrement = { onMinutesChange(if (selectedMinutes > 0) selectedMinutes - 1 else 59) },
-            onIncrement = { onMinutesChange(if (selectedMinutes < 59) selectedMinutes + 1 else 0) },
+            onDecrement = { onMinutesChange(com.focusguard.app.domain.model.DeepFocusDurationPicker.decrementMinutes(selectedMinutes)) },
+            onIncrement = { onMinutesChange(com.focusguard.app.domain.model.DeepFocusDurationPicker.incrementMinutes(selectedMinutes)) },
             modifier = Modifier.weight(1f)
         )
     }
@@ -161,7 +161,7 @@ private fun DurationPresetsRow(
     selectedTotal: Int,
     onSelect: (Int, Int) -> Unit
 ) {
-    val presets = listOf(15, 25, 45, 60, 90, 120, 180)
+    val presets = com.focusguard.app.domain.model.DeepFocusDurationPicker.PRESET_MINUTES
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.fillMaxWidth()
