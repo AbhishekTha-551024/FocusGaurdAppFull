@@ -188,6 +188,7 @@ class SessionBlockManager @Inject constructor(
         }
         if (isExpired) {
             if (isSessionActive.compareAndSet(true, false)) {
+                preferences.clearSessionLockSync()
                 sessionScope.launch { stopSession(isAborted = false) }
             }
             return false

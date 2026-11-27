@@ -1,13 +1,17 @@
 package com.focusguard.app.service.runtime
 
+import android.accessibilityservice.AccessibilityService
+import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import com.focusguard.app.blockers.MultiWindowGuard
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.core.database.entity.EventType
+import com.focusguard.app.feature.session.ui.SessionLockActivity
 import com.focusguard.app.overlay.manager.OverlayBlockType
 import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.utils.PackageClassifier
+import com.focusguard.app.service.utils.SystemShadeDetector
 import com.focusguard.app.utils.SafeNodeUtils
 import kotlinx.coroutines.launch
 
@@ -30,6 +34,20 @@ internal class AccessibilityEventRouter(
 
         // ── GUARD 0: Handle TYPE_WINDOWS_CHANGED even if event.packageName is null ─
         if (e.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            if (runtime.deps.sessionBlockManager.isSessionCurrentlyActive() &&
+                SystemShadeDetector.hasExpandedShade(service)
+            ) {
+                val now = SystemClock.elapsedRealtime()
+                if (now - runtime.timestamps.lastShadeCollapseTimestamp > 250L) {
+                    runtime.timestamps.lastShadeCollapseTimestamp = now
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        service.sendGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+                    }
+                    service.sendGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                    SessionLockActivity.start(service)
+                }
+                return
+            }
             // Our own overlay attach/detach emits windows-changed. Re-entering the multi-window
             // guard here remounts the shield in a loop (dismiss -> add -> windows-changed -> ...).
             if (runtime.deps.overlayManager.isOverlayShowing) {
@@ -44,11 +62,12 @@ internal class AccessibilityEventRouter(
                 repository = runtime.deps.repository,
                 sessionBlockManager = runtime.deps.sessionBlockManager,
                 onIntercept = { sourcePkg, reason, targetName, desc ->
+                    val isDeepFocus = runtime.deps.sessionBlockManager.isSessionCurrentlyActive()
                     val appLabel = service.cachedAppLabel(sourcePkg)
                     service.triggerBlock(
                         sourcePackage = sourcePkg,
                         reason = reason,
-                        blockType = OverlayBlockType.APP_BLOCK,
+                        blockType = if (isDeepFocus) OverlayBlockType.SESSION_LOCK_BLOCK else OverlayBlockType.APP_BLOCK,
                         targetName = if (targetName == sourcePkg) appLabel else targetName,
                         description = desc
                     )

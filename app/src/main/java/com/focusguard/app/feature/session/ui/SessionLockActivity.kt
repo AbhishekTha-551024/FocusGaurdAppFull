@@ -220,6 +220,8 @@ class SessionLockActivity : ComponentActivity() {
         if (hasFocus) {
             SessionLockWindowHelper.hideSystemBars(window)
         } else if (!isLaunchingAllowedTool && sessionBlockManager.isSessionCurrentlyActive() && !sessionBlockManager.isInPhoneCall()) {
+            // Collapse transient notification shade if pulled, but never steal focus away from
+            // allowlisted surfaces (Dialer, Clock, In-Call, Suitcase apps) which AccessibilityService permits.
             try {
                 @Suppress("WrongConstant")
                 val statusBarService = getSystemService("statusbar")
@@ -229,7 +231,6 @@ class SessionLockActivity : ComponentActivity() {
             } catch (e: Exception) {
                 android.util.Log.d("SessionLockActivity", "StatusBar collapse reflection error: ${e.message}")
             }
-            SessionLockActivity.start(this)
         }
     }
 

@@ -94,6 +94,7 @@
             android:name="com.focusguard.app.feature.session.ui.SessionLockActivity"
             android:exported="false"
             android:launchMode="singleTask"
+            android:taskAffinity="com.focusguard.app.deepfocus"
             android:theme="@style/Theme.FocusGuard"
             android:showWhenLocked="true"
             android:turnScreenOn="true"

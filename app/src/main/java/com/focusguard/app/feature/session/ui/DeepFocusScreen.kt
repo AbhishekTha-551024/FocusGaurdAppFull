@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.model.AppInfo
+import com.focusguard.app.domain.model.DeepFocusDurationPicker
 import com.focusguard.app.feature.session.ui.components.*
 import com.focusguard.app.ui.components.AccessibilityDisclosureDialog
 import com.focusguard.app.ui.components.FeaturePermissionsDialog
@@ -119,6 +120,7 @@ fun DeepFocusScreen(
                     selectedMinutes = selectedMinutes,
                     onHoursChange = { updateDuration(it, selectedMinutes) },
                     onMinutesChange = { updateDuration(selectedHours, it) },
+                    onSelectTotalMinutes = { total -> updateDuration(total / 60, total % 60) },
                     currentMins = currentMins,
                     projectedEndTime = projectedEndTime
                 )
@@ -224,13 +226,14 @@ private fun DeepFocusSteppersAndPresets(
     selectedMinutes: Int,
     onHoursChange: (Int) -> Unit,
     onMinutesChange: (Int) -> Unit,
+    onSelectTotalMinutes: (Int) -> Unit,
     currentMins: Int,
     projectedEndTime: String
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -246,11 +249,15 @@ private fun DeepFocusSteppersAndPresets(
             CompactStepper(
                 label = "MINUTES",
                 value = selectedMinutes,
-                onDecrement = { onMinutesChange(if (selectedMinutes > 0) selectedMinutes - 1 else 59) },
-                onIncrement = { onMinutesChange(if (selectedMinutes < 59) selectedMinutes + 1 else 0) },
+                onDecrement = { onMinutesChange(DeepFocusDurationPicker.decrementMinutes(selectedMinutes)) },
+                onIncrement = { onMinutesChange(DeepFocusDurationPicker.incrementMinutes(selectedMinutes)) },
                 modifier = Modifier.weight(1f)
             )
         }
+        DurationPresetsRow(
+            selectedTotal = currentMins,
+            onSelect = { h, m -> onSelectTotalMinutes(h * 60 + m) }
+        )
 
         Surface(
             shape = RoundedCornerShape(10.dp),

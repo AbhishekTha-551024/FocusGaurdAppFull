@@ -171,6 +171,12 @@ class OnboardingActivity : ComponentActivity() {
                         }
                     )
                 } else if (isDeepFocusOpen) {
+                    LaunchedEffect(sessionState.isActive) {
+                        if (sessionState.isActive) {
+                            isDeepFocusOpen = false
+                            SessionLockActivity.start(this@OnboardingActivity)
+                        }
+                    }
                     DeepFocusScreen(
                         sessionState = sessionState,
                         availableApps = sessionState.availableApps,

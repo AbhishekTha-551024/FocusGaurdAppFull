@@ -88,7 +88,14 @@ class FocusSessionService : Service() {
                 val remainingMins = sessionBlockManager.getRemainingMinutes()
                 val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 nm?.notify(NOTIFICATION_ID, buildNotification(remainingMins))
-                delay(30_000L) // Refresh every 30 seconds
+                val remainingMs = sessionBlockManager.getRemainingTimeMillis()
+                val delayMs = when {
+                    remainingMs <= 0L -> 0L
+                    remainingMs <= 10_000L -> remainingMs + 50L
+                    remainingMs <= 60_000L -> 5_000L
+                    else -> 30_000L
+                }
+                if (delayMs > 0L) delay(delayMs)
             }
 
             // Session has ended

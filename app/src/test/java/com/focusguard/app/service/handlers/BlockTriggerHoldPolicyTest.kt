@@ -29,13 +29,19 @@ class BlockTriggerHoldPolicyTest {
             OverlayBlockType.SHORT_OR_REEL_BLOCK,
             OverlayBlockType.INCOGNITO_BLOCK,
             OverlayBlockType.UNINSTALL_ATTEMPT,
-            OverlayBlockType.SETTINGS_TAMPER,
-            OverlayBlockType.SESSION_LOCK_BLOCK
+            OverlayBlockType.SETTINGS_TAMPER
         )
 
         transientBlockTypes.forEach { blockType ->
             assertFalse(BlockTrigger.shouldHoldWhileForeground(blockType, exitsToHome = false))
         }
+    }
+
+    @Test
+    fun sessionLockHoldsWhileBlockedAppStaysForegroundAndSkipsBackHome() {
+        assertFalse(BlockTrigger.shouldStepBackBeforeOverlaySurface(OverlayBlockType.SESSION_LOCK_BLOCK))
+        assertFalse(BlockTrigger.shouldExitToHomeAfterAttach(OverlayBlockType.SESSION_LOCK_BLOCK))
+        assertTrue(BlockTrigger.shouldHoldWhileForeground(OverlayBlockType.SESSION_LOCK_BLOCK, exitsToHome = false))
     }
 
     @Test

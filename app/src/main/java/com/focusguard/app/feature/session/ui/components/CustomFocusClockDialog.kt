@@ -157,7 +157,7 @@ private fun ClockSteppersRow(
 }
 
 @Composable
-private fun DurationPresetsRow(
+internal fun DurationPresetsRow(
     selectedTotal: Int,
     onSelect: (Int, Int) -> Unit
 ) {
@@ -175,7 +175,11 @@ private fun DurationPresetsRow(
                 onClick = { onSelect(mins / 60, mins % 60) }
             ) {
                 Text(
-                    text = if (mins >= 60) "${mins / 60}h" else "${mins}m",
+                    text = when {
+                        mins % 60 == 0 -> "${mins / 60}h"
+                        mins > 60 -> "${mins / 60}.${(mins % 60) * 10 / 60}h"
+                        else -> "${mins}m"
+                    },
                     color = if (isSelected) Forest900 else Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,

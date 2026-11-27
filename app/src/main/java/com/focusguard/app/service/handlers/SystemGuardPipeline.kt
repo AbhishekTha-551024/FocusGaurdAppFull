@@ -13,6 +13,7 @@ import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.GuardTimestamps
 import com.focusguard.app.service.utils.ClassNameMatchers
 import com.focusguard.app.service.utils.PackageClassifier
+import com.focusguard.app.service.utils.SystemShadeDetector
 import com.focusguard.app.tracker.BrowserPackageRegistry
 import com.focusguard.app.utils.LauncherDetector
 
@@ -73,14 +74,16 @@ class SystemGuardPipeline(
 
         // ── GUARD 1.145: DEEP FOCUS SYSTEMUI SHADE & RECENTS COLLAPSE ───────
         // Prevent escaping Deep Focus Kiosk via notification shade, quick settings tiles, or overview
-        if (sessionBlockManager.isSessionCurrentlyActive() && pkg == "com.android.systemui") {
-            val isShadeOrRecents = ClassNameMatchers.isShadeOrRecentsClass(className)
-            if (isShadeOrRecents) {
+        if (sessionBlockManager.isSessionCurrentlyActive() && SystemShadeDetector.isShadePackage(pkg)) {
+            val isShadeByClass = ClassNameMatchers.isShadeClass(className)
+            val isRecentsByClass = ClassNameMatchers.isRecentsClass(className)
+            val isExpandedShadeWindow = SystemShadeDetector.hasExpandedShade(host.service())
+            if (isShadeByClass || isRecentsByClass || isExpandedShadeWindow) {
                 val now = android.os.SystemClock.elapsedRealtime()
-                if (now - timestamps.lastShadeCollapseTimestamp > Timings.SHADE_COLLAPSE_THROTTLE_MS) {
+                if (now - timestamps.lastShadeCollapseTimestamp > 250L) {
                     timestamps.lastShadeCollapseTimestamp = now
                     Log.w(TAG, "Notification shade / quick settings / recents intercepted during Deep Focus -> Collapsing!")
-                    if (ClassNameMatchers.isShadeClass(className) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    if ((isShadeByClass || isExpandedShadeWindow) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         host.sendGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
                     }
                     host.sendGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)

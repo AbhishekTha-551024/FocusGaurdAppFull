@@ -168,12 +168,18 @@ class BlockTrigger(
             onAttached = {
                 if (exitsToHome) {
                     windowActions.forceCloseApp(sourcePackage, sendBack = false)
-                } else if (!isSystemPkg) {
-                    try {
-                        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-                        am?.killBackgroundProcesses(sourcePackage)
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error killing bg process for $sourcePackage after overlay attach", e)
+                } else {
+                    if (blockType == OverlayBlockType.SESSION_LOCK_BLOCK && sessionBlockManager.isSessionCurrentlyActive()) {
+                        windowActions.dismissUnauthorizedAppInDeepFocus(sourcePackage)
+                        com.focusguard.app.feature.session.ui.SessionLockActivity.start(context)
+                    }
+                    if (!isSystemPkg) {
+                        try {
+                            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                            am?.killBackgroundProcesses(sourcePackage)
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error killing bg process for $sourcePackage after overlay attach", e)
+                        }
                     }
                 }
             },
@@ -232,7 +238,8 @@ class BlockTrigger(
             OverlayBlockType.APP_BLOCK,
             OverlayBlockType.TIME_LIMIT_BLOCK,
             OverlayBlockType.SCHEDULE_BLOCK,
-            OverlayBlockType.CLONER_BLOCK -> true
+            OverlayBlockType.CLONER_BLOCK,
+            OverlayBlockType.SESSION_LOCK_BLOCK -> true
             else -> false
         }
     }

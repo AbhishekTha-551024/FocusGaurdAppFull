@@ -52,7 +52,7 @@ class WindowGuardPipeline(
                 description = "Locked during active Deep Focus Lockdown session."
             )
         }
-        if (nowRt - timestamps.lastDeepFocusReassertTimestamp > 350L) {
+        if (nowRt - timestamps.lastDeepFocusReassertTimestamp > 700L) {
             timestamps.lastDeepFocusReassertTimestamp = nowRt
             com.focusguard.app.feature.session.ui.SessionLockActivity.start(host.context())
             windowActions.dismissUnauthorizedAppInDeepFocus(sourcePkg)

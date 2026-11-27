@@ -64,9 +64,8 @@ object MultiWindowGuard {
 
         val ownPkg = service.packageName
 
-        // Multi-window is only real when at least two DIFFERENT third-party packages have
-        // TOP-LEVEL windows (or a PiP window exists). Child/embedded windows belong to the app
-        // that owns them, and a null root cannot prove a second app, so neither is counted.
+        val isSessionActive = sessionBlockManager.isSessionCurrentlyActive()
+        // In Deep Focus, FocusGuard's own UI paired in split-screen with any other app IS multi-window!
         val distinctAppPackages = HashSet<String>()
         for (w in applicationWindows) {
             val parent = try { w.parent } catch (_: Exception) { null }
@@ -75,7 +74,7 @@ object MultiWindowGuard {
             val pkg = try { rootNode?.packageName?.toString() } catch (_: Exception) { null }
             SafeNodeUtils.safeRecycle(rootNode)
             if (pkg.isNullOrBlank()) continue
-            if (isSkippableWindowPackage(pkg, ownPkg)) continue
+            if (isSkippableWindowPackage(pkg, ownPkg, includeOwnPkgAsSplitPeer = isSessionActive)) continue
             distinctAppPackages.add(pkg.lowercase())
         }
 
@@ -83,8 +82,6 @@ object MultiWindowGuard {
         if (!isMultiWindowActive) {
             return false
         }
-
-        val isSessionActive = sessionBlockManager.isSessionCurrentlyActive()
 
         for (window in applicationWindows) {
             if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
@@ -160,9 +157,13 @@ object MultiWindowGuard {
      * Windows that can never represent a second, bypassing app in a split-screen pair:
      * FocusGuard itself, SystemUI, launchers and IMEs.
      */
-    private fun isSkippableWindowPackage(pkg: String, ownPkg: String): Boolean {
+    private fun isSkippableWindowPackage(
+        pkg: String,
+        ownPkg: String,
+        includeOwnPkgAsSplitPeer: Boolean = false
+    ): Boolean {
         val lower = pkg.lowercase()
-        if (pkg == ownPkg || lower.startsWith("com.focusguard.app")) return true
+        if (!includeOwnPkgAsSplitPeer && (pkg == ownPkg || lower.startsWith("com.focusguard.app"))) return true
         if (lower == com.focusguard.app.core.common.constants.OemPackages.SYSTEM_UI || lower == "android") return true
         if (lower.contains("launcher") || lower.contains("quickstep") ||
             lower.contains("trebuchet") || lower == "com.bbk.launcher2"
