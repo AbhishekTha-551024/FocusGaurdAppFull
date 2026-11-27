@@ -1,6 +1,9 @@
 package com.focusguard.app.blockers
 
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.AlarmClock
 import android.provider.Telephony
 import android.telecom.TelecomManager
 import android.util.Log
@@ -17,7 +20,18 @@ object SessionAllowlist {
 
     data class SystemCallPackages(
         val defaultDialerPackage: String?,
-        val defaultSmsPackage: String?
+        val defaultSmsPackage: String?,
+        val defaultAlarmPackages: Set<String> = emptySet()
+    )
+
+    private val OEM_CLOCK_PACKAGES = setOf(
+        "com.android.bbkclock",
+        "com.vivo.clock",
+        "com.coloros.alarmclock",
+        "com.oneplus.deskclock",
+        "com.sec.android.app.clockpackage",
+        "com.miui.clock",
+        "com.huawei.deskclock"
     )
 
     /**
@@ -49,7 +63,23 @@ object SessionAllowlist {
             Log.w(TAG, "Unable to resolve the default SMS app", e)
             null
         }
-        return SystemCallPackages(defaultDialer, defaultSms)
+        val alarmPackages = resolveAlarmPackages(context)
+        return SystemCallPackages(defaultDialer, defaultSms, alarmPackages)
+    }
+
+    private fun resolveAlarmPackages(context: Context): Set<String> {
+        val pm = context.packageManager ?: return emptySet()
+        val found = mutableSetOf<String>()
+        val actions = listOf(AlarmClock.ACTION_SHOW_ALARMS, AlarmClock.ACTION_SET_ALARM)
+        for (action in actions) {
+            try {
+                val resolved = pm.queryIntentActivities(Intent(action), PackageManager.MATCH_DEFAULT_ONLY)
+                for (info in resolved) {
+                    info.activityInfo?.packageName?.lowercase()?.let { found.add(it) }
+                }
+            } catch (_: Throwable) { }
+        }
+        return found
     }
 
     /**
@@ -83,7 +113,8 @@ object SessionAllowlist {
         selfPackage: String,
         defaultDialerPackage: String?,
         defaultSmsPackage: String?,
-        voipCallInProgress: Boolean
+        voipCallInProgress: Boolean,
+        defaultAlarmPackages: Set<String> = emptySet()
     ): Boolean {
         if (CallSurfacePolicy.isAlwaysAllowedDuringSession(
                 packageName = pkg,
@@ -94,9 +125,14 @@ object SessionAllowlist {
             )
         ) return true
 
-        // Clock / Alarm
+        // Clock / Alarm (static OEM names + dynamically resolved AlarmClock handlers)
         val lower = pkg.lowercase()
-        if (lower.contains("deskclock") || lower.contains("alarm") || lower.contains("google.android.deskclock")) return true
+        if (lower in OEM_CLOCK_PACKAGES ||
+            lower in defaultAlarmPackages ||
+            lower.contains("deskclock") ||
+            lower.contains("alarm") ||
+            lower.contains("google.android.deskclock")
+        ) return true
 
         // Emergency alerts & SIM toolkit
         return lower.contains("cellbroadcastreceiver") || lower.contains("stk")

@@ -121,8 +121,12 @@ class BlockTrigger(
         // If blocking the currently active foreground package, immediately capture its session duration
         foregroundSessionTracker.onAppBlocked(sourcePackage, nowRealtime)
 
-        // Duration: User-configured countdown duration for all block types uniformly (Settings, Tamper, Shorts, etc.)
-        val duration = repository.getFastBlockCountdownSeconds().coerceAtLeast(3)
+        // Duration: Deep Focus shields use a crisp 3s cover while reclaiming kiosk; other surfaces use user setting.
+        val duration = if (blockType == OverlayBlockType.SESSION_LOCK_BLOCK) {
+            3
+        } else {
+            repository.getFastBlockCountdownSeconds().coerceAtLeast(3)
+        }
 
         val customMessage = repository.getFastCustomBlockMessage().takeIf { it.isNotBlank() }
 
@@ -187,6 +191,10 @@ class BlockTrigger(
                     onUpdateLastOverlayDismiss(dismissTime, sourcePackage)
                 }
                 Log.i(TAG, "Overlay countdown ended -- $sourcePackage [isSystem=$isSystemPkg, sendHome=$shouldSendHomeOnDismiss, held=$holdWhileForeground]")
+                if (blockType == OverlayBlockType.SESSION_LOCK_BLOCK && sessionBlockManager.isSessionCurrentlyActive()) {
+                    windowActions.dismissUnauthorizedAppInDeepFocus(sourcePackage)
+                    com.focusguard.app.feature.session.ui.SessionLockActivity.start(context)
+                }
                 try {
                     // NEVER kill system settings or system packages! Only kill 3rd party apps!
                     if (!isSystemPkg) {

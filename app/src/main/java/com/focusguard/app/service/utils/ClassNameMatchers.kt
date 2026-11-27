@@ -19,6 +19,8 @@ object ClassNameMatchers {
     fun isShadeClass(className: String): Boolean {
         return className.contains("NotificationShade", ignoreCase = true) ||
                 className.contains("NotificationPanel", ignoreCase = true) ||
+                className.contains("NotificationCenter", ignoreCase = true) ||
+                className.contains("ControlCenter", ignoreCase = true) ||
                 className.contains("QuickSettings", ignoreCase = true) ||
                 className.contains("Shade", ignoreCase = true)
     }

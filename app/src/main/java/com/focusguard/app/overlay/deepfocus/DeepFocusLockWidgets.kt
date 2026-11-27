@@ -207,7 +207,9 @@ fun DeepFocusAllowedSlots(
 @Composable
 fun DeepFocusActionControls(
     endSessionTimeString: String,
-    onLaunchDialer: () -> Unit
+    onLaunchDialer: () -> Unit,
+    parachutesCount: Int = 0,
+    onEmergencyAbort: () -> Unit = {}
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -276,6 +278,9 @@ fun DeepFocusActionControls(
                 )
             }
         }
+
+        Spacer(Modifier.height(10.dp))
+        DeepFocusParachuteControl(parachutesCount = parachutesCount, onEmergencyAbort = onEmergencyAbort)
     }
 }
 

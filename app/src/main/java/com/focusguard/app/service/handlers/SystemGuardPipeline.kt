@@ -1,6 +1,7 @@
 package com.focusguard.app.service.handlers
 
 import android.accessibilityservice.AccessibilityService
+import android.os.Build
 import android.util.Log
 import com.focusguard.app.blockers.AntiClonerEngine
 import com.focusguard.app.blockers.SessionBlockManager
@@ -79,6 +80,9 @@ class SystemGuardPipeline(
                 if (now - timestamps.lastShadeCollapseTimestamp > Timings.SHADE_COLLAPSE_THROTTLE_MS) {
                     timestamps.lastShadeCollapseTimestamp = now
                     Log.w(TAG, "Notification shade / quick settings / recents intercepted during Deep Focus -> Collapsing!")
+                    if (ClassNameMatchers.isShadeClass(className) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        host.sendGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+                    }
                     host.sendGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
                     com.focusguard.app.feature.session.ui.SessionLockActivity.start(host.context())
                 }

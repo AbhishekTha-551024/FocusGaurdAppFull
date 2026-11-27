@@ -88,14 +88,20 @@ fun DeepFocusLockOverlayContent(
 ) {
     val context = LocalContext.current
 
-    // Live continuous tick every 500ms for smooth reverse countdown
+    // Live monotonic tick every 500ms anchored to elapsedRealtime (immune to wall-clock edits)
+    val initialRemainingMs = remember(endTimeMillis) {
+        (endTimeMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+    }
+    val targetElapsedRealtime = remember(endTimeMillis) {
+        android.os.SystemClock.elapsedRealtime() + initialRemainingMs
+    }
     var currentRemainingMillis by remember(endTimeMillis) {
-        mutableLongStateOf((endTimeMillis - System.currentTimeMillis()).coerceAtLeast(0L))
+        mutableLongStateOf(initialRemainingMs)
     }
 
     LaunchedEffect(endTimeMillis) {
         while (true) {
-            val remaining = (endTimeMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+            val remaining = (targetElapsedRealtime - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L)
             currentRemainingMillis = remaining
             if (remaining <= 0L) break
             delay(500L)
@@ -268,10 +274,12 @@ fun DeepFocusLockOverlayContent(
                 onLaunchPackage = onLaunchPackage
             )
 
-            // ── 4. ACTION CONTROLS: EMERGENCY PHONE + STRICT LOCKDOWN STATUS ──
+            // ── 4. ACTION CONTROLS: EMERGENCY PHONE + STRICT LOCKDOWN STATUS + PARACHUTE EXIT ──
             DeepFocusActionControls(
                 endSessionTimeString = endSessionTimeString,
-                onLaunchDialer = onLaunchDialer
+                onLaunchDialer = onLaunchDialer,
+                parachutesCount = parachutesCount,
+                onEmergencyAbort = onEmergencyAbort
             )
         }
     }

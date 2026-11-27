@@ -143,7 +143,8 @@ class SessionBlockManager @Inject constructor(
             selfPackage = context.packageName,
             defaultDialerPackage = systemCallPackages.defaultDialerPackage,
             defaultSmsPackage = systemCallPackages.defaultSmsPackage,
-            voipCallInProgress = SessionAllowlist.isKnownVoipCallPackage(pkg) && isInPhoneCall()
+            voipCallInProgress = SessionAllowlist.isKnownVoipCallPackage(pkg) && isInPhoneCall(),
+            defaultAlarmPackages = systemCallPackages.defaultAlarmPackages
         )
 
     /**

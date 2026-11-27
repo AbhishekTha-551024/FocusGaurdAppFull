@@ -28,13 +28,42 @@ class WindowGuardPipeline(
     private val timestamps: GuardTimestamps
 ) {
 
+    @Volatile
+    private var lastSessionOverlayTimestamp: Long = 0L
+
+    @Volatile
+    private var lastSessionOverlayPackage: String = ""
+
+    private fun enforceDeepFocusBlock(sourcePkg: String, reason: String) {
+        val nowRt = android.os.SystemClock.elapsedRealtime()
+        val label = host.cachedAppLabel(sourcePkg).ifBlank {
+            sourcePkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }
+        }
+        if (nowRt - lastSessionOverlayTimestamp > 2_800L ||
+            (sourcePkg != lastSessionOverlayPackage && nowRt - lastSessionOverlayTimestamp > 700L)
+        ) {
+            lastSessionOverlayTimestamp = nowRt
+            lastSessionOverlayPackage = sourcePkg
+            host.triggerBlock(
+                sourcePackage = sourcePkg,
+                reason = reason,
+                blockType = OverlayBlockType.SESSION_LOCK_BLOCK,
+                targetName = label,
+                description = "Locked during active Deep Focus Lockdown session."
+            )
+        }
+        if (nowRt - timestamps.lastDeepFocusReassertTimestamp > 350L) {
+            timestamps.lastDeepFocusReassertTimestamp = nowRt
+            com.focusguard.app.feature.session.ui.SessionLockActivity.start(host.context())
+            windowActions.dismissUnauthorizedAppInDeepFocus(sourcePkg)
+        }
+    }
+
     // Pre-allocated intercept handler to avoid per-event lambda allocations
     private val multiWindowInterceptHandler: (String, String, String, String) -> Unit =
         { sourcePkg, reason, targetName, desc ->
             if (sessionBlockManager.isSessionCurrentlyActive()) {
-                windowActions.triggerBlockHaptic()
-                com.focusguard.app.feature.session.ui.SessionLockActivity.start(host.context())
-                windowActions.dismissUnauthorizedAppInDeepFocus(sourcePkg)
+                enforceDeepFocusBlock(sourcePkg, "Split-screen/Multi-window blocked: $reason")
             } else {
                 val appLabel = host.cachedAppLabel(sourcePkg)
                 host.triggerBlock(
@@ -68,17 +97,11 @@ class WindowGuardPipeline(
         // When Deep Focus session is active, the device operates as a zero-bypass kiosk.
         // All Home Launchers, App Drawers, System Settings, App Stores, and non-suitcase apps
         // are intercepted instantly (< 0.01ms) and redirected directly to SessionLockActivity.
-        if (sessionBlockManager.isSessionCurrentlyActive()) {
+        if (sessionBlockManager.isSessionCurrentlyActive() && pkg != "com.android.systemui") {
             val isBlockedInSession = sessionBlockManager.isPackageBlockedInSession(pkg)
             if (isBlockedInSession) {
-                val nowRt = android.os.SystemClock.elapsedRealtime()
-                if (nowRt - timestamps.lastDeepFocusReassertTimestamp > 40L) {
-                    timestamps.lastDeepFocusReassertTimestamp = nowRt
-                    Log.w(TAG, "DEEP FOCUS INTERCEPT: Unauthorized app/launcher blocked: $pkg -> Reasserting Kiosk Lock Screen")
-                    windowActions.triggerBlockHaptic()
-                    com.focusguard.app.feature.session.ui.SessionLockActivity.start(host.context())
-                    windowActions.dismissUnauthorizedAppInDeepFocus(pkg)
-                }
+                Log.w(TAG, "DEEP FOCUS INTERCEPT: Unauthorized app/launcher blocked: $pkg -> Mounting shield & reasserting Kiosk")
+                enforceDeepFocusBlock(pkg, "Unauthorized surface during Deep Focus Lockdown")
                 return true
             }
         }
