@@ -19,7 +19,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.model.ChallengeType
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.focusguard.app.core.model.AppInfo
+import com.focusguard.app.domain.model.FocusFeature
+import com.focusguard.app.ui.components.JitPermissionGateSheet
+import com.focusguard.app.ui.components.JitPermissionGateViewModel
 import com.focusguard.app.feature.timelimits.ui.components.*
 import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
@@ -72,6 +77,8 @@ fun TimeLimitScreen(
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val jitGateViewModel: JitPermissionGateViewModel = viewModel()
+    val jitGateState by jitGateViewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let { snackbarHostState.showSnackbar(it) }
     }
@@ -97,11 +104,7 @@ fun TimeLimitScreen(
                 FloatingActionButton(
                     onClick = {
                         permissionState.refresh()
-                        if (!uiState.hasUsagePermission) {
-                            showUsageExplanation = true
-                        } else if (!isAccessibilityEnabled || !isOverlayGranted) {
-                            showPermissionsDialog = true
-                        } else {
+                        jitGateViewModel.checkOrPrompt(FocusFeature.TIME_LIMITS, "Daily Time Limits") {
                             isAddLimitPickerOpen = true
                         }
                     },
@@ -137,11 +140,7 @@ fun TimeLimitScreen(
                 } else if (configuredApps.isEmpty()) {
                     TimeLimitEmptyState(onAddLimitClick = {
                         permissionState.refresh()
-                        if (!uiState.hasUsagePermission) {
-                            showUsageExplanation = true
-                        } else if (!isAccessibilityEnabled || !isOverlayGranted) {
-                            showPermissionsDialog = true
-                        } else {
+                        jitGateViewModel.checkOrPrompt(FocusFeature.TIME_LIMITS, "Daily Time Limits") {
                             isAddLimitPickerOpen = true
                         }
                     })
@@ -180,6 +179,11 @@ fun TimeLimitScreen(
                     onDismissAccountability = onDismissAccountability,
                     onChallengeSuccess = onChallengeSuccess,
                     onCancelChallenge = onCancelChallenge
+                )
+                JitPermissionGateSheet(
+                    uiState = jitGateState,
+                    viewModel = jitGateViewModel,
+                    onRestoredGrant = { isAddLimitPickerOpen = true }
                 )
             }
         }

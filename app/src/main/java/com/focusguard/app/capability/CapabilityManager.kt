@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import com.focusguard.app.domain.model.GuardCapability
 import com.focusguard.app.receiver.FocusGuardDeviceAdminReceiver
 import com.focusguard.app.utils.OemCompatibility
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -69,6 +70,41 @@ class CapabilityManager @Inject constructor(
     fun isBatteryOptimizationIgnored(): Boolean = accessChecker.isBatteryOptimizationIgnored()
 
     fun isOemBackgroundConfigured(): Boolean = accessChecker.isOemBackgroundConfigured()
+
+    fun isSideloadedRestricted(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        return try {
+            val installer = context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+            installer != "com.android.vending"
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    fun getAppInfoIntent(): Intent = Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.parse("package:${context.packageName}")
+    ).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+
+    fun getDomainGrantMap(): Map<GuardCapability, Boolean> = mapOf(
+        GuardCapability.ACCESSIBILITY to isAccessibilityGranted(),
+        GuardCapability.OVERLAY to isOverlayGranted(),
+        GuardCapability.USAGE_ACCESS to isUsageAccessGranted(),
+        GuardCapability.DEVICE_ADMIN to isDeviceAdminGranted(),
+        GuardCapability.NOTIFICATIONS to isNotificationsGranted(),
+        GuardCapability.BATTERY_OPTIMIZATION to isBatteryOptimizationIgnored(),
+        GuardCapability.OEM_BACKGROUND to isOemBackgroundConfigured()
+    )
+
+    fun toPlatformCapability(cap: GuardCapability): Capability = when (cap) {
+        GuardCapability.ACCESSIBILITY -> Capability.ACCESSIBILITY
+        GuardCapability.OVERLAY -> Capability.OVERLAY
+        GuardCapability.USAGE_ACCESS -> Capability.USAGE_ACCESS
+        GuardCapability.DEVICE_ADMIN -> Capability.DEVICE_ADMIN
+        GuardCapability.NOTIFICATIONS -> Capability.NOTIFICATIONS
+        GuardCapability.BATTERY_OPTIMIZATION -> Capability.BATTERY_OPTIMIZATION
+        GuardCapability.OEM_BACKGROUND -> Capability.OEM_BACKGROUND
+    }
 
     // ── Lifecycle-Aware Capability State Computations ─────────────────────────
 

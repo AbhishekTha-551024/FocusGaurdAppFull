@@ -12,7 +12,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.focusguard.app.core.model.ChallengeType
+import com.focusguard.app.domain.model.FocusFeature
+import com.focusguard.app.ui.components.JitPermissionGateSheet
+import com.focusguard.app.ui.components.JitPermissionGateViewModel
 import com.focusguard.app.feature.appblocker.ui.AppBlockerViewModel
 import com.focusguard.app.feature.auth.ui.AuthUiState
 import com.focusguard.app.feature.auth.ui.AuthViewModel
@@ -50,6 +54,16 @@ fun MainContentPager(
 ) {
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+    val jitGateViewModel: JitPermissionGateViewModel = viewModel()
+    val jitGateState by jitGateViewModel.uiState.collectAsStateWithLifecycle()
+
+    fun gateEnable(enable: Boolean, feature: FocusFeature, label: String, action: () -> Unit) {
+        if (!enable) {
+            action()
+        } else {
+            jitGateViewModel.checkOrPrompt(feature, label, action)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         HorizontalPager(
@@ -72,7 +86,11 @@ fun MainContentPager(
                         onNavigateToFocus = onNavigateToFocus,
                         onNavigateToTab = onNavigateToTab,
                         onNavigateToSettings = onNavigateToSettings,
-                        onRequestToggleUninstallProtection = { enable -> settingsViewModel.requestToggleUninstallProtection(enable) },
+                        onRequestToggleUninstallProtection = { enable ->
+                            gateEnable(enable, FocusFeature.UNINSTALL_PROTECTION, "Uninstall Protection") {
+                                settingsViewModel.requestToggleUninstallProtection(enable)
+                            }
+                        },
                         onConfirmEnableUninstallProtection = { days -> settingsViewModel.confirmEnableUninstallProtection(days) },
                         onDismissUninstallDurationDialog = { settingsViewModel.dismissUninstallDurationDialog() },
                         onDismissDeviceAdminRequiredDialog = { settingsViewModel.dismissDeviceAdminRequiredDialog() },
@@ -82,13 +100,41 @@ fun MainContentPager(
                         onCancelChallengeSetup = { settingsViewModel.cancelChallengeSetup() },
                         onConfirmEnablePendingFeed = { settingsViewModel.confirmEnablePendingFeed() },
                         onDismissPendingFeedWarning = { settingsViewModel.dismissPendingFeedWarning() },
-                        onToggleShortsReelsBlock = { enable -> settingsViewModel.toggleShortsReelsBlock(enable) },
-                        onToggleInstagramReelsBlock = { enable -> settingsViewModel.toggleInstagramReelsBlock(enable) },
-                        onToggleFacebookReelsBlock = { enable -> settingsViewModel.toggleFacebookReelsBlock(enable) },
-                        onToggleYouTubeShortsBlock = { enable -> settingsViewModel.toggleYouTubeShortsBlock(enable) },
-                        onToggleIncognitoBlock = { enable -> settingsViewModel.toggleIncognitoBlock(enable) },
-                        onToggleBlockUnsupportedBrowsers = { enable -> settingsViewModel.toggleBlockUnsupportedBrowsers(enable) },
-                        onToggleAutoBlockNewApps = { enable -> settingsViewModel.toggleAutoBlockNewApps(enable) },
+                        onToggleShortsReelsBlock = { enable ->
+                            gateEnable(enable, FocusFeature.REELS_BLOCKING, "Shorts & Reels Blocker") {
+                                settingsViewModel.toggleShortsReelsBlock(enable)
+                            }
+                        },
+                        onToggleInstagramReelsBlock = { enable ->
+                            gateEnable(enable, FocusFeature.REELS_BLOCKING, "Instagram Reels") {
+                                settingsViewModel.toggleInstagramReelsBlock(enable)
+                            }
+                        },
+                        onToggleFacebookReelsBlock = { enable ->
+                            gateEnable(enable, FocusFeature.REELS_BLOCKING, "Facebook Reels") {
+                                settingsViewModel.toggleFacebookReelsBlock(enable)
+                            }
+                        },
+                        onToggleYouTubeShortsBlock = { enable ->
+                            gateEnable(enable, FocusFeature.REELS_BLOCKING, "YouTube Shorts") {
+                                settingsViewModel.toggleYouTubeShortsBlock(enable)
+                            }
+                        },
+                        onToggleIncognitoBlock = { enable ->
+                            gateEnable(enable, FocusFeature.KEYWORD_BLOCKING, "Incognito Mode") {
+                                settingsViewModel.toggleIncognitoBlock(enable)
+                            }
+                        },
+                        onToggleBlockUnsupportedBrowsers = { enable ->
+                            gateEnable(enable, FocusFeature.UNSUPPORTED_BROWSERS, "Unsupported Browsers") {
+                                settingsViewModel.toggleBlockUnsupportedBrowsers(enable)
+                            }
+                        },
+                        onToggleAutoBlockNewApps = { enable ->
+                            gateEnable(enable, FocusFeature.AUTO_BLOCK_NEW_APPS, "Auto-Block New Apps") {
+                                settingsViewModel.toggleAutoBlockNewApps(enable)
+                            }
+                        },
                         onPickWallpaper = { uri -> settingsViewModel.saveWallpaperFromUri(uri) },
                         onClearWallpaper = { settingsViewModel.clearWallpaper() },
                         onSetPreset = { id -> settingsViewModel.setPreset(id) },
@@ -112,7 +158,11 @@ fun MainContentPager(
                         onCancelChallenge = { settingsViewModel.onCancelChallenge() },
                         onRefreshPermissions = { homeViewModel.refreshPermissions() },
                         onNavigateToOemGuidance = onNavigateToOemGuidance,
-                        onToggleAdultContentBlock = { enable -> settingsViewModel.toggleAdultContentBlock(enable) }
+                        onToggleAdultContentBlock = { enable ->
+                            gateEnable(enable, FocusFeature.ADULT_CONTENT, "Adult & NSFW Content Blocker") {
+                                settingsViewModel.toggleAdultContentBlock(enable)
+                            }
+                        }
                     )
                 }
 
@@ -240,5 +290,9 @@ fun MainContentPager(
                 }
             }
         }
+        JitPermissionGateSheet(
+            uiState = jitGateState,
+            viewModel = jitGateViewModel
+        )
     }
 }

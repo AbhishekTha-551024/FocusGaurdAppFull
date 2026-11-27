@@ -258,7 +258,7 @@ Wait-OverlayClear
 # D: Device Admin Settings (Neighbor Alarmy (500,420) + FocusGuard (500,990))
 Go-Page1
 Clear-FgTrace
-Invoke-Adb @("shell", "am start -W -S -n com.android.settings/.Settings\\`$DeviceAdminSettingsActivity") | Out-Null
+Invoke-Adb @("shell", "am", "start", "-W", "-S", "-n", 'com.android.settings/.Settings$DeviceAdminSettingsActivity') | Out-Null
 Start-Sleep -Milliseconds 1200
 Invoke-Adb @("shell", "input", "tap", "500", "420") | Out-Null
 Start-Sleep -Milliseconds 1100
@@ -267,7 +267,7 @@ $nAdminFocus = (Invoke-Adb @("shell", "dumpsys", "window") | Select-String -Patt
 $nAdminBlocked = (($nAdminTrace | Select-String -Pattern "Overlay\.addView SUCCESS").Count -gt 0) -or ($nAdminFocus -match "Launcher")
 
 Clear-FgTrace
-Invoke-Adb @("shell", "am start -W -S -n com.android.settings/.Settings\\`$DeviceAdminSettingsActivity") | Out-Null
+Invoke-Adb @("shell", "am", "start", "-W", "-S", "-n", 'com.android.settings/.Settings$DeviceAdminSettingsActivity') | Out-Null
 Start-Sleep -Milliseconds 1100
 Invoke-Adb @("shell", "input", "tap", "500", "990") | Out-Null
 Start-Sleep -Milliseconds 1400

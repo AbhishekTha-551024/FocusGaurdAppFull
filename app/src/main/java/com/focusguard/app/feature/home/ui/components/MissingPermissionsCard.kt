@@ -127,10 +127,10 @@ fun MissingPermissionsCard(
             )
         }
 
-        // ── 2.5 USAGE ACCESS (AMBER) ──
+        // ── 2.5 USAGE ACCESS (AMBER - Just-In-Time: only warn when Time Limits are configured) ──
         val isUsageGranted = uiState.isUsageAccessGranted || uiState.permissionStatus.isUsageAccessGranted
         AnimatedVisibility(
-            visible = !isUsageGranted,
+            visible = !isUsageGranted && uiState.activeTimeLimitsCount > 0,
             enter = expandVertically(tween(250)) + fadeIn(tween(250)),
             exit = shrinkVertically(tween(200)) + fadeOut(tween(200))
         ) {

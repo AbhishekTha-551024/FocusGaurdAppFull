@@ -17,4 +17,26 @@
     <string name="accessibility_protection_overlay_title">Accessibility protection is ON</string>
     <string name="accessibility_protection_overlay_description">Accessibility protection is ON, so FocusGuard accessibility settings cannot be turned off right now.</string>
     <string name="accessibility_protection_toast">Accessibility protection is ON. Turn off Uninstall Protection in FocusGuard first.</string>
+    <string name="jit_gate_title">Permission Needed for %1$s</string>
+    <string name="jit_gate_subtitle">FocusGuard only asks for permissions when you turn on a feature that needs them.</string>
+    <string name="jit_a11y_disclosure_title">Accessibility Service Disclosure</string>
+    <string name="jit_a11y_disclosure_body">FocusGuard uses the Accessibility Service strictly on-device to detect blocked apps, short-video tabs, and browser URLs so it can show your focus overlay. No screen text or browsing data ever leaves your phone.</string>
+    <string name="jit_restricted_settings_title">Sideloaded build on Android 13+</string>
+    <string name="jit_restricted_settings_body">If Accessibility is greyed out as restricted, open App Info, tap the top-right 3-dot menu, choose Allow restricted settings, then return here.</string>
+    <string name="jit_open_app_info">Open App Info</string>
+    <string name="jit_continue_to_settings">Continue to Settings</string>
+    <string name="jit_grant_permission">Grant Now</string>
+    <string name="jit_not_now">Not Now</string>
+    <string name="jit_cap_accessibility_title">Accessibility Service</string>
+    <string name="jit_cap_accessibility_desc">Detects when blocked apps, Reels, or restricted browsers open.</string>
+    <string name="jit_cap_overlay_title">Display Over Other Apps</string>
+    <string name="jit_cap_overlay_desc">Shows the blocking shield over distracting screens.</string>
+    <string name="jit_cap_usage_title">Usage Access</string>
+    <string name="jit_cap_usage_desc">Measures daily screen time accurately for per-app time limits.</string>
+    <string name="jit_cap_admin_title">Device Administrator</string>
+    <string name="jit_cap_admin_desc">Prevents impulsive uninstallation while Uninstall Protection is active.</string>
+    <string name="jit_cap_notifications_title">Notifications</string>
+    <string name="jit_cap_notifications_desc">Delivers focus session milestones and time-limit warnings.</string>
+    <string name="jit_cap_battery_title">Unrestricted Background Power</string>
+    <string name="jit_cap_battery_desc">Keeps FocusGuard running reliably when the screen locks.</string>
 </resources>
