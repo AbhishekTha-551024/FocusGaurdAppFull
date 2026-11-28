@@ -320,4 +320,5 @@
     <string name="settings_privacy_summary">Local Accessibility screening only · Zero VPN or uploaded browsing text</string>
     <string name="settings_privacy_body">Core app blocking and Adult Content URL, wrapper, search, and page-text screening run strictly locally on your device via Accessibility without any VPN or traffic proxy. Password, PIN, OTP, messaging, and banking inputs are excluded, and FocusGuard never stores or uploads typed searches, URLs, or page text. Only if you sign in with Google or link an Accountability Partner do rule names, schedules, and lock status sync with Firebase.</string>
     <string name="settings_version_label">FocusGuard · Version %1$s</string>
+    <string name="splash_tagline">OWN YOUR ATTENTION</string>
 </resources>

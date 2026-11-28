@@ -64,17 +64,16 @@ fun HomeHeader(
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(Indigo400.copy(alpha = 0.15f))
-                    .border(1.dp, Indigo400.copy(alpha = 0.4f), CircleShape),
+                    .background(FocusObsidianColors.surface2)
+                    .border(1.dp, FocusObsidianColors.borderSubtle, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Shield,
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(id = com.focusguard.app.R.drawable.ic_launcher_foreground),
                     contentDescription = null,
-                    tint = Indigo400,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(34.dp)
                 )
             }
             Column {

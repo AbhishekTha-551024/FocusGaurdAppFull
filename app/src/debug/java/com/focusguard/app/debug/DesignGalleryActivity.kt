@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.focusguard.app.core.designsystem.components.FocusSplashVariant
+import com.focusguard.app.core.designsystem.components.FocusSplashVisualContent
 import com.focusguard.app.core.designsystem.components.dial.FocusDial
 import com.focusguard.app.core.designsystem.components.dial.FocusDialFineTuneDialog
 import com.focusguard.app.core.designsystem.theme.*
@@ -83,6 +85,20 @@ private fun DesignGalleryContent(amoled: Boolean, onToggleAmoled: (Boolean) -> U
                 onCenterTap = { showFineTune = true },
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+
+        SectionCard(title = "Branded Splash Variants (3)") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                FocusSplashVariant.entries.forEach { variant ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FocusSplashVisualContent(variant = variant, progress = 1f, badgeSize = 72.dp, showWordmark = false)
+                        Text(variant.name.lowercase().replace('_', ' '), style = MaterialTheme.typography.labelSmall, color = c.textMuted)
+                    }
+                }
+            }
         }
 
         SectionCard(title = "Surfaces & Borders") {

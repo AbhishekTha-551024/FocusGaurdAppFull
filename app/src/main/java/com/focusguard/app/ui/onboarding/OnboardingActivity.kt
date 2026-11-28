@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focusguard.app.R
 import com.focusguard.app.blockers.SessionBlockManager
 import com.focusguard.app.core.datastore.DesignPreferences
+import com.focusguard.app.core.designsystem.components.FocusSplashScreen
 import com.focusguard.app.core.designsystem.feedback.FocusFeedbackController
 import com.focusguard.app.core.designsystem.feedback.LocalFocusFeedback
 import com.focusguard.app.core.designsystem.theme.FocusGuardTheme
@@ -158,11 +159,7 @@ class OnboardingActivity : ComponentActivity() {
                 if (isRestoreGating) {
                     CommitmentRestoreGate(status = restoreStatus)
                 } else if (!authState.isAuthResolved) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Forest950)
-                    )
+                    FocusSplashScreen()
                 } else if (LoginEntryPolicy.shouldShowLoginScreen(
                         isSignedIn = authState.user != null,
                         isOnboardingComplete = isOnboardingComplete
@@ -207,18 +204,7 @@ class OnboardingActivity : ComponentActivity() {
                         syncStatus = cloudSyncStatus
                     )
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Forest950),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                            contentDescription = null,
-                            modifier = Modifier.size(96.dp)
-                        )
-                    }
+                    FocusSplashScreen()
                 } else {
                     Scaffold(
                         bottomBar = {
