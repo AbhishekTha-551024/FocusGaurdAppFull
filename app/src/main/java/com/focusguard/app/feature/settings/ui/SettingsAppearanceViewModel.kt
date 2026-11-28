@@ -2,7 +2,6 @@ package com.focusguard.app.feature.settings.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.focusguard.app.FocusGuardApplication
 import com.focusguard.app.core.datastore.DesignPreferences
 import com.focusguard.app.domain.model.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -46,7 +45,9 @@ class SettingsAppearanceViewModel @Inject constructor(
     }
 
     fun setThemeMode(mode: ThemeMode) {
-        FocusGuardApplication.applyNightModeOverride(mode)
+        // Persist synchronous mirror first so overlays/next frames never see a stale value, and let
+        // FocusGuardTheme animate the transition in-place without AppCompat recreation flicker.
+        designPreferences.writeThemeModeSync(mode)
         viewModelScope.launch { designPreferences.setThemeMode(mode) }
     }
 

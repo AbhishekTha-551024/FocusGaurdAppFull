@@ -77,8 +77,12 @@ class DesignPreferences @Inject constructor(
         core.dataStore.edit { it[Keys.DIAL_SOUND_ENABLED] = enabled }
     }
 
-    suspend fun setThemeMode(mode: ThemeMode) {
+    fun writeThemeModeSync(mode: ThemeMode) {
         core.syncPrefs.edit().putString("theme_mode", mode.storageKey).apply()
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        writeThemeModeSync(mode)
         core.dataStore.edit { it[Keys.THEME_MODE] = mode.storageKey }
     }
 
