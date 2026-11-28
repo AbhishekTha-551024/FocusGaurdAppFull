@@ -134,13 +134,13 @@ fun SettingsProfileHeroCard(
                     enabled = !isAuthLoading,
                     shape = RoundedCornerShape(FocusTheme.radii.pill),
                     colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    modifier = Modifier.height(36.dp)
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 36.dp)
                 ) {
                     if (isAuthLoading) {
                         CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = c.onAccent)
                     } else {
-                        Text(stringResource(R.string.settings_profile_sign_in), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.settings_profile_sign_in), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
             } else {
@@ -155,14 +155,15 @@ fun SettingsProfileHeroCard(
                     enabled = !isAuthLoading,
                     shape = RoundedCornerShape(FocusTheme.radii.pill),
                     border = BorderStroke(1.dp, if (uiState.isSignOutLocked) c.danger.copy(alpha = 0.45f) else c.borderStrong),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    modifier = Modifier.height(36.dp)
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 36.dp)
                 ) {
                     Text(
                         text = if (uiState.isSignOutLocked) stringResource(R.string.settings_profile_locked_badge) else stringResource(R.string.settings_profile_sign_out),
                         color = if (uiState.isSignOutLocked) c.danger else c.textSecondary,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
                     )
                 }
             }

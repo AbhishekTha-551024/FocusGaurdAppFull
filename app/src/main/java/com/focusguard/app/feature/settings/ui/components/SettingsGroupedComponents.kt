@@ -115,7 +115,7 @@ fun SettingsActionRow(
                 color = c.textPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             if (!subtitle.isNullOrBlank()) {
@@ -125,7 +125,7 @@ fun SettingsActionRow(
                     color = c.textSecondary,
                     fontSize = 12.5.sp,
                     lineHeight = 17.sp,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -204,7 +204,7 @@ fun SettingsToggleRow(
                 color = c.textPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             if (!subtitle.isNullOrBlank()) {
@@ -214,7 +214,7 @@ fun SettingsToggleRow(
                     color = c.textSecondary,
                     fontSize = 12.5.sp,
                     lineHeight = 17.sp,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
             }
