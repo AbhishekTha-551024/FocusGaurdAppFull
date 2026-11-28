@@ -310,8 +310,6 @@
     <string name="settings_row_haptics_subtitle">Crisp detents while tuning focus timers and switches</string>
     <string name="settings_row_sounds_title">Tactile UI Sounds</string>
     <string name="settings_row_sounds_subtitle">Subtle acoustic ticks respecting silent mode</string>
-    <string name="settings_row_amoled_title">AMOLED True Black</string>
-    <string name="settings_row_amoled_subtitle">Use pure #000000 canvas across FocusGuard screens</string>
     <string name="settings_section_support">Recovery &amp; Support</string>
     <string name="settings_row_support_passcode">Emergency Support Passcode</string>
     <string name="settings_row_support_subtitle">View device recovery ID or enter an emergency passcode</string>

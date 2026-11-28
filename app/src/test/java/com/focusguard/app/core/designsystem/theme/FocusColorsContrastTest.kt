@@ -1,6 +1,8 @@
 package com.focusguard.app.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.max
@@ -24,22 +26,33 @@ class FocusColorsContrastTest {
     }
 
     @Test
-    fun allTextAndSemanticPairsMeetWcagAaMinimumOnBothObsidianAndAmoled() {
-        listOf(FocusObsidianColors, FocusAmoledColors).forEach { palette ->
-            val surfaces = listOf(palette.background, palette.surface1, palette.surface2)
-            surfaces.forEach { bg ->
-                assertTrue("textPrimary CR < 4.5 on $bg", contrast(palette.textPrimary, bg) >= 4.5)
-                assertTrue("textSecondary CR < 4.5 on $bg", contrast(palette.textSecondary, bg) >= 4.5)
-                assertTrue("textMuted CR < 4.5 on $bg", contrast(palette.textMuted, bg) >= 4.5)
-            }
-            assertTrue("textDisabled CR < 4.5 on bg", contrast(palette.textDisabled, palette.background) >= 4.5)
-            assertTrue("textDisabled CR < 4.5 on surface1", contrast(palette.textDisabled, palette.surface1) >= 4.5)
-            assertTrue("onAccent CR < 4.5", contrast(palette.onAccent, palette.accent) >= 4.5)
-            assertTrue("onSuccess CR < 4.5", contrast(palette.onSuccess, palette.success) >= 4.5)
-            assertTrue("onWarning CR < 4.5", contrast(palette.onWarning, palette.warning) >= 4.5)
-            assertTrue("onDanger CR < 4.5", contrast(palette.onDanger, palette.dangerFill) >= 4.5)
-            assertTrue("accent on bg CR < 4.5", contrast(palette.accent, palette.background) >= 4.5)
-            assertTrue("danger on surface1 CR < 4.5", contrast(palette.danger, palette.surface1) >= 4.5)
+    fun backgroundIsTrueBlackAndSurfaceLevelsAreDistinct() {
+        val palette = FocusObsidianColors
+        assertEquals(Color(0xFF000000), palette.background)
+        assertNotEquals(palette.background, palette.surface1)
+        assertNotEquals(palette.surface1, palette.surface2)
+        assertNotEquals(palette.surface2, palette.surface3)
+        assertTrue(luminance(palette.surface1) > luminance(palette.background))
+        assertTrue(luminance(palette.surface2) > luminance(palette.surface1))
+        assertTrue(luminance(palette.surface3) > luminance(palette.surface2))
+    }
+
+    @Test
+    fun allTextAndSemanticPairsMeetWcagAaMinimumOnTrueBlackPalette() {
+        val palette = FocusObsidianColors
+        val surfaces = listOf(palette.background, palette.surface1, palette.surface2, palette.surface3)
+        surfaces.forEach { bg ->
+            assertTrue("textPrimary CR < 4.5 on $bg", contrast(palette.textPrimary, bg) >= 4.5)
+            assertTrue("textSecondary CR < 4.5 on $bg", contrast(palette.textSecondary, bg) >= 4.5)
+            assertTrue("textMuted CR < 4.5 on $bg", contrast(palette.textMuted, bg) >= 4.5)
         }
+        assertTrue("textDisabled CR < 4.5 on bg", contrast(palette.textDisabled, palette.background) >= 4.5)
+        assertTrue("textDisabled CR < 4.5 on surface1", contrast(palette.textDisabled, palette.surface1) >= 4.5)
+        assertTrue("onAccent CR < 4.5", contrast(palette.onAccent, palette.accent) >= 4.5)
+        assertTrue("onSuccess CR < 4.5", contrast(palette.onSuccess, palette.success) >= 4.5)
+        assertTrue("onWarning CR < 4.5", contrast(palette.onWarning, palette.warning) >= 4.5)
+        assertTrue("onDanger CR < 4.5", contrast(palette.onDanger, palette.dangerFill) >= 4.5)
+        assertTrue("accent on bg CR < 4.5", contrast(palette.accent, palette.background) >= 4.5)
+        assertTrue("danger on surface1 CR < 4.5", contrast(palette.danger, palette.surface1) >= 4.5)
     }
 }

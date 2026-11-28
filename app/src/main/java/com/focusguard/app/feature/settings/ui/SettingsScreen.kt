@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.Text
@@ -63,7 +62,6 @@ fun SettingsScreen(
 
     val hapticsEnabled by appearanceViewModel.dialHapticsEnabled.collectAsStateWithLifecycle()
     val soundsEnabled by appearanceViewModel.dialSoundEnabled.collectAsStateWithLifecycle()
-    val amoledEnabled by appearanceViewModel.amoledDarkEnabled.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -115,16 +113,6 @@ fun SettingsScreen(
                     leadingBg = c.successSoft,
                     checked = soundsEnabled,
                     onCheckedChange = appearanceViewModel::setDialSound
-                )
-                SettingsGroupDivider()
-                SettingsToggleRow(
-                    title = stringResource(R.string.settings_row_amoled_title),
-                    subtitle = stringResource(R.string.settings_row_amoled_subtitle),
-                    leadingIcon = Icons.Default.Contrast,
-                    leadingTint = c.warning,
-                    leadingBg = c.warningSoft,
-                    checked = amoledEnabled,
-                    onCheckedChange = appearanceViewModel::setAmoledDark
                 )
             }
         }

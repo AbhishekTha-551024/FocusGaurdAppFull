@@ -11,8 +11,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Exposes sensory feedback (dial/switch haptics and subtle UI sounds) and AMOLED
- * true-black canvas preferences without bloating SettingsViewModel.
+ * Exposes sensory feedback preferences (dial/switch haptics and subtle UI sounds)
+ * without bloating SettingsViewModel.
  */
 @HiltViewModel
 class SettingsAppearanceViewModel @Inject constructor(
@@ -27,19 +27,11 @@ class SettingsAppearanceViewModel @Inject constructor(
         viewModelScope, SharingStarted.WhileSubscribed(5000), designPreferences.syncDialSoundEnabled
     )
 
-    val amoledDarkEnabled: StateFlow<Boolean> = designPreferences.amoledDarkEnabled.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5000), designPreferences.syncAmoledDarkEnabled
-    )
-
     fun setDialHaptics(enabled: Boolean) {
         viewModelScope.launch { designPreferences.setDialHapticsEnabled(enabled) }
     }
 
     fun setDialSound(enabled: Boolean) {
         viewModelScope.launch { designPreferences.setDialSoundEnabled(enabled) }
-    }
-
-    fun setAmoledDark(enabled: Boolean) {
-        viewModelScope.launch { designPreferences.setAmoledDarkEnabled(enabled) }
     }
 }

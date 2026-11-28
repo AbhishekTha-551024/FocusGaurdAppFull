@@ -35,8 +35,8 @@ val FocusTimeDisplayStyle get() = com.focusguard.app.core.designsystem.theme.Foc
 val FocusTimeMediumStyle get() = com.focusguard.app.core.designsystem.theme.FocusTimeMediumStyle
 
 @Composable
-fun FocusGuardTheme(amoledBlack: Boolean = false, content: @Composable () -> Unit) {
-    com.focusguard.app.core.designsystem.theme.FocusGuardTheme(amoledBlack = amoledBlack, content = content)
+fun FocusGuardTheme(content: @Composable () -> Unit) {
+    com.focusguard.app.core.designsystem.theme.FocusGuardTheme(content = content)
 }
 
 val MaterialTheme.successColor: Color

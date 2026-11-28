@@ -96,10 +96,9 @@ object FocusTheme {
 
 @Composable
 fun FocusGuardTheme(
-    amoledBlack: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val palette = if (amoledBlack) FocusAmoledColors else FocusObsidianColors
+    val palette = FocusObsidianColors
     val dialPalette = dialColorsFor(palette)
     CompositionLocalProvider(
         LocalFocusColors provides palette,

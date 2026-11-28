@@ -34,16 +34,15 @@ class DesignGalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            var amoled by remember { mutableStateOf(false) }
-            FocusGuardTheme(amoledBlack = amoled) {
-                DesignGalleryContent(amoled = amoled, onToggleAmoled = { amoled = it })
+            FocusGuardTheme {
+                DesignGalleryContent()
             }
         }
     }
 }
 
 @Composable
-private fun DesignGalleryContent(amoled: Boolean, onToggleAmoled: (Boolean) -> Unit) {
+private fun DesignGalleryContent() {
     val c = FocusTheme.colors
     val sp = FocusTheme.spacing
     var dialMinutes by remember { mutableIntStateOf(25) }
@@ -67,15 +66,9 @@ private fun DesignGalleryContent(amoled: Boolean, onToggleAmoled: (Boolean) -> U
             .padding(sp.lg),
         verticalArrangement = Arrangement.spacedBy(sp.sectionGap)
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f).padding(end = sp.sm)) {
-                Text("FocusGuard Design System", style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
-                Text("Obsidian + Electric Cyan · OFL Bundled Type", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sp.sm)) {
-                Text("AMOLED", style = MaterialTheme.typography.labelMedium, color = c.textMuted)
-                Switch(checked = amoled, onCheckedChange = onToggleAmoled)
-            }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text("FocusGuard Design System", style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
+            Text("True Black + Electric Cyan · OFL Bundled Type", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
         }
 
         SectionCard(title = "Tactile FocusDial Preview") {

@@ -37,8 +37,7 @@ data class FocusColors(
     val dangerSoft: Color,
     val dangerFill: Color,
     val switchTrackOff: Color,
-    val switchThumb: Color,
-    val isAmoled: Boolean
+    val switchThumb: Color
 )
 
 /**
@@ -62,43 +61,33 @@ data class DialColors(
 )
 
 val FocusObsidianColors = FocusColors(
-    background = Color(0xFF08080A),
-    surface1 = Color(0xFF16171B),
-    surface2 = Color(0xFF212228),
-    surface3 = Color(0xFF2B2D35),
-    borderSubtle = Color(0xFF262830),
-    borderStrong = Color(0xFF3A3D49),
-    divider = Color(0xFF23252C),
-    textPrimary = Color(0xFFF7F8FA),      // 18.6:1 vs #08080A
-    textSecondary = Color(0xFFC4C7D2),    // 11.4:1 vs #08080A
-    textMuted = Color(0xFF9397A6),        //  6.4:1 vs #08080A, 5.7:1 vs #16171B
-    textDisabled = Color(0xFF818594),     //  5.0:1 vs #08080A, 4.5:1 vs #16171B
-    accent = Color(0xFF2EC4E6),           //  9.6:1 vs #08080A
-    onAccent = Color(0xFF04151B),         // 10.6:1 vs #2EC4E6
-    accentSoft = Color(0xFF102A33),
-    accentBorder = Color(0x662EC4E6),
-    success = Color(0xFF34D399),          // 10.3:1 vs #08080A
-    onSuccess = Color(0xFF031B12),        // 10.8:1 vs #34D399
-    successSoft = Color(0xFF0F2920),
-    warning = Color(0xFFFBBF24),          // 12.1:1 vs #08080A
-    onWarning = Color(0xFF1A1200),        // 11.8:1 vs #FBBF24
-    warningSoft = Color(0xFF2B2108),
-    danger = Color(0xFFFB566D),           //  6.3:1 vs #08080A, 5.6:1 vs #16171B
-    onDanger = Color(0xFFFFFFFF),         //  5.6:1 vs dangerFill
-    dangerSoft = Color(0xFF2E1218),
-    dangerFill = Color(0xFFC81E3A),       //  5.65:1 vs #FFFFFF
-    switchTrackOff = Color(0xFF30323B),
-    switchThumb = Color(0xFFF7F8FA),
-    isAmoled = false
-)
-
-val FocusAmoledColors = FocusObsidianColors.copy(
     background = Color(0xFF000000),
     surface1 = Color(0xFF111215),
     surface2 = Color(0xFF1B1C22),
     surface3 = Color(0xFF252730),
+    borderSubtle = Color(0xFF262830),
+    borderStrong = Color(0xFF3A3D49),
     divider = Color(0xFF1E2027),
-    isAmoled = true
+    textPrimary = Color(0xFFF7F8FA),      // 19.8:1 vs #000000
+    textSecondary = Color(0xFFC4C7D2),    // 12.1:1 vs #000000
+    textMuted = Color(0xFF9397A6),        //  6.8:1 vs #000000, 6.0:1 vs #111215
+    textDisabled = Color(0xFF818594),     //  5.3:1 vs #000000, 4.7:1 vs #111215
+    accent = Color(0xFF2EC4E6),           // 10.2:1 vs #000000
+    onAccent = Color(0xFF04151B),         // 10.6:1 vs #2EC4E6
+    accentSoft = Color(0xFF102A33),
+    accentBorder = Color(0x662EC4E6),
+    success = Color(0xFF34D399),          // 11.0:1 vs #000000
+    onSuccess = Color(0xFF031B12),        // 10.8:1 vs #34D399
+    successSoft = Color(0xFF0F2920),
+    warning = Color(0xFFFBBF24),          // 12.8:1 vs #000000
+    onWarning = Color(0xFF1A1200),        // 11.8:1 vs #FBBF24
+    warningSoft = Color(0xFF2B2108),
+    danger = Color(0xFFFB566D),           //  6.7:1 vs #000000, 5.9:1 vs #111215
+    onDanger = Color(0xFFFFFFFF),         //  5.65:1 vs dangerFill
+    dangerSoft = Color(0xFF2E1218),
+    dangerFill = Color(0xFFC81E3A),       //  5.65:1 vs #FFFFFF
+    switchTrackOff = Color(0xFF30323B),
+    switchThumb = Color(0xFFF7F8FA)
 )
 
 fun dialColorsFor(colors: FocusColors): DialColors = DialColors(

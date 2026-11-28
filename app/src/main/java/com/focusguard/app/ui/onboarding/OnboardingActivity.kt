@@ -96,9 +96,8 @@ class OnboardingActivity : ComponentActivity() {
         feedbackController.warmup()
 
         setContent {
-            val amoledDark by designPreferences.amoledDarkEnabled.collectAsStateWithLifecycle(designPreferences.syncAmoledDarkEnabled)
             CompositionLocalProvider(LocalFocusFeedback provides feedbackController) {
-            FocusGuardTheme(amoledBlack = amoledDark) {
+            FocusGuardTheme {
                 val mainPagerState = rememberPagerState(initialPage = 0, pageCount = { MainTab.entries.size })
                 val coroutineScope = rememberCoroutineScope()
                 val haptic = LocalHapticFeedback.current
