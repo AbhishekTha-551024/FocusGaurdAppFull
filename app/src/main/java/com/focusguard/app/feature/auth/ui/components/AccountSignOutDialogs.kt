@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.auth.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -15,8 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Forest800 = Color(0xFF0E2419)
-private val White60 = Color(0x99FFFFFF)
+private val Forest800 = FocusObsidianColors.surface1
+private val White60 = FocusObsidianColors.textSecondary
 
 @Composable
 fun AccountSignOutConfirmDialog(
@@ -48,9 +50,9 @@ fun AccountSignOutConfirmDialog(
                     }
                 },
                 enabled = !isSubmitting,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444))
+                colors = ButtonDefaults.buttonColors(containerColor = FocusObsidianColors.dangerFill, contentColor = FocusObsidianColors.onDanger)
             ) {
-                Text("Sign Out", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Sign Out", color = FocusObsidianColors.onDanger, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -81,7 +83,7 @@ fun AccountSignOutLockedDialog(
                 Icon(
                     imageVector = Icons.Default.Lock,
                     contentDescription = null,
-                    tint = Color(0xFFFB7185),
+                    tint = FocusObsidianColors.danger,
                     modifier = Modifier.size(20.dp)
                 )
                 Text("Sign Out Protected", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -98,7 +100,7 @@ fun AccountSignOutLockedDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF163827))
+                colors = ButtonDefaults.buttonColors(containerColor = FocusObsidianColors.surface2)
             ) {
                 Text("Understood", color = Color.White, fontWeight = FontWeight.Bold)
             }

@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.timelimits.ui
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -29,10 +31,10 @@ import com.focusguard.app.feature.timelimits.ui.components.*
 import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
 
-private val Navy900   = Color(0xFF07140D)
-private val Purple400 = Color(0xFF22C55E)
-private val White60   = Color(0x99FFFFFF)
-private val White40   = Color(0x66FFFFFF)
+private val Navy900 = FocusObsidianColors.background
+private val Purple400 = FocusObsidianColors.accent
+private val White60 = FocusObsidianColors.textSecondary
+private val White40 = FocusObsidianColors.textMuted
 
 /**
  * =====================================================================
@@ -122,7 +124,7 @@ fun TimeLimitScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .background(Brush.verticalGradient(listOf(Navy900, Color(0xFF0F172A), Navy900)))
+                    .background(Brush.verticalGradient(listOf(Navy900, FocusObsidianColors.surface1, Navy900)))
             ) {
                 if (uiState.isLoading) {
                     Box(

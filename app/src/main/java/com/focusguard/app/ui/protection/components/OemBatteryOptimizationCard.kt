@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.protection.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -57,7 +59,7 @@ fun OemBatteryOptimizationCard(
                     Icon(
                         imageVector = if (isBatteryIgnored) Icons.Default.Check else Icons.Default.PowerSettingsNew,
                         contentDescription = null,
-                        tint = if (isBatteryIgnored) Emerald400 else Color(0xFFFBBF24),
+                        tint = if (isBatteryIgnored) Emerald400 else FocusObsidianColors.warning,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -70,7 +72,7 @@ fun OemBatteryOptimizationCard(
                     )
                     Text(
                         text = if (isBatteryIgnored) "Unrestricted Battery Active ✓" else "Currently restricted by battery saver",
-                        color = if (isBatteryIgnored) Emerald400 else Color(0xFFFBBF24),
+                        color = if (isBatteryIgnored) Emerald400 else FocusObsidianColors.warning,
                         fontSize = 11.5.sp
                     )
                 }
@@ -93,7 +95,7 @@ fun OemBatteryOptimizationCard(
                     .height(42.dp),
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isBatteryIgnored) Color(0x3322C55E) else Emerald500,
+                    containerColor = if (isBatteryIgnored) FocusObsidianColors.accentBorder else Emerald500,
                     contentColor = if (isBatteryIgnored) Emerald400 else Forest950
                 )
             ) {

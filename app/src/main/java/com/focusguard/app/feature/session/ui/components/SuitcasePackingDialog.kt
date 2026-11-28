@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.session.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,12 +26,12 @@ import androidx.compose.ui.window.DialogProperties
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.ui.components.AppIconView
 
-private val Forest900 = Color(0xFF07140D)
-private val CardBg = Color(0xFF0D2117)
-private val Emerald500 = Color(0xFF22C55E)
-private val Emerald400 = Color(0xFF4ADE80)
-private val Amber400 = Color(0xFFFBBF24)
-private val TextMuted = Color(0x99FFFFFF)
+private val Forest900 = FocusObsidianColors.surface1
+private val CardBg = FocusObsidianColors.surface1
+private val Emerald500 = FocusObsidianColors.accent
+private val Emerald400 = FocusObsidianColors.accent
+private val Amber400 = FocusObsidianColors.warning
+private val TextMuted = FocusObsidianColors.textMuted
 
 @Composable
 fun SuitcasePackingDialog(
@@ -48,7 +50,7 @@ fun SuitcasePackingDialog(
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = Forest900,
-            border = BorderStroke(1.dp, Color(0x3322C55E)),
+            border = BorderStroke(1.dp, FocusObsidianColors.accentBorder),
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .fillMaxHeight(0.85f)
@@ -98,7 +100,7 @@ fun SuitcasePackingDialog(
                 Button(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Emerald500, contentColor = Color(0xFF031A0F)),
+                    colors = ButtonDefaults.buttonColors(containerColor = Emerald500, contentColor = FocusObsidianColors.onAccent),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text("Done Packing (${packedPackages.size}/3)", fontWeight = FontWeight.Bold)
@@ -118,7 +120,7 @@ private fun SuitcaseDialogHeader(onDismiss: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Surface(
                 shape = CircleShape,
-                color = Color(0x2222C55E),
+                color = FocusObsidianColors.accentSoft,
                 modifier = Modifier.size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -147,7 +149,7 @@ private fun SuitcaseSlotsPreview(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = CardBg,
-        border = BorderStroke(1.dp, Color(0x2222C55E)),
+        border = BorderStroke(1.dp, FocusObsidianColors.accentSoft),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -175,7 +177,7 @@ private fun SuitcaseSlotsPreview(
                     if (pkg != null) {
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = Color(0x2222C55E),
+                            color = FocusObsidianColors.accentSoft,
                             border = BorderStroke(1.dp, Emerald400),
                             modifier = Modifier
                                 .size(56.dp)
@@ -211,8 +213,8 @@ private fun SuitcaseAppRow(
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (isPacked) Color(0x2222C55E) else Color(0x0EFFFFFF),
-        border = BorderStroke(1.dp, if (isPacked) Color(0x4422C55E) else Color(0x18FFFFFF)),
+        color = if (isPacked) FocusObsidianColors.accentSoft else Color(0x0EFFFFFF),
+        border = BorderStroke(1.dp, if (isPacked) FocusObsidianColors.accentBorder else Color(0x18FFFFFF)),
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onToggle() }
@@ -232,7 +234,7 @@ private fun SuitcaseAppRow(
             Checkbox(
                 checked = isPacked,
                 onCheckedChange = { onToggle() },
-                colors = CheckboxDefaults.colors(checkedColor = Emerald500, checkmarkColor = Color(0xFF031A0F), uncheckedColor = Color(0x44FFFFFF))
+                colors = CheckboxDefaults.colors(checkedColor = Emerald500, checkmarkColor = FocusObsidianColors.onAccent, uncheckedColor = Color(0x44FFFFFF))
             )
         }
     }

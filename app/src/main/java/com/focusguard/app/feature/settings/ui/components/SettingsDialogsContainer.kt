@@ -217,9 +217,9 @@ fun SettingsDialogsContainer(
                         }
                     },
                     enabled = !isSubmitting,
-                    colors = ButtonDefaults.buttonColors(containerColor = Rose400)
+                    colors = ButtonDefaults.buttonColors(containerColor = FocusTheme.colors.dangerFill, contentColor = FocusTheme.colors.onDanger)
                 ) {
-                    Text("Proceed to Uninstall", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Proceed to Uninstall", color = FocusTheme.colors.onDanger, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {

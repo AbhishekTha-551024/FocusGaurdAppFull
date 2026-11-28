@@ -33,6 +33,8 @@
 
 package com.focusguard.app.overlay.mindful
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -72,8 +74,8 @@ fun BreathingPhaseView(
         // App header pill
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = Color(0x2222C55E),
-            border = BorderStroke(1.dp, Color(0x4422C55E))
+            color = FocusObsidianColors.accentSoft,
+            border = BorderStroke(1.dp, FocusObsidianColors.accentBorder)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -128,7 +130,7 @@ fun BreathingPhaseView(
                         .background(
                             brush = Brush.linearGradient(
                                 listOf(
-                                    Color(0x3322C55E),
+                                    FocusObsidianColors.accentBorder,
                                     Color(0x2210B981)
                                 )
                             ),

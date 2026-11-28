@@ -140,14 +140,14 @@ fun FeaturePermissionsDialog(
                                 Button(
                                     onClick = onEnableAccessibility,
                                     shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = FocusObsidianColors.dangerFill, contentColor = FocusObsidianColors.onDanger),
                                     modifier = Modifier.fillMaxWidth().height(38.dp)
                                 ) {
                                     Text(
                                         text = "Turn ON Accessibility",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = Color.White
+                                        color = FocusObsidianColors.onDanger
                                     )
                                 }
                             }

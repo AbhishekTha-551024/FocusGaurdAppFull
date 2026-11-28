@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.theme.White90
 import com.focusguard.app.domain.model.BlockPrimaryAction
 import com.focusguard.app.domain.model.BlockSecondaryAction
 import com.focusguard.app.overlay.manager.ActiveBlockOverlayState

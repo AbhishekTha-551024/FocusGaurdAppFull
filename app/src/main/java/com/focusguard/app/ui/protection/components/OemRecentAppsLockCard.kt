@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.protection.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -37,12 +39,12 @@ fun OemRecentAppsLockCard(modifier: Modifier = Modifier) {
                 Icon(
                     imageVector = Icons.Default.Lock,
                     contentDescription = null,
-                    tint = Color(0xFF818CF8),
+                    tint = FocusObsidianColors.accent,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
                     text = "Optional Bonus: Lock in Recent Apps",
-                    color = Color(0xFF818CF8),
+                    color = FocusObsidianColors.accent,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
@@ -53,7 +55,7 @@ fun OemRecentAppsLockCard(modifier: Modifier = Modifier) {
                 ) {
                     Text(
                         text = if (showRecentAppsGuide) "Hide" else "How?",
-                        color = Color(0xFF818CF8),
+                        color = FocusObsidianColors.accent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )

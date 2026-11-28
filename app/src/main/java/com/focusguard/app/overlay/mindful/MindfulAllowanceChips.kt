@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
 
 @Composable
 fun MindfulTimeAllowanceSelector(
@@ -75,7 +76,7 @@ fun MindfulTimeAllowanceSelector(
                             text = "${mins}m",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isSelected) Color(0xFF031A0F) else Color(0xCCFFFFFF)
+                            color = if (isSelected) FocusObsidianColors.onAccent else FocusObsidianColors.textSecondary
                         )
                     }
                 }

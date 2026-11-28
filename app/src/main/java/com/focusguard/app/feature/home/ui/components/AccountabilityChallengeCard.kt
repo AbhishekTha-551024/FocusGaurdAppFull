@@ -26,30 +26,7 @@ import com.focusguard.app.core.database.entity.PartnershipEntity
 import com.focusguard.app.core.designsystem.theme.*
 import com.focusguard.app.core.model.PartnershipStatus
 
-/**
- * =========================================================================================
- * ARCHITECTURE COMPONENT: UI Card Composable (Home Feature - Friction Barrier)
- * =========================================================================================
- *
- * PURPOSE & RESPONSIBILITIES:
- * 1. Visual Friction Barrier State:
- *    - Displays the user's active psychological commitment mechanism on the Home Dashboard.
- *    - Renders dual states:
- *      * [isChallengeActive = true]: Displays "FRICTION ON", indicating that modifying or disabling
- *        focus rules requires solving a challenge.
- *      * [isChallengeActive = false]: Displays "FRICTION OFF" with a prominent call to action to
- *        add a barrier.
- *
- * 2. Multi-Tier Challenge Support:
- *    - Self-Commitment Tier: Offline Typing Challenge (typing a ~500-character mindful passage)
- *      or Time Delay (waiting 24 hours).
- *    - True Hard Mode Tier: Cloud Accountability Partner ([ChallengeType.PARTNER]), displaying the
- *      linked partner's email ([PartnershipEntity]) and showing whether the invite is pending or active.
- *
- * 3. Anti-Tamper Interaction:
- *    - [onRequestRemoveChallenge]: Initiates the challenge flow if the user tries to remove friction.
- * =========================================================================================
- */
+/** Home Dashboard card displaying active Accountability Challenge (typing, delay, or partner lock). */
 @Composable
 fun AccountabilityChallengeCard(
     isChallengeActive: Boolean,
@@ -178,9 +155,9 @@ fun AccountabilityChallengeCard(
             // Top-Left Badge (Active)
             Surface(
                 shape = RoundedCornerShape(topStart = 10.dp, topEnd = 4.dp, bottomEnd = 10.dp, bottomStart = 4.dp),
-                color = if (isPartnerTier) Color(0xFF2E2006) else Color(0xFF0F3822),
+                color = if (isPartnerTier) Color(0xFF2E2006) else FocusObsidianColors.accentSoft,
                 shadowElevation = 3.dp,
-                border = androidx.compose.foundation.BorderStroke(1.dp, if (isPartnerTier) Amber400.copy(alpha = 0.5f) else Color(0x3322C55E)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (isPartnerTier) Amber400.copy(alpha = 0.5f) else FocusObsidianColors.accentBorder),
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 12.dp)

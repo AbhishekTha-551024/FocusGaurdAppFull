@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.schedules.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import android.app.TimePickerDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -24,16 +26,16 @@ import com.focusguard.app.core.common.validator.ValidationResult
 import com.focusguard.app.core.model.AppInfo
 import java.util.Calendar
 
-private val Navy900    = Color(0xFF07140D)
-private val Navy800    = Color(0xFF0E2419)
-private val Navy700    = Color(0xFF163827)
-private val Emerald400 = Color(0xFF4ADE80)
-private val Amber400   = Color(0xFFFBBF24)
-private val Rose400    = Color(0xFFFB7185)
-private val Success    = Color(0xFF34D399)
-private val White90    = Color(0xE6FFFFFF)
-private val White60    = Color(0x99FFFFFF)
-private val White40    = Color(0x66FFFFFF)
+private val Navy900 = FocusObsidianColors.background
+private val Navy800 = FocusObsidianColors.surface1
+private val Navy700 = FocusObsidianColors.surface2
+private val Emerald400 = FocusObsidianColors.accent
+private val Amber400 = FocusObsidianColors.warning
+private val Rose400 = FocusObsidianColors.danger
+private val Success = FocusObsidianColors.success
+private val White90 = FocusObsidianColors.textPrimary
+private val White60 = FocusObsidianColors.textSecondary
+private val White40 = FocusObsidianColors.textMuted
 
 @Composable
 fun AddCustomScheduleDialog(
@@ -108,7 +110,7 @@ fun AddCustomScheduleDialog(
                         focusedContainerColor = Navy700,
                         unfocusedContainerColor = Navy700,
                         focusedBorderColor = Emerald400,
-                        unfocusedBorderColor = if (title.isBlank()) Color(0x664ADE80) else Color(0x334ADE80),
+                        unfocusedBorderColor = if (title.isBlank()) FocusObsidianColors.accentBorder else FocusObsidianColors.borderStrong,
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
                         errorBorderColor = Rose400

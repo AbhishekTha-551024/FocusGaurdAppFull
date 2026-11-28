@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.schedules.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -19,9 +21,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Navy900  = Color(0xFF07140D)
-private val Amber400 = Color(0xFFFBBF24)
-private val White60  = Color(0x99FFFFFF)
+private val Navy900 = FocusObsidianColors.background
+private val Amber400 = FocusObsidianColors.warning
+private val White60 = FocusObsidianColors.textSecondary
 
 @Composable
 fun ScheduleEmptyState(

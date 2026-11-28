@@ -22,7 +22,7 @@ import com.focusguard.app.core.designsystem.theme.*
 import com.focusguard.app.feature.settings.ui.SettingsUiState
 import com.focusguard.app.overlay.standard.OVERLAY_PRESETS
 
-private val Violet500 = Color(0xFF22C55E)
+private val Violet500 = FocusObsidianColors.accent
 
 @Composable
 fun OverlayWallpaperThemeDialog(

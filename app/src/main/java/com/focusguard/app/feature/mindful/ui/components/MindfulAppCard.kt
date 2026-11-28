@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.mindful.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,9 +19,9 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.ui.components.AppIconView
 
-private val CardBg     = Color(0xFF0D2117)
-private val Emerald400 = Color(0xFF4ADE80)
-private val TextMuted  = Color(0x99FFFFFF)
+private val CardBg     = FocusObsidianColors.surface1
+private val Emerald400 = FocusObsidianColors.accent
+private val TextMuted = FocusObsidianColors.textMuted
 
 @Composable
 fun MindfulAppCard(
@@ -31,7 +33,7 @@ fun MindfulAppCard(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = CardBg,
-        border = BorderStroke(1.dp, if (isMindful) Color(0x3322C55E) else Color(0x18FFFFFF)),
+        border = BorderStroke(1.dp, if (isMindful) FocusObsidianColors.accentBorder else Color(0x18FFFFFF)),
         modifier = modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onToggle)

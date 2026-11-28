@@ -29,14 +29,16 @@ import com.focusguard.app.feature.keywordblocker.ui.KeywordBlockerScreen
 import com.focusguard.app.feature.keywordblocker.ui.KeywordBlockerUiState
 import com.focusguard.app.feature.mindful.ui.MindfulAppsScreen
 import com.focusguard.app.feature.mindful.ui.MindfulAppsUiState
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.ui.theme.FocusGuardTheme
 import androidx.compose.material.icons.filled.SelfImprovement
 import kotlinx.coroutines.launch
 
-private val Navy900   = Color(0xFF07140D)
-private val Indigo400 = Color(0xFF22C55E)
-private val White60   = Color(0x99FFFFFF)
+private val Navy900   = FocusObsidianColors.background
+private val Indigo400 = FocusObsidianColors.accent
+private val White60   = FocusObsidianColors.textSecondary
 
 @Composable
 fun BlockParentScreen(

@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.protection.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -21,10 +23,10 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.utils.OemCompatibility
 import com.focusguard.app.utils.OemGuidanceProfile
 
-private val Navy800 = Color(0xFF0E2419)
-private val Navy900 = Color(0xFF07140D)
-private val Amber400 = Color(0xFFFBBF24)
-private val White90 = Color(0xE6FFFFFF)
+private val Navy800 = FocusObsidianColors.surface1
+private val Navy900 = FocusObsidianColors.background
+private val Amber400 = FocusObsidianColors.warning
+private val White90 = FocusObsidianColors.textPrimary
 
 @Composable
 fun OemGuidanceAutostartCard(

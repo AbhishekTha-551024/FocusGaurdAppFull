@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.challenge
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
@@ -40,14 +42,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
 
-private val Navy900     = Color(0xFF07140D)
-private val Navy800     = Color(0xFF0E2419)
-private val Navy700     = Color(0xFF163827)
-private val Amber400    = Color(0xFFFBBF24)
-private val Rose400     = Color(0xFFFB7185)
-private val Success     = Color(0xFF22C55E)
-private val White60     = Color(0x99FFFFFF)
-private val White40     = Color(0x66FFFFFF)
+private val Navy900 = FocusObsidianColors.background
+private val Navy800 = FocusObsidianColors.surface1
+private val Navy700 = FocusObsidianColors.surface2
+private val Amber400 = FocusObsidianColors.warning
+private val Rose400 = FocusObsidianColors.danger
+private val Success = FocusObsidianColors.success
+private val White60 = FocusObsidianColors.textSecondary
+private val White40 = FocusObsidianColors.textMuted
 
 private const val CHALLENGE_TOTAL_SECONDS = 180
 private const val PENALTY_SECONDS         = 30

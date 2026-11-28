@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.auth.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -23,12 +25,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.model.AuthUser
 
-private val Forest800    = Color(0xFF0E2419)
-private val Forest700    = Color(0xFF163827)
-private val Emerald500   = Color(0xFF22C55E)
-private val Success      = Color(0xFF22C55E)
-private val White90      = Color(0xE6FFFFFF)
-private val White60      = Color(0x99FFFFFF)
+private val Forest800 = FocusObsidianColors.surface1
+private val Forest700 = FocusObsidianColors.surface2
+private val Emerald500 = FocusObsidianColors.accent
+private val Success = FocusObsidianColors.success
+private val White90 = FocusObsidianColors.textPrimary
+private val White60 = FocusObsidianColors.textSecondary
 
 @Composable
 fun AccountProfileCard(
@@ -84,7 +86,7 @@ fun AccountProfileCard(
                                     .clip(CircleShape)
                                     .background(
                                         Brush.linearGradient(
-                                            listOf(Color(0xFF16A34A), Color(0xFF059669))
+                                            listOf(FocusObsidianColors.accent, FocusObsidianColors.success)
                                         )
                                     )
                                     .border(1.5.dp, Success.copy(alpha = 0.6f), CircleShape),
@@ -166,10 +168,10 @@ fun AccountProfileCard(
                     // Cloud Protection Status Sub-bar
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (isSignOutLocked) Color(0x1AFB7185) else Color(0x1A22C55E),
+                        color = if (isSignOutLocked) Color(0x1AFB7185) else FocusObsidianColors.accentSoft,
                         border = androidx.compose.foundation.BorderStroke(
                             0.8.dp,
-                            if (isSignOutLocked) Color(0xFFFB7185).copy(alpha = 0.35f) else Success.copy(alpha = 0.25f)
+                            if (isSignOutLocked) FocusObsidianColors.danger.copy(alpha = 0.35f) else Success.copy(alpha = 0.25f)
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -181,12 +183,12 @@ fun AccountProfileCard(
                             Icon(
                                 imageVector = if (isSignOutLocked) Icons.Default.Lock else Icons.Default.CloudDone,
                                 contentDescription = null,
-                                tint = if (isSignOutLocked) Color(0xFFFB7185) else Success,
+                                tint = if (isSignOutLocked) FocusObsidianColors.danger else Success,
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
                                 text = if (isSignOutLocked) "Sign out locked · Uninstall Protection active" else "Account synced · Protection active & secured",
-                                color = if (isSignOutLocked) Color(0xFFFB7185) else White90,
+                                color = if (isSignOutLocked) FocusObsidianColors.danger else White90,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium
                             )
@@ -199,7 +201,7 @@ fun AccountProfileCard(
         // Top Badge
         Surface(
             shape = RoundedCornerShape(topStart = 10.dp, topEnd = 4.dp, bottomEnd = 10.dp, bottomStart = 4.dp),
-            color = if (user != null) Color(0xFF065F46) else Forest700,
+            color = if (user != null) FocusObsidianColors.accentSoft else Forest700,
             shadowElevation = 3.dp,
             border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x33FFFFFF)),
             modifier = Modifier

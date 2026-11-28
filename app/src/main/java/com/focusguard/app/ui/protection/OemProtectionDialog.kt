@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.protection
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -93,7 +95,7 @@ fun OemProtectionDialog(
                             Icon(
                                 imageVector = Icons.Default.BatteryChargingFull,
                                 contentDescription = null,
-                                tint = Color(0xFFFBBF24),
+                                tint = FocusObsidianColors.warning,
                                 modifier = Modifier.size(30.dp)
                             )
                         }
@@ -108,7 +110,7 @@ fun OemProtectionDialog(
                         ) {
                             Text(
                                 text = "BACKGROUND BATTERY PERMISSION",
-                                color = Color(0xFFFBBF24),
+                                color = FocusObsidianColors.warning,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.6.sp,
@@ -158,7 +160,7 @@ fun OemProtectionDialog(
                     // Kyun Zaroori Hai Banner
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF1E293B).copy(alpha = 0.6f),
+                        color = FocusObsidianColors.surface2.copy(alpha = 0.6f),
                         border = BorderStroke(1.dp, Color(0x33F59E0B)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -170,7 +172,7 @@ fun OemProtectionDialog(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = null,
-                                tint = Color(0xFFFBBF24),
+                                tint = FocusObsidianColors.warning,
                                 modifier = Modifier
                                     .size(20.dp)
                                     .padding(top = 2.dp)
@@ -178,7 +180,7 @@ fun OemProtectionDialog(
                             Column {
                                 Text(
                                     text = "Why Is This Needed?",
-                                    color = Color(0xFFFBBF24),
+                                    color = FocusObsidianColors.warning,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
                                 )

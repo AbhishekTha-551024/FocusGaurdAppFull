@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -12,10 +14,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Navy800 = Color(0xFF111827)
-private val Indigo400 = Color(0xFF818CF8)
-private val White60 = Color(0x99FFFFFF)
-private val White40 = Color(0x66FFFFFF)
+private val Navy800 = FocusObsidianColors.surface1
+private val Indigo400 = FocusObsidianColors.accent
+private val White60 = FocusObsidianColors.textSecondary
+private val White40 = FocusObsidianColors.textMuted
 
 @Composable
 fun SearchField(

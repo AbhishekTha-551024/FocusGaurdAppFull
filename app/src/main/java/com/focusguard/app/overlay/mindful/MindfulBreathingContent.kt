@@ -32,6 +32,8 @@
 
 package com.focusguard.app.overlay.mindful
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
@@ -69,11 +71,11 @@ import kotlinx.coroutines.delay
 
 internal val OLED_BG = Color(0xFF040D08)
 internal val CARD_BG = Color(0xEE0B1F15)
-internal val EMERALD_500 = Color(0xFF22C55E)
-internal val EMERALD_400 = Color(0xFF4ADE80)
-internal val MINT_GLOW = Color(0xFF10B981)
-internal val AMBER_400 = Color(0xFFFBBF24)
-internal val ROSE_400 = Color(0xFFFB7185)
+internal val EMERALD_500 = FocusObsidianColors.accent
+internal val EMERALD_400 = FocusObsidianColors.accent
+internal val MINT_GLOW = FocusObsidianColors.accent
+internal val AMBER_400 = FocusObsidianColors.warning
+internal val ROSE_400 = FocusObsidianColors.danger
 
 enum class MindfulPhase {
     BREATHING,

@@ -24,14 +24,15 @@
  * ⚙️ KEY PARAMETERS & CALLBACKS:
  * - endTimeMillis: Unix timestamp jab session expire hoga.
  * - packedPackages: Allowed package names ka Set (FocusGuard self-package exclude karke).
- * - parachutesCount: Emergency exits left (if applicable).
- * - onLaunchPackage: Allowed app click par us app ko foreground me laane ka callback.
+
  * - onLaunchDialer: Default system phone dialer launch karne ka callback.
  * - onEmergencyAbort: Session emergency break trigger.
  * =====================================================================
  */
 
 package com.focusguard.app.overlay.deepfocus
+
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
 
 import android.content.Context
 import android.content.Intent
@@ -72,10 +73,10 @@ import java.util.Locale
 
 // OLED Stealth Minimalist Palette
 private val OledBlack = Color(0xFF000000)
-private val EmeraldNeon = Color(0xFF22C55E)
-private val TextMuted = Color(0x99FFFFFF)
-private val CoralRed = Color(0xFFEF4444)
-private val CoralRedBg = Color(0xFF2B0E10)
+private val EmeraldNeon = FocusObsidianColors.accent
+private val TextMuted = FocusObsidianColors.textMuted
+private val CoralRed = FocusObsidianColors.danger
+private val CoralRedBg = FocusObsidianColors.dangerSoft
 
 @Composable
 fun DeepFocusLockOverlayContent(
@@ -187,8 +188,8 @@ fun DeepFocusLockOverlayContent(
             ) {
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = Color(0xFF081C12),
-                    border = BorderStroke(1.dp, Color(0x5522C55E)),
+                    color = FocusObsidianColors.surface1,
+                    border = BorderStroke(1.dp, FocusObsidianColors.accentBorder),
                     modifier = Modifier.padding(bottom = 8.dp)
                 ) {
                     Row(

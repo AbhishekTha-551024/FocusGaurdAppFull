@@ -137,14 +137,14 @@ fun FeedControlWarningDialog(
                             },
                             enabled = !isSubmitting,
                             shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Success),
+                            colors = ButtonDefaults.buttonColors(containerColor = Success, contentColor = com.focusguard.app.core.designsystem.theme.FocusObsidianColors.onSuccess),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(46.dp)
                         ) {
                             Text(
                                 text = "I Understand & Turn ON",
-                                color = Color.White,
+                                color = com.focusguard.app.core.designsystem.theme.FocusObsidianColors.onSuccess,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )

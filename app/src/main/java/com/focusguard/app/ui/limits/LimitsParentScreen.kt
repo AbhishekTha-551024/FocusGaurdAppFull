@@ -25,16 +25,17 @@ import com.focusguard.app.core.database.entity.ScheduleEntity
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.schedules.ui.ScheduleScreen
 import com.focusguard.app.feature.schedules.ui.ScheduleUiState
+import com.focusguard.app.core.designsystem.theme.Amber400
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.White60
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.ui.theme.FocusGuardTheme
 import com.focusguard.app.feature.timelimits.ui.TimeLimitScreen
 import com.focusguard.app.feature.timelimits.ui.TimeLimitUiState
 import kotlinx.coroutines.launch
 
-private val Navy900   = Color(0xFF07140D)
-private val Purple400 = Color(0xFF22C55E)
-private val Amber400  = Color(0xFFFBBF24)
-private val White60   = Color(0x99FFFFFF)
+private val Navy900   = FocusObsidianColors.background
+private val Purple400 = FocusObsidianColors.accent
 
 @Composable
 fun LimitsParentScreen(

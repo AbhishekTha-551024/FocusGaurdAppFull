@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.capability
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -50,7 +52,7 @@ fun CapabilityExplanationDialog(
                 .wrapContentHeight()
                 .clip(RoundedCornerShape(24.dp)),
             color = Forest900,
-            border = BorderStroke(1.2.dp, Color(0x3322C55E)),
+            border = BorderStroke(1.2.dp, FocusObsidianColors.accentBorder),
             shadowElevation = 16.dp
         ) {
             Column(
@@ -65,7 +67,7 @@ fun CapabilityExplanationDialog(
                     modifier = Modifier
                         .size(68.dp)
                         .clip(CircleShape)
-                        .background(Color(0x2222C55E)),
+                        .background(FocusObsidianColors.accentSoft),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -80,9 +82,9 @@ fun CapabilityExplanationDialog(
 
                 // Feature Badge
                 Surface(
-                    color = Color(0x2222C55E),
+                    color = FocusObsidianColors.accentSoft,
                     shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, Color(0x4422C55E))
+                    border = BorderStroke(1.dp, FocusObsidianColors.accentBorder)
                 ) {
                     Text(
                         text = details.featureName.uppercase(),
@@ -170,8 +172,8 @@ fun CapabilityExplanationDialog(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0x1A22C55E),
-                    border = BorderStroke(1.dp, Color(0x3322C55E))
+                    color = FocusObsidianColors.accentSoft,
+                    border = BorderStroke(1.dp, FocusObsidianColors.accentBorder)
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),

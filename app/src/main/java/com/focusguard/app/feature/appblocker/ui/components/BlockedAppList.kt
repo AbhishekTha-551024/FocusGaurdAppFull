@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.appblocker.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,9 +22,9 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.appblocker.ui.AppBlockerUiState
 
-private val Amber400  = Color(0xFFFBBF24)
-private val White90   = Color(0xE6FFFFFF)
-private val White40   = Color(0x66FFFFFF)
+private val Amber400 = FocusObsidianColors.warning
+private val White90 = FocusObsidianColors.textPrimary
+private val White40 = FocusObsidianColors.textMuted
 
 @Composable
 fun BlockedAppList(

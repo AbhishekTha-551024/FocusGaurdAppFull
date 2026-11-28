@@ -43,20 +43,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.theme.Amber400
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.Rose400
+import com.focusguard.app.core.designsystem.theme.White40
+import com.focusguard.app.core.designsystem.theme.White60
+import com.focusguard.app.core.designsystem.theme.White90
+import com.focusguard.app.core.designsystem.theme.highContrastForeground
 import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.domain.model.BlockSeverity
 import com.focusguard.app.domain.model.LocalizedText
 
-internal val Navy950 = Color(0xFF07140D)
-internal val Navy900 = Color(0xFF0B1F15)
-internal val Navy800 = Color(0xFF0E2419)
-internal val Indigo400 = Color(0xFF22C55E)
-internal val Purple400 = Color(0xFF4ADE80)
-internal val Amber400 = Color(0xFFFBBF24)
-internal val Rose400 = Color(0xFFFB7185)
-internal val White90 = Color(0xE6FFFFFF)
-internal val White60 = Color(0x99FFFFFF)
-internal val White40 = Color(0x66FFFFFF)
+internal val Indigo400 = FocusObsidianColors.accent
+internal val Purple400 = FocusObsidianColors.accent
 
 data class OverlayPreset(
     val id: Int,
@@ -65,10 +64,10 @@ data class OverlayPreset(
 )
 
 val OVERLAY_PRESETS = listOf(
-    OverlayPreset(0, "Dark Gradient", listOf(Navy950, Navy900, Navy950)),
+    OverlayPreset(0, "Obsidian Dark", listOf(FocusObsidianColors.background, FocusObsidianColors.surface1, FocusObsidianColors.background)),
     OverlayPreset(1, "Deep Space", listOf(Color(0xFF020818), Color(0xFF0D1B4B), Color(0xFF07112E))),
-    OverlayPreset(2, "Mountain", listOf(Color(0xFF0A1F0F), Color(0xFF1B3A2F), Color(0xFF0A1F0F))),
-    OverlayPreset(3, "Minimal Dark", listOf(Color(0xFF000000), Color(0xFF0F0F0F), Color(0xFF000000))),
+    OverlayPreset(2, "Slate Teal", listOf(Color(0xFF081216), Color(0xFF102A33), Color(0xFF081216))),
+    OverlayPreset(3, "Minimal Black", listOf(Color(0xFF000000), Color(0xFF111215), Color(0xFF000000))),
     OverlayPreset(4, "Neon Calm", listOf(Color(0xFF0D0D1A), Color(0xFF150D2E), Color(0xFF0D0D1A)))
 )
 
@@ -81,7 +80,7 @@ internal fun resolveAccentColor(severity: BlockSeverity): Color = when (severity
     BlockSeverity.CONTENT -> Rose400
     BlockSeverity.LIMIT -> Amber400
     BlockSeverity.LOCKDOWN -> Amber400
-    BlockSeverity.PREVIEW -> Indigo400
+    BlockSeverity.PREVIEW -> FocusObsidianColors.accent
 }
 
 internal fun resolveSeverityIcon(reason: BlockReason): ImageVector = when (reason) {
@@ -170,18 +169,19 @@ internal fun BlockExitButton(
     accentColor: Color,
     onClick: () -> Unit
 ) {
+    val activeFg = highContrastForeground(accentColor)
     Button(
         onClick = { if (enabled) onClick() },
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(
             containerColor = if (enabled) accentColor else accentColor.copy(alpha = 0.18f),
-            disabledContainerColor = Color.White.copy(alpha = 0.08f),
-            contentColor = Color.White,
-            disabledContentColor = White40
+            disabledContainerColor = FocusObsidianColors.surface2,
+            contentColor = activeFg,
+            disabledContentColor = FocusObsidianColors.textMuted
         ),
         border = BorderStroke(
             width = 1.5.dp,
-            color = if (enabled) accentColor else Color.White.copy(alpha = 0.2f)
+            color = if (enabled) accentColor else FocusObsidianColors.borderSubtle
         ),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
@@ -191,13 +191,13 @@ internal fun BlockExitButton(
         Icon(
             imageVector = if (enabled) Icons.Default.CheckCircle else Icons.Default.Lock,
             contentDescription = null,
-            tint = if (enabled) Color.White else White40,
+            tint = if (enabled) activeFg else FocusObsidianColors.textMuted,
             modifier = Modifier.size(18.dp)
         )
         Spacer(Modifier.width(8.dp))
         Text(
             text = label,
-            color = if (enabled) Color.White else White40,
+            color = if (enabled) activeFg else FocusObsidianColors.textMuted,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp
         )

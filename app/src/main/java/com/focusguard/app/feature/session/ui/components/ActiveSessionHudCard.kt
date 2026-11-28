@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.session.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -31,12 +33,12 @@ import com.focusguard.app.ui.components.AppIconView
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-private val CardBg = Color(0xFF0D2117)
-private val Emerald500 = Color(0xFF22C55E)
-private val Emerald400 = Color(0xFF4ADE80)
-private val Amber400 = Color(0xFFFBBF24)
-private val Rose400 = Color(0xFFFB7185)
-private val TextMuted = Color(0x99FFFFFF)
+private val CardBg = FocusObsidianColors.surface1
+private val Emerald500 = FocusObsidianColors.accent
+private val Emerald400 = FocusObsidianColors.accent
+private val Amber400 = FocusObsidianColors.warning
+private val Rose400 = FocusObsidianColors.danger
+private val TextMuted = FocusObsidianColors.textMuted
 
 @Composable
 fun ActiveSessionHudCard(
@@ -87,7 +89,7 @@ fun ActiveSessionHudCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = CardBg,
-        border = BorderStroke(1.dp, Brush.horizontalGradient(listOf(Color(0x4422C55E), Color(0x22FBBF24)))),
+        border = BorderStroke(1.dp, Brush.horizontalGradient(listOf(FocusObsidianColors.accentBorder, Color(0x22FBBF24)))),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -143,8 +145,8 @@ private fun HudHeaderRow(parachutesCount: Int) {
     ) {
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color(0x2222C55E),
-            border = BorderStroke(1.dp, Color(0x4422C55E))
+            color = FocusObsidianColors.accentSoft,
+            border = BorderStroke(1.dp, FocusObsidianColors.accentBorder)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -196,7 +198,7 @@ private fun HudTimerDisplay(
             progress = { animatedProgress },
             modifier = Modifier.fillMaxSize(),
             color = Emerald400,
-            trackColor = Color(0x2222C55E),
+            trackColor = FocusObsidianColors.accentSoft,
             strokeWidth = 10.dp
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -245,8 +247,8 @@ private fun HudAppsBar(
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0x3322C55E),
-                    border = BorderStroke(1.dp, Color(0x6622C55E)),
+                    color = FocusObsidianColors.accentBorder,
+                    border = BorderStroke(1.dp, FocusObsidianColors.accentBorder),
                     modifier = Modifier.size(42.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {

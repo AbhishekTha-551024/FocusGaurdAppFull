@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.timelimits.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -23,12 +25,12 @@ import com.focusguard.app.core.common.validator.InputValidator
 import com.focusguard.app.core.common.validator.ValidationError
 import com.focusguard.app.core.common.validator.ValidationResult
 
-private val Navy800   = Color(0xFF0E2419)
-private val Navy700   = Color(0xFF163827)
-private val Purple400 = Color(0xFF22C55E)
-private val Navy900   = Color(0xFF07140D)
-private val White60   = Color(0x99FFFFFF)
-private val Rose400   = Color(0xFFFB7185)
+private val Navy800 = FocusObsidianColors.surface1
+private val Navy700 = FocusObsidianColors.surface2
+private val Purple400 = FocusObsidianColors.accent
+private val Navy900 = FocusObsidianColors.background
+private val White60 = FocusObsidianColors.textSecondary
+private val Rose400 = FocusObsidianColors.danger
 
 /**
  * =====================================================================

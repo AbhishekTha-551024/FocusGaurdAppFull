@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.protection
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import android.content.Context
 import android.os.PowerManager
 import androidx.compose.foundation.BorderStroke
@@ -30,12 +32,12 @@ import com.focusguard.app.ui.protection.components.OemGuidanceRecentAppsCard
 import com.focusguard.app.ui.theme.FocusGuardTheme
 import com.focusguard.app.utils.OemCompatibility
 
-private val Navy900 = Color(0xFF07140D)
-private val Navy800 = Color(0xFF0E2419)
-private val Indigo400 = Color(0xFF22C55E)
-private val Amber400 = Color(0xFFFBBF24)
-private val Success = Color(0xFF22C55E)
-private val White60 = Color(0x99FFFFFF)
+private val Navy900 = FocusObsidianColors.background
+private val Navy800 = FocusObsidianColors.surface1
+private val Indigo400 = FocusObsidianColors.accent
+private val Amber400 = FocusObsidianColors.warning
+private val Success = FocusObsidianColors.success
+private val White60 = FocusObsidianColors.textSecondary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,7 +83,7 @@ fun OemGuidanceScreen(
                     .padding(paddingValues)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Navy900, Color(0xFF0F172A), Navy900)
+                            listOf(Navy900, FocusObsidianColors.surface1, Navy900)
                         )
                     )
             ) {

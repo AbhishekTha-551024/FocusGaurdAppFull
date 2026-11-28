@@ -101,10 +101,10 @@ fun HomeHeader(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(if (authUser != null) Color(0xFF143823) else Forest800)
+                    .background(if (authUser != null) FocusObsidianColors.accentSoft else Forest800)
                     .border(
                         1.dp,
-                        if (authUser != null) Emerald500.copy(alpha = 0.5f) else Color(0x3322C55E),
+                        if (authUser != null) Emerald500.copy(alpha = 0.5f) else FocusObsidianColors.accentBorder,
                         CircleShape
                     )
                     .clickable { onNavigateToSettings() },
@@ -130,8 +130,8 @@ fun HomeHeader(
             // Focus Button
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0x2222C55E),
-                border = BorderStroke(1.dp, Color(0x6622C55E)),
+                color = FocusObsidianColors.accentSoft,
+                border = BorderStroke(1.dp, FocusObsidianColors.accentBorder),
                 modifier = Modifier
                     .height(38.dp)
                     .clip(RoundedCornerShape(20.dp))

@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.settings.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +27,7 @@ import com.focusguard.app.core.designsystem.theme.SupportMuted
 import com.focusguard.app.core.designsystem.theme.SupportSurfaceRaised
 import com.focusguard.app.security.SupportVerificationResult
 
-private val AccentRose = Color(0xFFF43F5E)
+private val AccentRose = FocusObsidianColors.danger
 private const val PASSCODE_LENGTH = 6
 
 /**

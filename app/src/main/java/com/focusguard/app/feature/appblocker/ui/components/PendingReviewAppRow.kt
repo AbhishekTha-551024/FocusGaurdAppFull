@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.appblocker.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,8 +18,8 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.ui.components.AppIconView
 
-private val Navy800 = Color(0xFF0E2419)
-private val Amber400 = Color(0xFFFBBF24)
+private val Navy800 = FocusObsidianColors.surface1
+private val Amber400 = FocusObsidianColors.warning
 
 @Composable
 fun PendingReviewAppRow(

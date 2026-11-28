@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
 import java.util.Locale
 
 @Composable
@@ -71,7 +72,7 @@ fun CompactStepper(
                 )
                 Text(
                     text = label,
-                    color = Color(0x66FFFFFF),
+                    color = FocusObsidianColors.textMuted,
                     fontSize = 8.sp,
                     fontWeight = FontWeight.SemiBold
                 )

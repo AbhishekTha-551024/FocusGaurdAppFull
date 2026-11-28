@@ -1,32 +1,8 @@
-/**
- * =====================================================================
- * FILE: MindfulIntentSelectionView.kt
- * PACKAGE: com.focusguard.app.overlay
- * =====================================================================
- * 
- * 📌 OVERVIEW (YE FILE KYA KARTI HAI?):
- * Ye file Mindful Pause overlay ka "Phase 2: Intent Journaling & Conscious Choice UI" hai.
- * Breathing complete hone ke baad, user ko autopilot scroll karne se rokne ke liye
- * ye screen poochhti hai: "Why do you need this app?" ya "Why again this time?".
- * User ya toh curated presets me se purpose select karta hai ya custom conscious reason
- * likhta hai, jo AI/NLP validation engine se verify hota hai.
- *
- * 🏗️ ARCHITECTURE & VALIDATION ENGINE:
- * - Intelligent Awareness Context: Agar user ne abhi 2 minute pehle app band ki thi
- *   aur fir open ki (isReturning == true), toh screen nudge deti hai:
- *   "You just closed Instagram 2m ago · Open #4 today".
- * - Preset vs Custom Intent: Pre-configured intent chips (Work, Communication, Quick Check)
- *   ya custom multi-line text input field.
- * - IntentValidationEngine Integration: Custom text ko real-time validate karta hai
- *   (TooShort, TooFewWords, Gibberish/Spam keyboard mash detection).
- * - MindfulTimeAllowanceSelector: Conscious duration choose karne ki facility (1m - 15m).
- * - Dual Exit Strategy:
- *     1. "Continue with Intent": Access grant karta hai chosen duration ke liye.
- *     2. "Walk Away (Save Focus)": Conscious triumph, app launch cancel karke user ko Home bhejta hai.
- * =====================================================================
- */
+/** Mindful Pause intent journaling & conscious time allowance selector view. */
 
 package com.focusguard.app.overlay.mindful
+
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -90,8 +66,8 @@ fun IntentSelectionView(
         // Header
         Surface(
             shape = CircleShape,
-            color = Color(0x2222C55E),
-            border = BorderStroke(1.dp, Color(0x4422C55E)),
+            color = FocusObsidianColors.accentSoft,
+            border = BorderStroke(1.dp, FocusObsidianColors.accentBorder),
             modifier = Modifier.size(52.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -141,7 +117,7 @@ fun IntentSelectionView(
                 val isSelected = selectedPresetId == preset.id
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (isSelected) Color(0x2622C55E) else Color(0x11FFFFFF),
+                    color = if (isSelected) FocusObsidianColors.accentSoft else Color(0x11FFFFFF),
                     border = BorderStroke(
                         width = if (isSelected) 1.5.dp else 1.dp,
                         color = if (isSelected) EMERALD_500 else Color(0x22FFFFFF)
@@ -178,7 +154,7 @@ fun IntentSelectionView(
             val isCustomActive = selectedPresetId == null
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (isCustomActive) Color(0x2622C55E) else Color(0x11FFFFFF),
+                color = if (isCustomActive) FocusObsidianColors.accentSoft else Color(0x11FFFFFF),
                 border = BorderStroke(
                     width = if (isCustomActive) 1.5.dp else 1.dp,
                     color = if (isCustomActive) EMERALD_500 else Color(0x22FFFFFF)
@@ -278,7 +254,7 @@ fun IntentSelectionView(
             colors = ButtonDefaults.buttonColors(
                 containerColor = EMERALD_500,
                 disabledContainerColor = Color(0x22FFFFFF),
-                contentColor = Color(0xFF031A0F),
+                contentColor = FocusObsidianColors.onAccent,
                 disabledContentColor = Color(0x44FFFFFF)
             ),
             shape = RoundedCornerShape(12.dp)

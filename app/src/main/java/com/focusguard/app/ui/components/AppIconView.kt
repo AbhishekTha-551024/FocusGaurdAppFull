@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -19,8 +21,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.focusguard.app.utils.AppIconLoader
 
-private val Navy700 = Color(0xFF1F2937)
-private val White60 = Color(0x99FFFFFF)
+private val Navy700 = FocusObsidianColors.surface2
+private val White60 = FocusObsidianColors.textSecondary
 
 @Composable
 fun AppIconView(

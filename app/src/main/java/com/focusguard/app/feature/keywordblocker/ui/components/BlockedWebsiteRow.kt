@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.keywordblocker.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -18,9 +20,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.feature.keywordblocker.domain.model.BlockedKeyword
 
-private val Navy800 = Color(0xFF0E2419)
-private val Indigo400 = Color(0xFF22C55E)
-private val Rose400 = Color(0xFFFB7185)
+private val Navy800 = FocusObsidianColors.surface1
+private val Indigo400 = FocusObsidianColors.accent
+private val Rose400 = FocusObsidianColors.danger
 
 /**
  * =====================================================================

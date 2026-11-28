@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.session.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -24,10 +26,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Forest900 = Color(0xFF07140D)
-private val Emerald500 = Color(0xFF22C55E)
-private val Emerald400 = Color(0xFF4ADE80)
-private val TextMuted = Color(0x99FFFFFF)
+private val Forest900 = FocusObsidianColors.surface1
+private val Emerald500 = FocusObsidianColors.accent
+private val Emerald400 = FocusObsidianColors.accent
+private val TextMuted = FocusObsidianColors.textMuted
 
 @Composable
 fun CustomFocusClockDialog(
@@ -53,7 +55,7 @@ fun CustomFocusClockDialog(
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = Forest900,
-            border = BorderStroke(1.dp, Brush.linearGradient(listOf(Color(0x5522C55E), Color(0x22FBBF24)))),
+            border = BorderStroke(1.dp, Brush.linearGradient(listOf(FocusObsidianColors.accentBorder, Color(0x22FBBF24)))),
             modifier = Modifier
                 .fillMaxWidth(0.94f)
                 .wrapContentHeight()
@@ -194,8 +196,8 @@ internal fun DurationPresetsRow(
 private fun ProjectionPill(totalMinutes: Int, projectedEndTime: String) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = Color(0x1422C55E),
-        border = BorderStroke(1.dp, Color(0x3322C55E)),
+        color = FocusObsidianColors.accentSoft,
+        border = BorderStroke(1.dp, FocusObsidianColors.accentBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(

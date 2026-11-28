@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.keywordblocker.ui
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,10 +32,10 @@ import com.focusguard.app.feature.keywordblocker.ui.components.KeywordDialogHost
 import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
 
-private val Navy900   = Color(0xFF07140D)
-private val Indigo400 = Color(0xFF22C55E)
-private val White60   = Color(0x99FFFFFF)
-private val White40   = Color(0x66FFFFFF)
+private val Navy900 = FocusObsidianColors.background
+private val Indigo400 = FocusObsidianColors.accent
+private val White60 = FocusObsidianColors.textSecondary
+private val White40 = FocusObsidianColors.textMuted
 
 /**
  * =====================================================================

@@ -34,6 +34,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.theme.White60
+import com.focusguard.app.core.designsystem.theme.White90
 import com.focusguard.app.domain.model.BlockOverlayModel
 
 /**

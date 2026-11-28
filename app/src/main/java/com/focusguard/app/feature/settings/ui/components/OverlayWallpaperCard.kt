@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.designsystem.theme.*
 import com.focusguard.app.feature.settings.ui.SettingsUiState
 
-private val Violet500 = Color(0xFF22C55E)
+private val Violet500 = FocusObsidianColors.accent
 
 @Composable
 fun OverlayWallpaperCard(
@@ -37,8 +37,8 @@ fun OverlayWallpaperCard(
     var isWallpaperDialogOpen by remember { mutableStateOf(false) }
 
     val cardBg = Forest800
-    val borderViolet = Color(0x3322C55E)
-    val badgeBg = Color(0xFF0F3822)
+    val borderViolet = FocusTheme.colors.accentBorder
+    val badgeBg = FocusTheme.colors.accentSoft
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Card(
@@ -117,13 +117,13 @@ fun OverlayWallpaperCard(
                     Button(
                         onClick = onPreviewOverlay,
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Violet500),
+                        colors = ButtonDefaults.buttonColors(containerColor = Violet500, contentColor = FocusTheme.colors.onAccent),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                     ) {
-                        Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(15.dp), tint = Color.White)
+                        Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(15.dp), tint = FocusTheme.colors.onAccent)
                         Spacer(Modifier.width(6.dp))
-                        Text("Preview", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
+                        Text("Preview", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = FocusTheme.colors.onAccent)
                     }
                 }
             }

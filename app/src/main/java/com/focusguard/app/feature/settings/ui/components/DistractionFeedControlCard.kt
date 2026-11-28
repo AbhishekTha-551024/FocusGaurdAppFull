@@ -44,7 +44,7 @@ fun DistractionFeedControlCard(
     val cardBg = Forest800
     val activeGreen = Emerald500
     val inactiveTrack = Forest700
-    val borderRed = Color(0x3322C55E)
+    val borderRed = FocusObsidianColors.accentBorder
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Card(

@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.mindful.ui
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,9 +25,9 @@ import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.feature.mindful.ui.components.*
 import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 
-private val Emerald500 = Color(0xFF22C55E)
-private val Emerald400 = Color(0xFF4ADE80)
-private val TextMuted  = Color(0x99FFFFFF)
+private val Emerald500 = FocusObsidianColors.accent
+private val Emerald400 = FocusObsidianColors.accent
+private val TextMuted = FocusObsidianColors.textMuted
 
 @Composable
 fun MindfulAppsScreen(

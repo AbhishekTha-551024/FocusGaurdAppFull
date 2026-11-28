@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.timelimits.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,12 +28,12 @@ import com.focusguard.app.feature.timelimits.ui.TimeLimitUiState
 import com.focusguard.app.ui.components.AppIconView
 import com.focusguard.app.ui.components.SearchField
 
-private val Navy900   = Color(0xFF07140D)
-private val Navy800   = Color(0xFF0E2419)
-private val Navy700   = Color(0xFF163827)
-private val Purple400 = Color(0xFF22C55E)
-private val White60   = Color(0x99FFFFFF)
-private val White40   = Color(0x66FFFFFF)
+private val Navy900 = FocusObsidianColors.background
+private val Navy800 = FocusObsidianColors.surface1
+private val Navy700 = FocusObsidianColors.surface2
+private val Purple400 = FocusObsidianColors.accent
+private val White60 = FocusObsidianColors.textSecondary
+private val White40 = FocusObsidianColors.textMuted
 
 /**
  * =====================================================================

@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.protection.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -106,7 +108,7 @@ fun OemAutostartCard(
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF38BDF8),
-                    contentColor = Color(0xFF0F172A)
+                    contentColor = FocusObsidianColors.surface1
                 )
             ) {
                 Icon(

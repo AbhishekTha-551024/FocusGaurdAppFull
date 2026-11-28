@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -16,9 +18,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-private val SkeletonBase      = Color(0xFF0E2419)
-private val SkeletonHighlight = Color(0xFF163827)
-private val SkeletonShimmer   = Color(0xFF1E4A32)
+private val SkeletonBase = FocusObsidianColors.surface1
+private val SkeletonHighlight = FocusObsidianColors.surface2
+private val SkeletonShimmer = FocusObsidianColors.surface3
 
 /**
  * FocusGuard Shimmer Skeleton System

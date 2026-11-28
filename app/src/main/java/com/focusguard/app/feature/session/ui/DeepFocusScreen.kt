@@ -147,7 +147,7 @@ fun DeepFocusScreen(
                         }
                     },
                     enabled = !isStarting,
-                    colors = ButtonDefaults.buttonColors(containerColor = Emerald500, contentColor = Color(0xFF031A0F)),
+                    colors = ButtonDefaults.buttonColors(containerColor = FocusTheme.colors.accent, contentColor = FocusTheme.colors.onAccent),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) {
@@ -260,9 +260,9 @@ private fun DeepFocusSteppersAndPresets(
         )
 
         Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = Color(0x1422C55E),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3322C55E)),
+            shape = RoundedCornerShape(FocusTheme.radii.tile),
+            color = FocusTheme.colors.accentSoft,
+            border = androidx.compose.foundation.BorderStroke(1.dp, FocusTheme.colors.accentBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -272,10 +272,10 @@ private fun DeepFocusSteppersAndPresets(
             ) {
                 Text(
                     text = "Duration: $currentMins min",
-                    color = Emerald400,
+                    color = FocusTheme.colors.accent,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
+                    style = FocusTimeMediumStyle.copy(fontSize = 12.sp)
                 )
                 Text(text = "Unlocks ~$projectedEndTime", color = White60, fontSize = 11.sp)
             }

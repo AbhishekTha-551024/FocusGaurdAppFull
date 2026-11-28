@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.auth.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,12 +23,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-private val Forest800 = Color(0xFF0E2419)
-private val Emerald500 = Color(0xFF22C55E)
-private val Emerald400 = Color(0xFF4ADE80)
+private val Forest800 = FocusObsidianColors.surface1
+private val Emerald500 = FocusObsidianColors.accent
+private val Emerald400 = FocusObsidianColors.accent
 private val GoogleBlue = Color(0xFF4285F4)
-private val White70 = Color(0xB3FFFFFF)
-private val White50 = Color(0x80FFFFFF)
+private val White70 = FocusObsidianColors.textSecondary
+private val White50 = FocusObsidianColors.textMuted
 
 /**
  * SignInRequiredDialog

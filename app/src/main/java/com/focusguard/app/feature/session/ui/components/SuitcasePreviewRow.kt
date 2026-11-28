@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.session.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,9 +19,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.ui.components.AppIconView
 
-private val CardBg     = Color(0xFF0D2117)
-private val Emerald400 = Color(0xFF4ADE80)
-private val TextMuted  = Color(0x99FFFFFF)
+private val CardBg     = FocusObsidianColors.surface1
+private val Emerald400 = FocusObsidianColors.accent
+private val TextMuted = FocusObsidianColors.textMuted
 
 @Composable
 fun SuitcasePreviewRow(
@@ -30,7 +32,7 @@ fun SuitcasePreviewRow(
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = CardBg,
-        border = BorderStroke(1.dp, Color(0x3322C55E)),
+        border = BorderStroke(1.dp, FocusObsidianColors.accentBorder),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(

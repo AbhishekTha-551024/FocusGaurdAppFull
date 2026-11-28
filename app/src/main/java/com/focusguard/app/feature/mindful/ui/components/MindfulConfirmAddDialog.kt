@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.mindful.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,10 +17,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.model.AppInfo
 
-private val Forest900 = Color(0xFF07140D)
-private val CardBg = Color(0xFF0D2117)
-private val Emerald400 = Color(0xFF4ADE80)
-private val TextMuted = Color(0x99FFFFFF)
+private val Forest900 = FocusObsidianColors.surface1
+private val CardBg = FocusObsidianColors.surface1
+private val Emerald400 = FocusObsidianColors.accent
+private val TextMuted = FocusObsidianColors.textMuted
 
 @Composable
 fun MindfulConfirmAddDialog(
@@ -56,7 +58,7 @@ fun MindfulConfirmAddDialog(
                 )
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Color(0x1A22C55E),
+                    color = FocusObsidianColors.accentSoft,
                     border = BorderStroke(0.8.dp, Emerald400.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {

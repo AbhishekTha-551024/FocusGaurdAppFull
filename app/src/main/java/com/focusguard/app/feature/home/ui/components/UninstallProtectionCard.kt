@@ -79,7 +79,7 @@ fun UninstallProtectionCard(
                 1.2.dp,
                 if (!isDeviceAdminActive) Amber400.copy(alpha = 0.55f)
                 else if (isUninstallProtectionEnabled) Rose400.copy(alpha = 0.45f)
-                else Color(0x2E22C55E)
+                else FocusObsidianColors.accentBorder
             ),
             modifier = Modifier
                 .fillMaxWidth()
@@ -177,7 +177,7 @@ fun UninstallProtectionCard(
                                 .fillMaxWidth()
                                 .height(3.dp)
                                 .clip(RoundedCornerShape(1.5.dp))
-                                .background(Color(0xFF1E293B))
+                                .background(FocusObsidianColors.surface2)
                         ) {
                             Box(
                                 modifier = Modifier
@@ -208,9 +208,9 @@ fun UninstallProtectionCard(
         // Top-Left Badge
         Surface(
             shape = RoundedCornerShape(topStart = 10.dp, topEnd = 4.dp, bottomEnd = 10.dp, bottomStart = 4.dp),
-            color = Color(0xFF0F3822),
+            color = FocusObsidianColors.accentSoft,
             shadowElevation = 3.dp,
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3322C55E)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, FocusObsidianColors.accentBorder),
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(start = 12.dp)

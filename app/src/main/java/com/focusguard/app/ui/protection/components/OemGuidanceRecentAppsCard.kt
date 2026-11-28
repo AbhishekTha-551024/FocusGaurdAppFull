@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.protection.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -19,13 +21,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Navy800 = Color(0xFF0E2419)
-private val Navy900 = Color(0xFF07140D)
-private val Amber400 = Color(0xFFFBBF24)
-private val Success = Color(0xFF22C55E)
-private val White90 = Color(0xE6FFFFFF)
-private val White60 = Color(0x99FFFFFF)
-private val Rose400 = Color(0xFFFB7185)
+private val Navy800 = FocusObsidianColors.surface1
+private val Navy900 = FocusObsidianColors.background
+private val Amber400 = FocusObsidianColors.warning
+private val Success = FocusObsidianColors.success
+private val White90 = FocusObsidianColors.textPrimary
+private val White60 = FocusObsidianColors.textSecondary
+private val Rose400 = FocusObsidianColors.danger
 
 @Composable
 fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
@@ -37,7 +39,7 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = Navy800),
-            border = BorderStroke(1.dp, Color(0xFF818CF8).copy(alpha = 0.45f)),
+            border = BorderStroke(1.dp, FocusObsidianColors.accent.copy(alpha = 0.45f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -52,13 +54,13 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF818CF8).copy(alpha = 0.15f)),
+                            .background(FocusObsidianColors.accent.copy(alpha = 0.15f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Lock,
                             contentDescription = null,
-                            tint = Color(0xFF818CF8),
+                            tint = FocusObsidianColors.accent,
                             modifier = Modifier.size(18.dp)
                         )
                     }

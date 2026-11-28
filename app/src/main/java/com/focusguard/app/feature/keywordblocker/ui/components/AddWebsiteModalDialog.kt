@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.keywordblocker.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -18,12 +20,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 
-private val Navy800 = Color(0xFF0E2419)
-private val Navy700 = Color(0xFF163827)
-private val Indigo400 = Color(0xFF22C55E)
-private val Rose400 = Color(0xFFFB7185)
-private val White60 = Color(0x99FFFFFF)
-private val White40 = Color(0x66FFFFFF)
+private val Navy800 = FocusObsidianColors.surface1
+private val Navy700 = FocusObsidianColors.surface2
+private val Indigo400 = FocusObsidianColors.accent
+private val Rose400 = FocusObsidianColors.danger
+private val White60 = FocusObsidianColors.textSecondary
+private val White40 = FocusObsidianColors.textMuted
 
 /**
  * AddWebsiteModalDialog.kt - Add Website / Keyword Input Modal Dialog
@@ -195,7 +197,7 @@ private fun ActionButtons(
             enabled = isValid && !isSubmitting,
             modifier = Modifier.weight(1f).height(44.dp),
             shape = RoundedCornerShape(10.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Indigo400, contentColor = Color(0xFF07140D)),
+            colors = ButtonDefaults.buttonColors(containerColor = Indigo400, contentColor = FocusObsidianColors.background),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
         ) {
             Text("Block", fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, softWrap = false)
@@ -237,7 +239,7 @@ private fun ConfirmBlockKeywordDialog(
                 )
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Color(0x1F22C55E),
+                    color = FocusObsidianColors.accentSoft,
                     border = androidx.compose.foundation.BorderStroke(0.8.dp, Indigo400.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -265,7 +267,7 @@ private fun ConfirmBlockKeywordDialog(
                     }
                 },
                 enabled = !isSubmitting,
-                colors = ButtonDefaults.buttonColors(containerColor = Indigo400, contentColor = Color(0xFF07140D))
+                colors = ButtonDefaults.buttonColors(containerColor = Indigo400, contentColor = FocusObsidianColors.background)
             ) {
                 Text("Confirm Block", fontWeight = FontWeight.Bold)
             }

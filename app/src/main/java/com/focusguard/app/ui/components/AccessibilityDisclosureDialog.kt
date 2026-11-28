@@ -148,14 +148,14 @@ fun AccessibilityDisclosureDialog(
                         Button(
                             onClick = onAccept,
                             shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Success),
+                            colors = ButtonDefaults.buttonColors(containerColor = Success, contentColor = com.focusguard.app.core.designsystem.theme.FocusObsidianColors.onSuccess),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(46.dp)
                         ) {
                             Text(
                                 text = "Agree & Open Settings",
-                                color = Color.White,
+                                color = com.focusguard.app.core.designsystem.theme.FocusObsidianColors.onSuccess,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )

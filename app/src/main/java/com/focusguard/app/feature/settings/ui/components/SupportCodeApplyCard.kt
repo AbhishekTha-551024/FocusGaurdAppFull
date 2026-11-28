@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.settings.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
@@ -19,10 +21,10 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.security.SupportVerificationResult
 import kotlinx.coroutines.launch
 
-private val AccentGreen = Color(0xFF10B981)
-private val AccentRose = Color(0xFFF43F5E)
-private val TextMuted = Color(0xFF94A3B8)
-private val TextSoft = Color(0xFFCBD5E1)
+private val AccentGreen = FocusObsidianColors.success
+private val AccentRose = FocusObsidianColors.danger
+private val TextMuted = FocusObsidianColors.textMuted
+private val TextSoft = FocusObsidianColors.textSecondary
 
 @Composable
 internal fun SupportCodeApplyCard(
@@ -124,14 +126,14 @@ internal fun SupportCodeApplyCard(
             }
         },
         enabled = !isSubmitting,
-        colors = ButtonDefaults.buttonColors(containerColor = AccentGreen),
+        colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = com.focusguard.app.core.designsystem.theme.FocusTheme.colors.onSuccess),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
             text = if (isSubmitting) "Applying…" else "Confirm & Apply Unlock",
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = com.focusguard.app.core.designsystem.theme.FocusTheme.colors.onSuccess
         )
     }
 }

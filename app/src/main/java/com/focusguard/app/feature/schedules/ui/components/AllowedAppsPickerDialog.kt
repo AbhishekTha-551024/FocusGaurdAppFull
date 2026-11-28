@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.schedules.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,10 +24,10 @@ import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.ui.components.AppIconView
 import com.focusguard.app.ui.components.SearchField
 
-private val Navy900 = Color(0xFF07140D)
-private val Navy800 = Color(0xFF0E2419)
-private val Success = Color(0xFF34D399)
-private val White60 = Color(0x99FFFFFF)
+private val Navy900 = FocusObsidianColors.background
+private val Navy800 = FocusObsidianColors.surface1
+private val Success = FocusObsidianColors.success
+private val White60 = FocusObsidianColors.textSecondary
 
 @Composable
 fun AllowedAppsPickerDialog(

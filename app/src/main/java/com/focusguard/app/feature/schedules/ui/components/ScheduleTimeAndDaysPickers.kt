@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.schedules.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,11 +22,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.feature.schedules.ui.ScheduleFormatters
 
-private val Navy900    = Color(0xFF07140D)
-private val Navy700    = Color(0xFF163827)
-private val Emerald400 = Color(0xFF4ADE80)
-private val White90    = Color(0xE6FFFFFF)
-private val White60    = Color(0x99FFFFFF)
+private val Navy900 = FocusObsidianColors.background
+private val Navy700 = FocusObsidianColors.surface2
+private val Emerald400 = FocusObsidianColors.accent
+private val White90 = FocusObsidianColors.textPrimary
+private val White60 = FocusObsidianColors.textSecondary
 
 @Composable
 fun SchedulePresetsRow(
@@ -84,7 +86,7 @@ fun ScheduleDaysSelector(
                         .background(if (isSelected) Emerald400 else Navy700)
                         .border(
                             width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) Color(0xFF86EFAC) else Color.White.copy(alpha = 0.15f),
+                            color = if (isSelected) FocusObsidianColors.accentBorder else Color.White.copy(alpha = 0.15f),
                             shape = CircleShape
                         )
                         .clickable { onToggleDay(bit) },

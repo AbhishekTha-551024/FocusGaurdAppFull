@@ -23,8 +23,7 @@
  * 4. getAppNameSafely:
  *    - Robust PackageManager query helper jo crash-proof way me app label nikalta hai
  *      (agar app uninstalled ya missing ho toh safe fallback package suffix use karta hai).
- *
- * ⚠️ SENIOR DEVELOPER PERFORMANCE NOTE:
+
  * - getAppNameSafely() PackageManager IPC call karta hai; DeepFocusAllowedSlots me
  *   remember(pkg) use karke ensure kiya gaya hai ki har recomposition par dobara
  *   system binder IPC call na ho.
@@ -32,6 +31,8 @@
  */
 
 package com.focusguard.app.overlay.deepfocus
+
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
 
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
@@ -59,10 +60,10 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.ui.components.AppIconView
 import java.util.Locale
 
-internal val DarkCardBg = Color(0xFF09140E)
-internal val DarkCardBorder = Color(0x3322C55E)
-internal val EmeraldNeonGlow = Color(0xFF4ADE80)
-internal val TextDim = Color(0x55FFFFFF)
+internal val DarkCardBg = FocusObsidianColors.surface1
+internal val DarkCardBorder = FocusObsidianColors.accentBorder
+internal val EmeraldNeonGlow = FocusObsidianColors.accent
+internal val TextDim = FocusObsidianColors.textMuted
 
 @Composable
 fun TimeDigitBox(
@@ -217,7 +218,7 @@ fun DeepFocusActionControls(
     ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = Color(0xFF0F172A),
+            color = FocusObsidianColors.surface1,
             border = BorderStroke(1.5.dp, Color(0xFF38BDF8)),
             modifier = Modifier
                 .fillMaxWidth()
@@ -254,8 +255,8 @@ fun DeepFocusActionControls(
 
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color(0x1422C55E),
-            border = BorderStroke(1.dp, Color(0x3322C55E)),
+            color = FocusObsidianColors.accentSoft,
+            border = BorderStroke(1.dp, FocusObsidianColors.accentBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -266,13 +267,13 @@ fun DeepFocusActionControls(
                 Icon(
                     imageVector = Icons.Default.Lock,
                     contentDescription = null,
-                    tint = Color(0xFF22C55E),
+                    tint = FocusObsidianColors.accent,
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "Strict Lockdown · Auto-unlocks at $endSessionTimeString",
-                    color = Color(0xFF86EFAC),
+                    color = FocusObsidianColors.success,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold
                 )

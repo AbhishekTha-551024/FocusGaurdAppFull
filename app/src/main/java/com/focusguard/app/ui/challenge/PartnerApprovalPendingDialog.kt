@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.challenge
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -26,14 +28,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-private val Navy900   = Color(0xFF07140D)
-private val Navy800   = Color(0xFF0E2419)
-private val Navy700   = Color(0xFF163827)
-private val Amber400  = Color(0xFFFBBF24)
-private val Emerald500 = Color(0xFF22C55E)
-private val White90   = Color(0xE6FFFFFF)
-private val White60   = Color(0x99FFFFFF)
-private val White40   = Color(0x66FFFFFF)
+private val Navy900 = FocusObsidianColors.background
+private val Navy800 = FocusObsidianColors.surface1
+private val Navy700 = FocusObsidianColors.surface2
+private val Amber400 = FocusObsidianColors.warning
+private val Emerald500 = FocusObsidianColors.accent
+private val White90 = FocusObsidianColors.textPrimary
+private val White60 = FocusObsidianColors.textSecondary
+private val White40 = FocusObsidianColors.textMuted
 
 @Composable
 fun PartnerApprovalPendingDialog(

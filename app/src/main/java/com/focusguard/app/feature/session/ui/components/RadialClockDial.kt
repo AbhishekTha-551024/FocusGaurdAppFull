@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.session.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -29,10 +31,10 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val DialBg    = Color(0xFF0D2117)
-private val Emerald500 = Color(0xFF22C55E)
-private val Emerald400 = Color(0xFF4ADE80)
-private val DialTrack = Color(0xFF163826)
+private val DialBg    = FocusObsidianColors.surface1
+private val Emerald500 = FocusObsidianColors.accent
+private val Emerald400 = FocusObsidianColors.accent
+private val DialTrack = FocusObsidianColors.surface2
 
 @Composable
 fun RadialClockDial(
@@ -94,7 +96,7 @@ fun RadialClockDial(
                 val start = Offset(center.x + innerR * cos(tickAngle), center.y + innerR * sin(tickAngle))
                 val end = Offset(center.x + outerR * cos(tickAngle), center.y + outerR * sin(tickAngle))
                 drawLine(
-                    color = Color(0x554ADE80),
+                    color = FocusObsidianColors.accentBorder,
                     start = start,
                     end = end,
                     strokeWidth = 2.dp.toPx(),
@@ -106,7 +108,7 @@ fun RadialClockDial(
             if (sweepAngle > 0f) {
                 drawArc(
                     brush = Brush.sweepGradient(
-                        colors = listOf(Emerald500, Emerald400, Color(0xFF86EFAC)),
+                        colors = listOf(Emerald500, FocusObsidianColors.success, Emerald400),
                         center = center
                     ),
                     startAngle = -90f,

@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.appblocker.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -27,11 +29,11 @@ import com.focusguard.app.ui.components.SearchField
 import com.focusguard.app.ui.theme.Emerald400
 import com.focusguard.app.ui.theme.Success
 
-private val Navy900   = Color(0xFF07140D)
-private val Navy800   = Color(0xFF0E2419)
-private val Indigo400 = Color(0xFF22C55E)
-private val Amber400  = Color(0xFFFBBF24)
-private val White60   = Color(0x99FFFFFF)
+private val Navy900 = FocusObsidianColors.background
+private val Navy800 = FocusObsidianColors.surface1
+private val Indigo400 = FocusObsidianColors.accent
+private val Amber400 = FocusObsidianColors.warning
+private val White60 = FocusObsidianColors.textSecondary
 
 @Composable
 fun AppPickerDialog(
@@ -215,7 +217,7 @@ private fun ConfirmBlockAppDialog(
                 if (isChallengeActive) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = Color(0x1F22C55E),
+                        color = FocusObsidianColors.accentSoft,
                         border = androidx.compose.foundation.BorderStroke(0.8.dp, Success.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {

@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.designsystem.theme.*
 import com.focusguard.app.feature.settings.ui.SettingsUiState
 
-private val Violet500 = Color(0xFF22C55E)
+private val Violet500 = FocusObsidianColors.accent
 
 @Composable
 fun OverlayCustomMessageDialog(
@@ -90,10 +90,10 @@ fun OverlayCustomMessageDialog(
                     }
                 },
                 enabled = !isInvalid && !isSubmitting,
-                colors = ButtonDefaults.buttonColors(containerColor = Violet500),
+                colors = ButtonDefaults.buttonColors(containerColor = Violet500, contentColor = FocusTheme.colors.onAccent),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text(if (message.isBlank()) "Reset to Default" else "Save", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(if (message.isBlank()) "Reset to Default" else "Save", color = FocusTheme.colors.onAccent, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
