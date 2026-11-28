@@ -1,4 +1,5 @@
 package com.focusguard.app.overlay.standard
+import com.focusguard.app.core.designsystem.icons.FgIcons
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -12,11 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.annotation.DrawableRes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -46,7 +45,7 @@ internal fun BlockOverlayCenter(
     revision: Long,
     model: BlockOverlayModel,
     accentColor: Color,
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     secondsLeft: Int,
     progressProvider: () -> Float,
     compact: Boolean
@@ -70,7 +69,7 @@ internal fun BlockOverlayCenter(
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Icon(
-                    imageVector = icon,
+                    painter = painterResource(id = icon),
                     contentDescription = null,
                     tint = accentColor,
                     modifier = Modifier.size(16.dp)
@@ -161,7 +160,7 @@ internal fun BlockOverlayCenter(
                     fontWeight = FontWeight.SemiBold
                 )
                 Icon(
-                    imageVector = if (detailsExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    painter = painterResource(id = if (detailsExpanded) FgIcons.ChevronUp else FgIcons.ChevronDown),
                     contentDescription = null,
                     tint = c.textMuted,
                     modifier = Modifier.size(16.dp)

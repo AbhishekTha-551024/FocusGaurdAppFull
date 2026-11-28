@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.auth.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.background
@@ -6,11 +8,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -106,7 +103,7 @@ fun AccountProfileCard(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Icon(
-                                        imageVector = Icons.Default.CheckCircle,
+                                        painter = painterResource(id = FgIcons.CheckCircle),
                                         contentDescription = "Verified",
                                         tint = c.success,
                                         modifier = Modifier.size(15.dp)
@@ -142,7 +139,7 @@ fun AccountProfileCard(
                             modifier = Modifier.height(34.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                                painter = painterResource(id = FgIcons.Exit),
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp),
                                 tint = c.danger
@@ -173,7 +170,7 @@ fun AccountProfileCard(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
-                                imageVector = if (isSignOutLocked) Icons.Default.Lock else Icons.Default.CloudDone,
+                                painter = painterResource(id = if (isSignOutLocked) FgIcons.Lock else FgIcons.CloudDone),
                                 contentDescription = null,
                                 tint = if (isSignOutLocked) c.danger else c.success,
                                 modifier = Modifier.size(13.dp)
@@ -206,7 +203,7 @@ fun AccountProfileCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
-                    imageVector = if (user != null) Icons.Default.CheckCircle else Icons.Default.Lock,
+                    painter = painterResource(id = if (user != null) FgIcons.CheckCircle else FgIcons.Lock),
                     contentDescription = null,
                     tint = if (user != null) c.accent else c.textSecondary,
                     modifier = Modifier.size(10.dp)

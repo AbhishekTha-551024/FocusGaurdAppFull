@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.appblocker.ui
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import android.content.Context
@@ -7,9 +9,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -68,7 +67,7 @@ fun AppBlockerScreen(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.size(56.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Apps to Block", modifier = Modifier.size(28.dp))
+                    Icon(painter = painterResource(id = FgIcons.Add), contentDescription = "Add Apps to Block", modifier = Modifier.size(28.dp))
                 }
             },
             containerColor = c.background
@@ -170,7 +169,7 @@ private fun EmptyAppBlockerState(onSelectAppsClick: () -> Unit) {
                 .border(1.5.dp, c.accentBorder, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.Block, contentDescription = null, tint = c.accent, modifier = Modifier.size(44.dp))
+            Icon(painter = painterResource(id = FgIcons.Block), contentDescription = null, tint = c.accent, modifier = Modifier.size(44.dp))
         }
         Spacer(Modifier.height(20.dp))
         Text("No Apps Blocked Yet", color = c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
@@ -189,7 +188,7 @@ private fun EmptyAppBlockerState(onSelectAppsClick: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
             modifier = Modifier.height(48.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(painter = painterResource(id = FgIcons.Add), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Select Apps to Block", fontWeight = FontWeight.Bold)
         }

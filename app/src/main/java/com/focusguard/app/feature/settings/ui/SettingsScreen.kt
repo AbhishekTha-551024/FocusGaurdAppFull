@@ -1,12 +1,10 @@
 package com.focusguard.app.feature.settings.ui
+import com.focusguard.app.core.designsystem.icons.FgIcons
 
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -104,7 +102,7 @@ fun SettingsScreen(
                 SettingsToggleRow(
                     title = stringResource(R.string.settings_row_haptics_title),
                     subtitle = stringResource(R.string.settings_row_haptics_subtitle),
-                    leadingIcon = Icons.Default.Vibration,
+                    leadingIcon = FgIcons.Vibration,
                     leadingTint = c.accent,
                     leadingBg = c.accentSoft,
                     checked = hapticsEnabled,
@@ -114,7 +112,7 @@ fun SettingsScreen(
                 SettingsToggleRow(
                     title = stringResource(R.string.settings_row_sounds_title),
                     subtitle = stringResource(R.string.settings_row_sounds_subtitle),
-                    leadingIcon = Icons.Default.GraphicEq,
+                    leadingIcon = FgIcons.SoundWave,
                     leadingTint = c.success,
                     leadingBg = c.successSoft,
                     checked = soundsEnabled,

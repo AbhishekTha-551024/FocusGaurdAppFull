@@ -1,4 +1,6 @@
 package com.focusguard.app.ui.limits
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import android.content.Context
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -7,9 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
@@ -113,7 +112,7 @@ fun LimitsParentScreen(
                                 modifier = Modifier.padding(vertical = 12.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.HourglassTop,
+                                    painter = painterResource(id = FgIcons.Hourglass),
                                     contentDescription = null,
                                     tint = if (pagerState.currentPage == 0) c.accent else c.textMuted,
                                     modifier = Modifier.size(18.dp)
@@ -145,7 +144,7 @@ fun LimitsParentScreen(
                                 modifier = Modifier.padding(vertical = 12.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Schedule,
+                                    painter = painterResource(id = FgIcons.Schedule),
                                     contentDescription = null,
                                     tint = if (pagerState.currentPage == 1) c.warning else c.textMuted,
                                     modifier = Modifier.size(18.dp)

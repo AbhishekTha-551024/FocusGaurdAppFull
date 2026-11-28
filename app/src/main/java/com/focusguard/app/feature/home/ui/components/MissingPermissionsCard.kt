@@ -1,4 +1,5 @@
 package com.focusguard.app.feature.home.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
 
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,10 +11,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryAlert
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -76,7 +73,7 @@ fun MissingPermissionsCard(
             exit = shrinkVertically(tween(200)) + fadeOut(tween(200))
         ) {
             SmallPermissionAlertCard(
-                icon = Icons.Default.Layers,
+                icon = FgIcons.Layers,
                 accentColor = Color(0xFFF59E0B),
                 title = "Display Over Other Apps OFF",
                 subtitle = "Block screen cannot appear over apps",
@@ -135,7 +132,7 @@ fun MissingPermissionsCard(
             exit = shrinkVertically(tween(200)) + fadeOut(tween(200))
         ) {
             SmallPermissionAlertCard(
-                icon = Icons.Default.Timer,
+                icon = FgIcons.Timer,
                 accentColor = Color(0xFFF59E0B),
                 title = "Usage Access is OFF",
                 subtitle = "Required to accurately track daily app time limits",
@@ -172,7 +169,7 @@ fun MissingPermissionsCard(
             exit = shrinkVertically(tween(200)) + fadeOut(tween(200))
         ) {
             SmallPermissionAlertCard(
-                icon = Icons.Default.BatteryAlert,
+                icon = FgIcons.BatteryAlert,
                 accentColor = Color(0xFFF59E0B),
                 title = oemProfile.protectionTitle,
                 subtitle = if (oemProfile.requiresSpecialBackgroundConfig) {

@@ -1,4 +1,6 @@
 package com.focusguard.app.ui.protection.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 
@@ -6,8 +8,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,7 +36,7 @@ fun OemRecentAppsLockCard(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Lock,
+                    painter = painterResource(id = FgIcons.Lock),
                     contentDescription = null,
                     tint = c.accent,
                     modifier = Modifier.size(16.dp)

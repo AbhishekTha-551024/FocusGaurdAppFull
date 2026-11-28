@@ -1,13 +1,12 @@
 package com.focusguard.app.feature.session.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,7 +54,7 @@ fun CompactStepper(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Default.Remove,
+                        painter = painterResource(id = FgIcons.Remove),
                         contentDescription = "Decrease",
                         tint = c.textPrimary,
                         modifier = Modifier.size(14.dp)
@@ -89,7 +88,7 @@ fun CompactStepper(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Default.Add,
+                        painter = painterResource(id = FgIcons.Add),
                         contentDescription = "Increase",
                         tint = c.textPrimary,
                         modifier = Modifier.size(14.dp)

@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.session.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -7,9 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -105,7 +104,7 @@ fun SuitcasePreviewRow(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Edit,
+                        painter = painterResource(id = FgIcons.Edit),
                         contentDescription = null,
                         tint = c.accent,
                         modifier = Modifier.size(14.dp)
@@ -136,7 +135,7 @@ private fun StackedAllowedAppIcons(packedPackages: Set<String>) {
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.Shield,
+                painter = painterResource(id = FgIcons.Shield),
                 contentDescription = null,
                 tint = c.accent,
                 modifier = Modifier.size(18.dp)

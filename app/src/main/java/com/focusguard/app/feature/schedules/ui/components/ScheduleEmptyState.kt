@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.schedules.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.background
@@ -6,9 +8,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -41,7 +40,7 @@ fun ScheduleEmptyState(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.Schedule,
+                painter = painterResource(id = FgIcons.Schedule),
                 contentDescription = null,
                 tint = c.warning,
                 modifier = Modifier.size(36.dp)
@@ -69,7 +68,7 @@ fun ScheduleEmptyState(
             colors = ButtonDefaults.buttonColors(containerColor = c.warning, contentColor = c.onWarning),
             modifier = Modifier.height(48.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(painter = painterResource(id = FgIcons.Add), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text("Create Focus Schedule", fontWeight = FontWeight.Bold, fontSize = 13.sp)
         }

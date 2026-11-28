@@ -12,14 +12,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -42,7 +43,7 @@ import kotlinx.coroutines.launch
 fun HoldToLockButton(
     text: String,
     holdHintText: String,
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     enabled: Boolean,
     onConfirmed: () -> Unit,
     modifier: Modifier = Modifier,
@@ -146,7 +147,7 @@ fun HoldToLockButton(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = icon,
+                    painter = painterResource(id = icon),
                     contentDescription = null,
                     tint = if (fillFraction > 0.45f) c.onAccent else c.accent,
                     modifier = Modifier.size(19.dp)

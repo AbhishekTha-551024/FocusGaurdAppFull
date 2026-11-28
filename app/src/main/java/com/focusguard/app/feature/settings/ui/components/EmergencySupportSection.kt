@@ -1,9 +1,8 @@
 package com.focusguard.app.feature.settings.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Key
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -22,7 +21,7 @@ fun EmergencySupportSection(
             SettingsActionRow(
                 title = stringResource(R.string.settings_row_support_passcode),
                 subtitle = stringResource(R.string.settings_row_support_subtitle),
-                leadingIcon = Icons.Default.Key,
+                leadingIcon = FgIcons.Key,
                 leadingTint = c.accent,
                 leadingBg = c.accentSoft,
                 onClick = onOpenSupportCodeDialog

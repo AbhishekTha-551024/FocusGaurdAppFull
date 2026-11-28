@@ -12,20 +12,19 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.feature.home.ui.HomeUiState
 
 @Composable
@@ -43,7 +42,7 @@ fun AccessibilityReadinessCard(
         exit = shrinkVertically(tween(200)) + fadeOut(tween(200))
     ) {
         SmallPermissionAlertCard(
-            icon = Icons.Default.AccessibilityNew,
+            icon = FgIcons.Accessibility,
             accentColor = Color(0xFFEF4444),
             title = if (isConfigured) "Accessibility service is not connected" else "Accessibility is OFF",
             subtitle = if (isConfigured) {
@@ -59,7 +58,7 @@ fun AccessibilityReadinessCard(
 
 @Composable
 internal fun SmallPermissionAlertCard(
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     accentColor: Color,
     title: String,
     subtitle: String,
@@ -91,7 +90,7 @@ internal fun SmallPermissionAlertCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = icon,
+                    painter = painterResource(id = icon),
                     contentDescription = null,
                     tint = accentColor,
                     modifier = Modifier.size(19.dp)
@@ -138,7 +137,7 @@ internal fun SmallPermissionAlertCard(
                         fontWeight = FontWeight.Bold
                     )
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        painter = painterResource(id = FgIcons.ArrowForward),
                         contentDescription = null,
                         tint = accentColor,
                         modifier = Modifier.size(12.dp)

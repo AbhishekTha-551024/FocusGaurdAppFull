@@ -1,4 +1,6 @@
 package com.focusguard.app.ui.challenge
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -8,10 +10,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -64,7 +62,7 @@ fun SentenceTypingHeader(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Lock,
+                        painter = painterResource(id = FgIcons.Lock),
                         contentDescription = null,
                         tint = c.danger,
                         modifier = Modifier.size(16.dp)
@@ -105,7 +103,7 @@ fun SentenceTypingHeader(
                     .scale(if (secondsLeft <= 15 && timerStarted) scale else 1f)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Timer,
+                    painter = painterResource(id = FgIcons.Timer),
                     contentDescription = null,
                     tint = timerColor,
                     modifier = Modifier.size(13.dp)
@@ -138,7 +136,7 @@ fun SentenceTypingHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Default.Warning, contentDescription = null, tint = TimerRed, modifier = Modifier.size(14.dp))
+                    Icon(painter = painterResource(id = FgIcons.Warning), contentDescription = null, tint = TimerRed, modifier = Modifier.size(14.dp))
                     Text(
                         text = "App-switch detected! New paragraph assigned. Wait ${penaltyLeft}s",
                         color = TimerRed,

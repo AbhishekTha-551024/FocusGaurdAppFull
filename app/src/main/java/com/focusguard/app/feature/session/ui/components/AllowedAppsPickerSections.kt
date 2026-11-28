@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.session.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -7,11 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -41,7 +38,7 @@ internal fun AllowedAppsHeader(onDismiss: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
             Surface(shape = CircleShape, color = c.accentSoft, modifier = Modifier.size(40.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Shield, contentDescription = null, tint = c.accent, modifier = Modifier.size(sz.iconMd))
+                    Icon(painter = painterResource(id = FgIcons.Shield), contentDescription = null, tint = c.accent, modifier = Modifier.size(sz.iconMd))
                 }
             }
             Spacer(Modifier.width(FocusTheme.spacing.md))
@@ -60,7 +57,7 @@ internal fun AllowedAppsHeader(onDismiss: () -> Unit) {
             }
         }
         IconButton(onClick = onDismiss, modifier = Modifier.size(sz.touchTargetMin)) {
-            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.allowed_apps_close_cd), tint = c.textMuted)
+            Icon(painter = painterResource(id = FgIcons.Close), contentDescription = stringResource(R.string.allowed_apps_close_cd), tint = c.textMuted)
         }
     }
 }
@@ -95,7 +92,7 @@ internal fun EssentialAppsChipsSection(essentialApps: List<EssentialAppEntry>) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Icon(Icons.Default.Lock, contentDescription = null, tint = c.accent, modifier = Modifier.size(12.dp))
+                        Icon(painter = painterResource(id = FgIcons.Lock), contentDescription = null, tint = c.accent, modifier = Modifier.size(12.dp))
                         Text(entry.roleLabel, color = c.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }
@@ -160,7 +157,7 @@ internal fun EmptySelectionEssentialsBanner() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(Icons.Default.Info, contentDescription = null, tint = c.accent, modifier = Modifier.size(16.dp))
+            Icon(painter = painterResource(id = FgIcons.Info), contentDescription = null, tint = c.accent, modifier = Modifier.size(16.dp))
             Text(stringResource(R.string.allowed_apps_empty_banner), color = c.textSecondary, fontSize = 11.5.sp)
         }
     }

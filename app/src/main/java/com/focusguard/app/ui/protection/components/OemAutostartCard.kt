@@ -1,4 +1,6 @@
 package com.focusguard.app.ui.protection.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 
@@ -8,9 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Launch
-import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -53,7 +52,7 @@ fun OemAutostartCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.RocketLaunch,
+                        painter = painterResource(id = FgIcons.Rocket),
                         contentDescription = null,
                         tint = c.accent,
                         modifier = Modifier.size(16.dp)
@@ -113,7 +112,7 @@ fun OemAutostartCard(
                 )
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Launch,
+                    painter = painterResource(id = FgIcons.Launch),
                     contentDescription = null,
                     modifier = Modifier.size(16.dp)
                 )

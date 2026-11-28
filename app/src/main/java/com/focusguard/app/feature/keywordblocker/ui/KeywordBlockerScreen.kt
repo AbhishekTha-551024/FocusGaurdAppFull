@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.keywordblocker.ui
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import android.content.Context
@@ -9,9 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -107,7 +106,7 @@ fun KeywordBlockerScreen(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.size(56.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Block a Website", modifier = Modifier.size(28.dp))
+                    Icon(painter = painterResource(id = FgIcons.Add), contentDescription = "Block a Website", modifier = Modifier.size(28.dp))
                 }
             },
             containerColor = c.background
@@ -214,7 +213,7 @@ private fun EmptyKeywordState(onBlockClick: () -> Unit) {
                 .border(1.5.dp, c.accentBorder, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.Language, contentDescription = null, tint = c.accent, modifier = Modifier.size(44.dp))
+            Icon(painter = painterResource(id = FgIcons.Language), contentDescription = null, tint = c.accent, modifier = Modifier.size(44.dp))
         }
         Spacer(Modifier.height(20.dp))
         Text("No Websites Blocked Yet", color = c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
@@ -233,7 +232,7 @@ private fun EmptyKeywordState(onBlockClick: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(painter = painterResource(id = FgIcons.Add), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Block", fontWeight = FontWeight.Bold, fontSize = 14.sp)
         }

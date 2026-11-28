@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.settings.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import android.content.Context
 import android.content.Intent
@@ -7,8 +9,6 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -187,7 +187,7 @@ fun SettingsDialogsContainer(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Warning,
+                        painter = painterResource(id = FgIcons.Warning),
                         contentDescription = null,
                         tint = c.danger,
                         modifier = Modifier.size(24.dp)

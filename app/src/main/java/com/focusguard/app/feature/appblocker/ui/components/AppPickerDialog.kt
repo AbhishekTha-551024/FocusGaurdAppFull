@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.appblocker.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.background
@@ -7,9 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -103,7 +102,7 @@ private fun PickerHeader(onDismiss: () -> Unit) {
             Text(text = "Tap any app to add it to your 24/7 focus blocklist", color = c.textSecondary, fontSize = 12.sp)
         }
         IconButton(onClick = onDismiss) {
-            Icon(imageVector = Icons.Default.Close, contentDescription = "Close", tint = c.textSecondary)
+            Icon(painter = painterResource(id = FgIcons.Close), contentDescription = "Close", tint = c.textSecondary)
         }
     }
 }
@@ -197,7 +196,7 @@ private fun ConfirmBlockAppDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Default.Lock, contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
+                Icon(painter = painterResource(id = FgIcons.Lock), contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
                 Text("Block ${targetApp.appName}?", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         },

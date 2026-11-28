@@ -1,4 +1,6 @@
 package com.focusguard.app.ui.protection
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 
@@ -11,11 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -60,7 +57,7 @@ fun OemGuidanceScreen(
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                painter = painterResource(id = FgIcons.ArrowBack),
                                 contentDescription = "Back",
                                 tint = c.textPrimary
                             )
@@ -104,7 +101,7 @@ fun OemGuidanceScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.BatteryChargingFull,
+                                    painter = painterResource(id = FgIcons.BatteryCharging),
                                     contentDescription = null,
                                     tint = c.warning,
                                     modifier = Modifier.size(26.dp)
@@ -153,7 +150,7 @@ fun OemGuidanceScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = if (isBatteryOptimizationIgnored) Icons.Default.Check else Icons.Default.PowerSettingsNew,
+                                        painter = painterResource(id = if (isBatteryOptimizationIgnored) FgIcons.Check else FgIcons.Power),
                                         contentDescription = null,
                                         tint = if (isBatteryOptimizationIgnored) c.success else c.accent,
                                         modifier = Modifier.size(18.dp)

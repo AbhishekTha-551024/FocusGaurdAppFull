@@ -1,4 +1,6 @@
 package com.focusguard.app.ui.protection.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 
@@ -7,10 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -51,7 +49,7 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Lock,
+                            painter = painterResource(id = FgIcons.Lock),
                             contentDescription = null,
                             tint = c.accent,
                             modifier = Modifier.size(18.dp)
@@ -87,7 +85,7 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.TouchApp,
+                                painter = painterResource(id = FgIcons.Touch),
                                 contentDescription = null,
                                 tint = c.warning,
                                 modifier = Modifier.size(20.dp)
@@ -134,7 +132,7 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Favorite,
+                    painter = painterResource(id = FgIcons.Heart),
                     contentDescription = null,
                     tint = c.danger,
                     modifier = Modifier.size(20.dp)

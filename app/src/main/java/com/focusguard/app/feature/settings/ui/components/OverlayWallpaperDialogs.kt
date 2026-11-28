@@ -1,13 +1,11 @@
 package com.focusguard.app.feature.settings.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -178,7 +176,7 @@ fun OverlayCountdownIncreaseWarningDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Warning,
+                    painter = painterResource(id = FgIcons.Warning),
                     contentDescription = null,
                     tint = c.warning,
                     modifier = Modifier.size(22.dp)
@@ -277,10 +275,10 @@ fun OverlayBehaviorSettingRow(
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             IconButton(onClick = onEditClick, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit", tint = c.textSecondary, modifier = Modifier.size(16.dp))
+                Icon(painter = painterResource(id = FgIcons.Edit), contentDescription = "Edit", tint = c.textSecondary, modifier = Modifier.size(16.dp))
             }
             IconButton(onClick = onInfoClick, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Default.Info, contentDescription = "Info", tint = c.textMuted, modifier = Modifier.size(16.dp))
+                Icon(painter = painterResource(id = FgIcons.Info), contentDescription = "Info", tint = c.textMuted, modifier = Modifier.size(16.dp))
             }
         }
     }

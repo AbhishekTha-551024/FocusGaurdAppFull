@@ -1,11 +1,10 @@
 package com.focusguard.app.feature.settings.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -158,7 +157,7 @@ fun DistractionFeedControlCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Block,
+                    painter = painterResource(id = FgIcons.Block),
                     contentDescription = null,
                     tint = c.textPrimary,
                     modifier = Modifier.size(11.dp)
@@ -238,7 +237,7 @@ private fun DistractionSettingRow(
                 modifier = Modifier.size(32.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Info,
+                    painter = painterResource(id = FgIcons.Info),
                     contentDescription = "Info",
                     tint = c.textMuted,
                     modifier = Modifier.size(16.dp)

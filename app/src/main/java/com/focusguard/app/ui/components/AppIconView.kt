@@ -1,4 +1,6 @@
 package com.focusguard.app.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.Image
@@ -6,8 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Android
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -54,7 +54,7 @@ fun AppIconView(
             )
         } else {
             Icon(
-                imageVector = Icons.Default.Android,
+                painter = painterResource(id = FgIcons.Android),
                 contentDescription = null,
                 tint = c.textSecondary,
                 modifier = Modifier.size(size * 0.6f)

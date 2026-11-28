@@ -1,4 +1,6 @@
 package com.focusguard.app.ui.challenge
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 
@@ -9,10 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -82,7 +80,7 @@ fun PartnerApprovalPendingDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.People,
+                        painter = painterResource(id = FgIcons.People),
                         contentDescription = null,
                         tint = c.warning,
                         modifier = Modifier.size(28.dp)
@@ -124,7 +122,7 @@ fun PartnerApprovalPendingDialog(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.HourglassTop,
+                                painter = painterResource(id = FgIcons.Hourglass),
                                 contentDescription = null,
                                 tint = c.warning,
                                 modifier = Modifier.size(15.dp)
@@ -165,7 +163,7 @@ fun PartnerApprovalPendingDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Shield,
+                            painter = painterResource(id = FgIcons.Shield),
                             contentDescription = null,
                             tint = c.warning,
                             modifier = Modifier.size(16.dp)

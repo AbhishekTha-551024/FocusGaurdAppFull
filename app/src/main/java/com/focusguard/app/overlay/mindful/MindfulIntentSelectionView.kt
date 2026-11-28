@@ -1,6 +1,8 @@
 /** Mindful Pause intent journaling & conscious time allowance selector view. */
 
 package com.focusguard.app.overlay.mindful
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 
@@ -11,10 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -73,7 +71,7 @@ fun IntentSelectionView(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = Icons.Default.SelfImprovement,
+                    painter = painterResource(id = FgIcons.Mindful),
                     contentDescription = null,
                     tint = c.accent,
                     modifier = Modifier.size(28.dp)
@@ -141,7 +139,7 @@ fun IntentSelectionView(
                         )
                         if (isSelected) {
                             Icon(
-                                imageVector = Icons.Default.CheckCircle,
+                                painter = painterResource(id = FgIcons.CheckCircle),
                                 contentDescription = null,
                                 tint = c.accent,
                                 modifier = Modifier.size(18.dp)
@@ -178,7 +176,7 @@ fun IntentSelectionView(
                     )
                     if (isCustomActive) {
                         Icon(
-                            imageVector = Icons.Default.CheckCircle,
+                            painter = painterResource(id = FgIcons.CheckCircle),
                             contentDescription = null,
                             tint = c.accent,
                             modifier = Modifier.size(18.dp)
@@ -281,7 +279,7 @@ fun IntentSelectionView(
             shape = RoundedCornerShape(12.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Close,
+                painter = painterResource(id = FgIcons.Close),
                 contentDescription = null,
                 modifier = Modifier.size(16.dp)
             )

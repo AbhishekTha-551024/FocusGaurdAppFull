@@ -1,4 +1,6 @@
 package com.focusguard.app.ui.block
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import android.content.Context
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -7,9 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
@@ -32,7 +31,6 @@ import com.focusguard.app.feature.mindful.ui.MindfulAppsUiState
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.ui.theme.FocusGuardTheme
-import androidx.compose.material.icons.filled.SelfImprovement
 import kotlinx.coroutines.launch
 
 @Composable
@@ -123,7 +121,7 @@ fun BlockParentScreen(
                             )
                         },
                         icon = {
-                            Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(painter = painterResource(id = FgIcons.Block), contentDescription = null, modifier = Modifier.size(16.dp))
                         },
                         selectedContentColor = c.accent,
                         unselectedContentColor = c.textMuted
@@ -148,7 +146,7 @@ fun BlockParentScreen(
                             )
                         },
                         icon = {
-                            Icon(Icons.Default.SelfImprovement, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(painter = painterResource(id = FgIcons.Mindful), contentDescription = null, modifier = Modifier.size(16.dp))
                         },
                         selectedContentColor = c.accent,
                         unselectedContentColor = c.textMuted
@@ -173,7 +171,7 @@ fun BlockParentScreen(
                             )
                         },
                         icon = {
-                            Icon(Icons.Default.Language, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(painter = painterResource(id = FgIcons.Language), contentDescription = null, modifier = Modifier.size(16.dp))
                         },
                         selectedContentColor = c.accent,
                         unselectedContentColor = c.textMuted

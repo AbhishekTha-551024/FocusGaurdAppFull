@@ -1,13 +1,12 @@
 package com.focusguard.app.feature.keywordblocker.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -123,7 +122,7 @@ private fun DialogHeader(onDismiss: () -> Unit) {
             fontSize = 18.sp
         )
         IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-            Icon(Icons.Default.Close, contentDescription = "Close", tint = c.textSecondary)
+            Icon(painter = painterResource(id = FgIcons.Close), contentDescription = "Close", tint = c.textSecondary)
         }
     }
 }
@@ -218,7 +217,7 @@ private fun ConfirmBlockKeywordDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Lock,
+                    painter = painterResource(id = FgIcons.Lock),
                     contentDescription = null,
                     tint = c.accent,
                     modifier = Modifier.size(22.dp)

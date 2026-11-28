@@ -1,13 +1,13 @@
 package com.focusguard.app.feature.settings.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,14 +15,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.designsystem.feedback.LocalFocusFeedback
+import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.motion.FocusMotion
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 
@@ -77,10 +78,11 @@ fun SettingsActionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    leadingIcon: ImageVector? = null,
+    @DrawableRes leadingIcon: Int? = null,
     leadingTint: Color = FocusTheme.colors.accent,
     leadingBg: Color = FocusTheme.colors.accentSoft,
     trailingValue: String? = null,
+    showBadgeDot: Boolean = false,
     showChevron: Boolean = true
 ) {
     val c = FocusTheme.colors
@@ -102,7 +104,7 @@ fun SettingsActionRow(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = leadingIcon,
+                    painter = painterResource(id = leadingIcon),
                     contentDescription = null,
                     tint = leadingTint,
                     modifier = Modifier.size(20.dp)
@@ -110,14 +112,27 @@ fun SettingsActionRow(
             }
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = c.textPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = title,
+                    color = c.textPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (showBadgeDot) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(c.accent)
+                    )
+                }
+            }
             if (!subtitle.isNullOrBlank()) {
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -140,7 +155,7 @@ fun SettingsActionRow(
         }
         if (showChevron) {
             Icon(
-                imageVector = Icons.Default.ChevronRight,
+                painter = painterResource(id = FgIcons.ChevronRight),
                 contentDescription = null,
                 tint = c.textMuted,
                 modifier = Modifier.size(20.dp)
@@ -156,7 +171,7 @@ fun SettingsToggleRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    leadingIcon: ImageVector? = null,
+    @DrawableRes leadingIcon: Int? = null,
     leadingTint: Color = FocusTheme.colors.accent,
     leadingBg: Color = FocusTheme.colors.accentSoft
 ) {
@@ -191,7 +206,7 @@ fun SettingsToggleRow(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = leadingIcon,
+                    painter = painterResource(id = leadingIcon),
                     contentDescription = null,
                     tint = leadingTint,
                     modifier = Modifier.size(20.dp)

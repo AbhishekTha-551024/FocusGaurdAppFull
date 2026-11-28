@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.session.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -10,8 +12,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -182,7 +182,7 @@ private fun HudAppsBar(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Lock,
+                painter = painterResource(id = FgIcons.Lock),
                 contentDescription = null,
                 tint = c.textMuted,
                 modifier = Modifier.size(12.dp)
@@ -212,7 +212,7 @@ private fun HudAppsBar(
                     modifier = Modifier.size(42.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Phone, contentDescription = "Phone Calls", tint = c.accent, modifier = Modifier.size(20.dp))
+                        Icon(painter = painterResource(id = FgIcons.Phone), contentDescription = "Phone Calls", tint = c.accent, modifier = Modifier.size(20.dp))
                     }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -247,7 +247,7 @@ private fun HudStrictLockdownBadge() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Icon(imageVector = Icons.Default.Lock, contentDescription = null, tint = c.accent, modifier = Modifier.size(15.dp))
+            Icon(painter = painterResource(id = FgIcons.Lock), contentDescription = null, tint = c.accent, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(8.dp))
             Text("Strict Mode Active · Unlocks when timer ends", color = c.accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
         }

@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.settings.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -6,11 +8,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -88,7 +85,7 @@ fun SettingsProfileHeroCard(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Default.Shield,
+                        painter = painterResource(id = FgIcons.Shield),
                         contentDescription = null,
                         tint = c.accent,
                         modifier = Modifier.size(24.dp)
@@ -111,7 +108,7 @@ fun SettingsProfileHeroCard(
                     )
                     if (user != null) {
                         Icon(
-                            imageVector = Icons.Default.CheckCircle,
+                            painter = painterResource(id = FgIcons.CheckCircle),
                             contentDescription = stringResource(R.string.settings_profile_synced_status),
                             tint = c.success,
                             modifier = Modifier.size(16.dp)
@@ -175,7 +172,7 @@ fun SettingsProfileHeroCard(
         SettingsActionRow(
             title = stringResource(R.string.settings_row_challenge_mode),
             subtitle = challengeSubtitle,
-            leadingIcon = Icons.Default.Lock,
+            leadingIcon = FgIcons.Lock,
             leadingTint = if (uiState.isChallengeActive) c.accent else c.warning,
             leadingBg = if (uiState.isChallengeActive) c.accentSoft else c.warningSoft,
             trailingValue = if (uiState.isChallengeActive) stringResource(R.string.settings_status_on) else stringResource(R.string.settings_status_off),
@@ -188,7 +185,7 @@ fun SettingsProfileHeroCard(
         SettingsActionRow(
             title = stringResource(R.string.settings_row_protection_readiness),
             subtitle = if (allGuardsReady) "Accessibility & Display Overlay active" else "Tap to refresh service permissions",
-            leadingIcon = Icons.Default.VerifiedUser,
+            leadingIcon = FgIcons.VerifiedUser,
             leadingTint = if (allGuardsReady) c.success else c.danger,
             leadingBg = if (allGuardsReady) c.successSoft else c.dangerSoft,
             trailingValue = if (allGuardsReady) stringResource(R.string.settings_status_ready) else stringResource(R.string.settings_status_needs_setup),

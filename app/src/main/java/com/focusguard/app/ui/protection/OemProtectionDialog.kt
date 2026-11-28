@@ -1,4 +1,6 @@
 package com.focusguard.app.ui.protection
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 
@@ -10,11 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -90,7 +87,7 @@ fun OemProtectionDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.BatteryChargingFull,
+                                painter = painterResource(id = FgIcons.BatteryCharging),
                                 contentDescription = null,
                                 tint = c.warning,
                                 modifier = Modifier.size(30.dp)
@@ -136,7 +133,7 @@ fun OemProtectionDialog(
                             .size(32.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            painter = painterResource(id = FgIcons.Close),
                             contentDescription = "Close",
                             tint = c.textSecondary,
                             modifier = Modifier.size(18.dp)
@@ -167,7 +164,7 @@ fun OemProtectionDialog(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Info,
+                                painter = painterResource(id = FgIcons.Info),
                                 contentDescription = null,
                                 tint = c.warning,
                                 modifier = Modifier
@@ -246,7 +243,7 @@ fun OemProtectionDialog(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Shield,
+                            painter = painterResource(id = FgIcons.Shield),
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )

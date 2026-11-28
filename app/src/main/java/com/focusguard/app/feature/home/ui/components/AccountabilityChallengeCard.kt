@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.home.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -6,12 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.SupervisorAccount
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -103,7 +99,7 @@ fun AccountabilityChallengeCard(
                             modifier = Modifier.height(30.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                painter = painterResource(id = FgIcons.Close),
                                 contentDescription = null,
                                 tint = c.danger,
                                 modifier = Modifier.size(13.dp)
@@ -128,7 +124,7 @@ fun AccountabilityChallengeCard(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.SupervisorAccount,
+                                    painter = painterResource(id = FgIcons.Supervisor),
                                     contentDescription = null,
                                     tint = c.warning,
                                     modifier = Modifier.size(20.dp)
@@ -169,7 +165,7 @@ fun AccountabilityChallengeCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = if (isPartnerTier) Icons.Default.SupervisorAccount else Icons.Default.Lock,
+                        painter = painterResource(id = if (isPartnerTier) FgIcons.Supervisor else FgIcons.Lock),
                         contentDescription = null,
                         tint = if (isPartnerTier) c.warning else c.accent,
                         modifier = Modifier.size(11.dp)
@@ -213,7 +209,7 @@ fun AccountabilityChallengeCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.LockOpen,
+                            painter = painterResource(id = FgIcons.LockOpen),
                             contentDescription = null,
                             tint = c.warning,
                             modifier = Modifier.size(22.dp)
@@ -244,7 +240,7 @@ fun AccountabilityChallengeCard(
                         modifier = Modifier.height(34.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            painter = painterResource(id = FgIcons.Add),
                             contentDescription = null,
                             tint = c.onAccent,
                             modifier = Modifier.size(15.dp)
@@ -271,7 +267,7 @@ fun AccountabilityChallengeCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.LockOpen,
+                        painter = painterResource(id = FgIcons.LockOpen),
                         contentDescription = null,
                         tint = c.warning,
                         modifier = Modifier.size(11.dp)

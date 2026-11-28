@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.schedules.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import android.app.TimePickerDialog
@@ -6,9 +8,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -72,7 +71,7 @@ fun AddCustomScheduleDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("Create Focus Schedule", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Icon(imageVector = Icons.Default.Schedule, contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
+                    Icon(painter = painterResource(id = FgIcons.Schedule), contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
                 }
 
                 SchedulePresetsRow(
@@ -205,7 +204,7 @@ private fun ScheduleAllowedAppsTrigger(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = c.success, modifier = Modifier.size(16.dp))
+                Icon(painter = painterResource(id = FgIcons.CheckCircle), contentDescription = null, tint = c.success, modifier = Modifier.size(16.dp))
                 Text(
                     text = if (allowedCount == 0) "Block all apps · Tap to allow exceptions" else "$allowedCount apps allowed",
                     color = if (allowedCount == 0) c.textPrimary else c.success,
@@ -232,7 +231,7 @@ private fun ScheduleConfirmDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(imageVector = Icons.Default.Schedule, contentDescription = null, tint = c.warning, modifier = Modifier.size(22.dp))
+                Icon(painter = painterResource(id = FgIcons.Schedule), contentDescription = null, tint = c.warning, modifier = Modifier.size(22.dp))
                 Text("Activate Focus Schedule?", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         },

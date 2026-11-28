@@ -1,24 +1,19 @@
 package com.focusguard.app.ui.navigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.material.icons.filled.Settings
+import androidx.annotation.DrawableRes
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.theme.*
 
-enum class MainTab(val title: String, val icon: ImageVector) {
-    HOME("Home", Icons.Default.Home),
-    BLOCK("Block", Icons.Default.Block),
-    LIMITS("Limits", Icons.Default.HourglassTop),
-    SETTINGS("Settings", Icons.Default.Settings)
+enum class MainTab(val title: String, @DrawableRes val icon: Int) {
+    HOME("Home", FgIcons.Home),
+    BLOCK("Block", FgIcons.Block),
+    LIMITS("Limits", FgIcons.Hourglass),
+    SETTINGS("Settings", FgIcons.Settings)
 }
 
 @Composable
@@ -49,10 +44,10 @@ fun MainBottomBar(
                                 }
                             }
                         ) {
-                            Icon(imageVector = tab.icon, contentDescription = tab.title)
+                            Icon(painter = painterResource(id = tab.icon), contentDescription = tab.title)
                         }
                     } else {
-                        Icon(imageVector = tab.icon, contentDescription = tab.title)
+                        Icon(painter = painterResource(id = tab.icon), contentDescription = tab.title)
                     }
                 },
                 label = {

@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.settings.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -7,9 +9,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -81,7 +80,7 @@ fun OverlayWallpaperThemeDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = c.accentSoft, contentColor = c.accent),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(15.dp), tint = c.accent)
+                        Icon(painter = painterResource(id = FgIcons.Image), contentDescription = null, modifier = Modifier.size(15.dp), tint = c.accent)
                         Spacer(Modifier.width(6.dp))
                         Text("Custom Photo", color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
@@ -93,7 +92,7 @@ fun OverlayWallpaperThemeDialog(
                             colors = ButtonDefaults.buttonColors(containerColor = c.dangerSoft, contentColor = c.danger),
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(15.dp), tint = c.danger)
+                            Icon(painter = painterResource(id = FgIcons.Delete), contentDescription = null, modifier = Modifier.size(15.dp), tint = c.danger)
                             Spacer(Modifier.width(6.dp))
                             Text("Reset Preset", color = c.danger, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }

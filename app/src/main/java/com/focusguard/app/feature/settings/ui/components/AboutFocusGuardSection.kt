@@ -1,4 +1,5 @@
 package com.focusguard.app.feature.settings.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
@@ -6,8 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -28,7 +27,7 @@ fun AboutFocusGuardSection(modifier: Modifier = Modifier) {
             SettingsActionRow(
                 title = stringResource(R.string.settings_privacy_title),
                 subtitle = stringResource(R.string.settings_privacy_summary),
-                leadingIcon = Icons.Default.PrivacyTip,
+                leadingIcon = FgIcons.Privacy,
                 leadingTint = c.success,
                 leadingBg = c.successSoft,
                 onClick = { expanded = !expanded }

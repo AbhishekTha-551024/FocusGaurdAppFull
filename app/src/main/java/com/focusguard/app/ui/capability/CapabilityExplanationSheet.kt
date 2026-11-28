@@ -1,5 +1,6 @@
 package com.focusguard.app.ui.capability
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -7,17 +8,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -26,6 +22,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.focusguard.app.capability.Capability
 import com.focusguard.app.capability.CapabilityDetails
+import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,7 +65,7 @@ fun CapabilityExplanationDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = getCapabilityIcon(details.capability),
+                        painter = painterResource(id = getCapabilityIcon(details.capability)),
                         contentDescription = null,
                         tint = c.accent,
                         modifier = Modifier.size(34.dp)
@@ -140,7 +137,7 @@ fun CapabilityExplanationDialog(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.CheckCircle,
+                                    painter = painterResource(id = FgIcons.CheckCircle),
                                     contentDescription = null,
                                     tint = c.accent,
                                     modifier = Modifier
@@ -173,7 +170,7 @@ fun CapabilityExplanationDialog(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Lock,
+                            painter = painterResource(id = FgIcons.Lock),
                             contentDescription = null,
                             tint = c.accent,
                             modifier = Modifier.size(20.dp)
@@ -229,14 +226,15 @@ fun CapabilityExplanationDialog(
     }
 }
 
-fun getCapabilityIcon(capability: Capability): ImageVector {
+@DrawableRes
+fun getCapabilityIcon(capability: Capability): Int {
     return when (capability) {
-        Capability.ACCESSIBILITY -> Icons.Default.Visibility
-        Capability.USAGE_ACCESS -> Icons.Default.Timer
-        Capability.OVERLAY -> Icons.Default.Layers
-        Capability.DEVICE_ADMIN -> Icons.Default.Security
-        Capability.NOTIFICATIONS -> Icons.Default.Notifications
-        Capability.BATTERY_OPTIMIZATION -> Icons.Default.BatterySaver
-        Capability.OEM_BACKGROUND -> Icons.Default.PhoneAndroid
+        Capability.ACCESSIBILITY -> FgIcons.Visibility
+        Capability.USAGE_ACCESS -> FgIcons.Timer
+        Capability.OVERLAY -> FgIcons.Layers
+        Capability.DEVICE_ADMIN -> FgIcons.Security
+        Capability.NOTIFICATIONS -> FgIcons.Notifications
+        Capability.BATTERY_OPTIMIZATION -> FgIcons.BatterySaver
+        Capability.OEM_BACKGROUND -> FgIcons.Device
     }
 }

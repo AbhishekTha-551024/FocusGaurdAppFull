@@ -1,4 +1,5 @@
 package com.focusguard.app.overlay.standard
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -11,17 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -37,12 +27,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.designsystem.theme.highContrastForeground
@@ -80,25 +71,26 @@ internal fun resolveAccentColor(severity: BlockSeverity): Color {
     }
 }
 
-internal fun resolveSeverityIcon(reason: BlockReason): ImageVector = when (reason) {
+@DrawableRes
+internal fun resolveSeverityIcon(reason: BlockReason): Int = when (reason) {
     is BlockReason.UninstallProtection,
     is BlockReason.DeviceAdminDeactivation,
     is BlockReason.AccessibilityDisableAttempt,
-    is BlockReason.AntiCloner -> Icons.Default.Security
+    is BlockReason.AntiCloner -> FgIcons.Security
     is BlockReason.SettingsTamper,
-    is BlockReason.DeepFocusOrLockdown -> Icons.Default.Lock
+    is BlockReason.DeepFocusOrLockdown -> FgIcons.Lock
     is BlockReason.KeywordDetected,
     is BlockReason.AdultSite,
-    is BlockReason.UnsupportedBrowser -> Icons.Default.Language
-    is BlockReason.IncognitoBlocked -> Icons.Default.VisibilityOff
-    is BlockReason.ReelsOrShortsBlocked -> Icons.Default.PlayCircle
-    is BlockReason.ScheduleBlock -> Icons.Default.Schedule
+    is BlockReason.UnsupportedBrowser -> FgIcons.Language
+    is BlockReason.IncognitoBlocked -> FgIcons.VisibilityOff
+    is BlockReason.ReelsOrShortsBlocked -> FgIcons.PlayCircle
+    is BlockReason.ScheduleBlock -> FgIcons.Schedule
     is BlockReason.TimeLimitReached,
     is BlockReason.MindfulPause,
-    is BlockReason.MindfulAllowanceEnded -> Icons.Default.HourglassTop
+    is BlockReason.MindfulAllowanceEnded -> FgIcons.Hourglass
     is BlockReason.HardBlockedApp,
     is BlockReason.NewAppInstallBlock,
-    BlockReason.OverlayPreview -> Icons.Default.Block
+    BlockReason.OverlayPreview -> FgIcons.Block
 }
 
 @Composable
@@ -188,7 +180,7 @@ internal fun BlockExitButton(
             .height(50.dp)
     ) {
         Icon(
-            imageVector = if (enabled) Icons.Default.CheckCircle else Icons.Default.Lock,
+            painter = painterResource(id = if (enabled) FgIcons.CheckCircle else FgIcons.Lock),
             contentDescription = null,
             tint = if (enabled) activeFg else c.textMuted,
             modifier = Modifier.size(18.dp)
@@ -218,7 +210,7 @@ internal fun BlockSecondaryActionButton(
             .height(44.dp)
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+            painter = painterResource(id = FgIcons.ArrowBack),
             contentDescription = null,
             tint = c.textPrimary,
             modifier = Modifier.size(16.dp)

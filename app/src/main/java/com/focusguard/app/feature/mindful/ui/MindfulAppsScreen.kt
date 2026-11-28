@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.mindful.ui
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import android.content.Context
@@ -6,9 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -120,12 +119,12 @@ private fun MindfulSearchField(
         onValueChange = onQueryChange,
         placeholder = { Text("Search communication / work apps...", color = c.textMuted, fontSize = 13.sp) },
         leadingIcon = {
-            Icon(Icons.Default.Search, contentDescription = null, tint = c.textMuted, modifier = Modifier.size(18.dp))
+            Icon(painter = painterResource(id = FgIcons.Search), contentDescription = null, tint = c.textMuted, modifier = Modifier.size(18.dp))
         },
         trailingIcon = {
             if (query.isNotBlank()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = "Clear", tint = c.textMuted, modifier = Modifier.size(16.dp))
+                    Icon(painter = painterResource(id = FgIcons.Close), contentDescription = "Clear", tint = c.textMuted, modifier = Modifier.size(16.dp))
                 }
             }
         },

@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.session.ui
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -8,9 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -164,7 +163,7 @@ fun DeepFocusScreen(
                 HoldToLockButton(
                     text = stringResource(R.string.deep_focus_hold_to_lock, FocusDialGeometry.formatDurationSummary(currentMins)),
                     holdHintText = stringResource(R.string.deep_focus_hold_hint),
-                    icon = Icons.Default.Lock,
+                    icon = FgIcons.Lock,
                     enabled = !isStarting,
                     onConfirmed = {
                         if (!isStarting) {
@@ -235,7 +234,7 @@ private fun DeepFocusTopBar(
                 .background(c.surface2)
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                painter = painterResource(id = FgIcons.ArrowBack),
                 contentDescription = stringResource(R.string.deep_focus_back_cd),
                 tint = c.textPrimary
             )

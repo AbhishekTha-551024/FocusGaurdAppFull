@@ -1,10 +1,10 @@
 package com.focusguard.app.feature.settings.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -104,7 +104,7 @@ fun OverlayWallpaperCard(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         border = BorderStroke(1.dp, c.accentBorder)
                     ) {
-                        Icon(Icons.Default.Wallpaper, contentDescription = null, modifier = Modifier.size(15.dp), tint = c.accent)
+                        Icon(painter = painterResource(id = FgIcons.Wallpaper), contentDescription = null, modifier = Modifier.size(15.dp), tint = c.accent)
                         Spacer(Modifier.width(6.dp))
                         Text("Wallpaper & Dim", fontSize = 12.sp, color = c.textPrimary, maxLines = 1)
                     }
@@ -116,7 +116,7 @@ fun OverlayWallpaperCard(
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                     ) {
-                        Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(15.dp), tint = c.onAccent)
+                        Icon(painter = painterResource(id = FgIcons.Visibility), contentDescription = null, modifier = Modifier.size(15.dp), tint = c.onAccent)
                         Spacer(Modifier.width(6.dp))
                         Text("Preview", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = c.onAccent)
                     }
@@ -140,7 +140,7 @@ fun OverlayWallpaperCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.PhoneAndroid,
+                    painter = painterResource(id = FgIcons.Device),
                     contentDescription = null,
                     tint = c.accent,
                     modifier = Modifier.size(11.dp)

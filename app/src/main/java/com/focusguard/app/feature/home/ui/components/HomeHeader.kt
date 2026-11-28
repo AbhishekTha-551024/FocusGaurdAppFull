@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.home.ui.components
+import androidx.compose.ui.res.painterResource
+import com.focusguard.app.core.designsystem.icons.FgIcons
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -7,10 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.LockClock
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -119,7 +117,7 @@ fun HomeHeader(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Default.AccountCircle,
+                        painter = painterResource(id = FgIcons.Account),
                         contentDescription = "Account",
                         tint = c.textSecondary,
                         modifier = Modifier.size(20.dp)
@@ -143,7 +141,7 @@ fun HomeHeader(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.LockClock,
+                        painter = painterResource(id = FgIcons.LockClock),
                         contentDescription = "Deep Focus",
                         tint = c.accent,
                         modifier = Modifier.size(17.dp)

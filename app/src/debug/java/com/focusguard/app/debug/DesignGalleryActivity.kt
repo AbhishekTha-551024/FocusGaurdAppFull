@@ -16,12 +16,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.designsystem.components.FocusSplashVariant
 import com.focusguard.app.core.designsystem.components.FocusSplashVisualContent
 import com.focusguard.app.core.designsystem.components.dial.FocusDial
 import com.focusguard.app.core.designsystem.components.dial.FocusDialFineTuneDialog
+import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.theme.*
 import com.focusguard.app.domain.model.ThemeMode
 import kotlin.math.max
@@ -142,6 +146,67 @@ private fun DesignGalleryContent(
             Text("Title Medium · Grouped Row Title", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
             Text("Body Medium · Subtitle & Rationale", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
             Text("Label Small · Section Meta", style = MaterialTheme.typography.labelSmall, color = c.textMuted)
+        }
+
+        SectionCard(title = "Custom FgIcons Sheet (${FgIcons.catalog.size} vectors · Active Theme)") {
+            IconSheetGrid(palette = c)
+        }
+
+        val alternatePalette = if (c.isDark) FocusLightColors else FocusObsidianColors
+        SectionCard(
+            title = if (c.isDark) "Custom FgIcons Sheet (Light Preview)" else "Custom FgIcons Sheet (True Black Preview)"
+        ) {
+            IconSheetGrid(palette = alternatePalette)
+        }
+    }
+}
+
+@Composable
+private fun IconSheetGrid(palette: FocusColors) {
+    val rows = FgIcons.catalog.chunked(4)
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = palette.background,
+        border = BorderStroke(1.dp, palette.borderSubtle),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            rows.forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    rowItems.forEach { (name, resId) ->
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(palette.surface1)
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(id = resId),
+                                contentDescription = name,
+                                tint = palette.textPrimary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Text(
+                                text = name,
+                                color = palette.textSecondary,
+                                fontSize = 9.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
         }
     }
 }
