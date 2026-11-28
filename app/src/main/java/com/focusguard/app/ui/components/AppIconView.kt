@@ -1,7 +1,6 @@
 package com.focusguard.app.ui.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
-
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -14,15 +13,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.focusguard.app.utils.AppIconLoader
-
-private val Navy700 = FocusObsidianColors.surface2
-private val White60 = FocusObsidianColors.textSecondary
 
 @Composable
 fun AppIconView(
@@ -30,6 +24,7 @@ fun AppIconView(
     modifier: Modifier = Modifier,
     size: Dp = 44.dp
 ) {
+    val c = FocusTheme.colors
     val context = LocalContext.current
     val cachedBitmap = remember(packageName) { AppIconLoader.getCachedIcon(packageName) }
     var iconBitmap by remember(packageName) { mutableStateOf(cachedBitmap) }
@@ -47,7 +42,7 @@ fun AppIconView(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(12.dp))
-            .background(Navy700),
+            .background(c.surface2),
         contentAlignment = Alignment.Center
     ) {
         val bmp = iconBitmap
@@ -61,7 +56,7 @@ fun AppIconView(
             Icon(
                 imageVector = Icons.Default.Android,
                 contentDescription = null,
-                tint = White60,
+                tint = c.textSecondary,
                 modifier = Modifier.size(size * 0.6f)
             )
         }

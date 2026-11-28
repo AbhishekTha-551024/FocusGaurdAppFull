@@ -6,8 +6,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
 /**
- * Single source of truth for FocusGuard's dark palette, derived structurally from the
- * Alarmy dark UI reference and tuned for FocusGuard brand identity and WCAG AA contrast (>= 4.5:1).
+ * Single source of truth for FocusGuard's Light & Dark palettes, structurally inspired by
+ * calm utility surfaces while maintaining FocusGuard's brand identity and WCAG AA (>= 4.5:1).
  */
 @Immutable
 data class FocusColors(
@@ -37,7 +37,8 @@ data class FocusColors(
     val dangerSoft: Color,
     val dangerFill: Color,
     val switchTrackOff: Color,
-    val switchThumb: Color
+    val switchThumb: Color,
+    val isDark: Boolean
 )
 
 /**
@@ -87,12 +88,44 @@ val FocusObsidianColors = FocusColors(
     dangerSoft = Color(0xFF2E1218),
     dangerFill = Color(0xFFC81E3A),       //  5.65:1 vs #FFFFFF
     switchTrackOff = Color(0xFF30323B),
-    switchThumb = Color(0xFFF7F8FA)
+    switchThumb = Color(0xFFF7F8FA),
+    isDark = true
+)
+
+val FocusLightColors = FocusColors(
+    background = Color(0xFFF3F5F8),
+    surface1 = Color(0xFFFFFFFF),
+    surface2 = Color(0xFFEAEFF5),
+    surface3 = Color(0xFFDCE3EC),
+    borderSubtle = Color(0xFFDCE2EA),
+    borderStrong = Color(0xFFB5C0CE),
+    divider = Color(0xFFE4E9F0),
+    textPrimary = Color(0xFF0D141C),      // 17.5:1 vs #FFFFFF
+    textSecondary = Color(0xFF3B4756),    //  8.8:1 vs #FFFFFF
+    textMuted = Color(0xFF4D5968),        //  6.7:1 vs #FFFFFF, 5.5:1 vs #DCE3EC
+    textDisabled = Color(0xFF525E6D),     //  6.2:1 vs #FFFFFF, 5.2:1 vs #EAEFF5
+    accent = Color(0xFF076A85),           //  6.07:1 vs #FFFFFF, 5.54:1 vs #F3F5F8
+    onAccent = Color(0xFFFFFFFF),         //  6.07:1 vs #076A85
+    accentSoft = Color(0xFFE0F3F9),
+    accentBorder = Color(0x66076A85),
+    success = Color(0xFF0D7A54),          //  5.27:1 vs #FFFFFF
+    onSuccess = Color(0xFFFFFFFF),        //  5.27:1 vs #0D7A54
+    successSoft = Color(0xFFE2F6EE),
+    warning = Color(0xFF945600),          //  6.14:1 vs #FFFFFF
+    onWarning = Color(0xFFFFFFFF),        //  6.14:1 vs #945600
+    warningSoft = Color(0xFFFEF3DC),
+    danger = Color(0xFFC81E3A),           //  5.65:1 vs #FFFFFF
+    onDanger = Color(0xFFFFFFFF),         //  5.65:1 vs dangerFill
+    dangerSoft = Color(0xFFFCE8EC),
+    dangerFill = Color(0xFFC81E3A),       //  5.65:1 vs #FFFFFF
+    switchTrackOff = Color(0xFFC7D0DC),
+    switchThumb = Color(0xFFFFFFFF),
+    isDark = false
 )
 
 fun dialColorsFor(colors: FocusColors): DialColors = DialColors(
-    ringTrack = colors.surface2,
-    tickMinor = colors.textDisabled.copy(alpha = 0.55f),
+    ringTrack = if (colors.isDark) colors.surface2 else colors.surface3,
+    tickMinor = colors.textMuted.copy(alpha = if (colors.isDark) 0.55f else 0.60f),
     tickMajor = colors.textSecondary,
     numeralText = colors.textMuted,
     numeralActiveText = colors.textPrimary,
@@ -100,7 +133,7 @@ fun dialColorsFor(colors: FocusColors): DialColors = DialColors(
     sweepArcActive = colors.accent,
     centerDisc = colors.surface1,
     centerBorder = colors.borderStrong,
-    ambientGlowInner = colors.accent.copy(alpha = 0.14f),
+    ambientGlowInner = colors.accent.copy(alpha = if (colors.isDark) 0.14f else 0.10f),
     ambientGlowOuter = Color.Transparent,
     handleFill = colors.accent,
     handleCore = colors.onAccent

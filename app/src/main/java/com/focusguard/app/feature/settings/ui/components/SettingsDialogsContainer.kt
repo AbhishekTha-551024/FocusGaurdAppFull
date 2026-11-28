@@ -178,6 +178,7 @@ fun SettingsDialogsContainer(
 
     // ── DIRECT UNINSTALL CONFIRMATION DIALOG ──
     if (uiState.showUninstallConfirmDialog) {
+        val c = FocusTheme.colors
         AlertDialog(
             onDismissRequest = onDismissUninstallConfirmDialog,
             title = {
@@ -188,12 +189,12 @@ fun SettingsDialogsContainer(
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = null,
-                        tint = Rose400,
+                        tint = c.danger,
                         modifier = Modifier.size(24.dp)
                     )
                     Text(
                         text = "Uninstall FocusGuard?",
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
                     )
@@ -202,7 +203,7 @@ fun SettingsDialogsContainer(
             text = {
                 Text(
                     text = "Uninstall Protection is currently inactive. You can proceed directly to the uninstaller.",
-                    color = White90,
+                    color = c.textSecondary,
                     fontSize = 13.5.sp,
                     lineHeight = 19.sp
                 )
@@ -217,17 +218,17 @@ fun SettingsDialogsContainer(
                         }
                     },
                     enabled = !isSubmitting,
-                    colors = ButtonDefaults.buttonColors(containerColor = FocusTheme.colors.dangerFill, contentColor = FocusTheme.colors.onDanger)
+                    colors = ButtonDefaults.buttonColors(containerColor = c.dangerFill, contentColor = c.onDanger)
                 ) {
-                    Text("Proceed to Uninstall", color = FocusTheme.colors.onDanger, fontWeight = FontWeight.Bold)
+                    Text("Proceed to Uninstall", color = c.onDanger, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = onDismissUninstallConfirmDialog) {
-                    Text("Cancel", color = White60)
+                    Text("Cancel", color = c.textSecondary)
                 }
             },
-            containerColor = Forest800,
+            containerColor = c.surface1,
             shape = RoundedCornerShape(18.dp)
         )
     }

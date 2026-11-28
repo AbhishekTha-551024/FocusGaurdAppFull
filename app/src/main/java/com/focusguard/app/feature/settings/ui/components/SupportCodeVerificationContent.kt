@@ -1,7 +1,5 @@
 package com.focusguard.app.feature.settings.ui.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
-
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,7 +10,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -21,13 +18,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.common.validator.InputValidator
 import com.focusguard.app.core.common.validator.ValidationResult
-import com.focusguard.app.core.designsystem.theme.SupportAccent
-import com.focusguard.app.core.designsystem.theme.SupportBorder
-import com.focusguard.app.core.designsystem.theme.SupportMuted
-import com.focusguard.app.core.designsystem.theme.SupportSurfaceRaised
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.security.SupportVerificationResult
 
-private val AccentRose = FocusObsidianColors.danger
 private const val PASSCODE_LENGTH = 6
 
 /**
@@ -91,9 +84,10 @@ fun SupportCodeVerificationContent(
 
 @Composable
 private fun PasscodeLockCard(cooldownRemainingSeconds: Long) {
+    val c = FocusTheme.colors
     val remainingMins = (cooldownRemainingSeconds / 60) + 1
     Card(
-        colors = CardDefaults.cardColors(containerColor = AccentRose.copy(alpha = 0.12f)),
+        colors = CardDefaults.cardColors(containerColor = c.dangerSoft),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -104,14 +98,14 @@ private fun PasscodeLockCard(cooldownRemainingSeconds: Long) {
             Icon(
                 imageVector = Icons.Default.Lock,
                 contentDescription = null,
-                tint = AccentRose,
+                tint = c.danger,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = "Too many wrong attempts. Code entry locked for $remainingMins more minute(s).",
                 fontSize = 12.sp,
-                color = AccentRose
+                color = c.danger
             )
         }
     }
@@ -126,6 +120,7 @@ private fun PasscodeInputCard(
     onVerifyCode: (String) -> SupportVerificationResult,
     onVerificationResult: (SupportVerificationResult) -> Unit
 ) {
+    val c = FocusTheme.colors
     var inputCode by remember { mutableStateOf("") }
     // One verification per distinct code: typing the 6th digit auto-submits, so the button must
     // not burn a second wrong-attempt slot for the very same value.
@@ -171,15 +166,15 @@ private fun PasscodeInputCard(
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
             textAlign = TextAlign.Center,
-            color = Color.White
+            color = c.textPrimary
         ),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = SupportAccent,
-            unfocusedBorderColor = SupportBorder,
-            focusedLabelColor = SupportAccent,
-            unfocusedLabelColor = SupportMuted,
-            focusedContainerColor = SupportSurfaceRaised,
-            unfocusedContainerColor = SupportSurfaceRaised
+            focusedBorderColor = c.accent,
+            unfocusedBorderColor = c.borderStrong,
+            focusedLabelColor = c.accent,
+            unfocusedLabelColor = c.textMuted,
+            focusedContainerColor = c.surface2,
+            unfocusedContainerColor = c.surface2
         ),
         shape = RoundedCornerShape(12.dp)
     )
@@ -189,7 +184,7 @@ private fun PasscodeInputCard(
         Text(
             text = error,
             fontSize = 12.sp,
-            color = AccentRose,
+            color = c.danger,
             textAlign = TextAlign.Center
         )
     }
@@ -208,14 +203,14 @@ private fun PasscodeInputCard(
             }
         },
         enabled = inputCode.length == PASSCODE_LENGTH,
-        colors = ButtonDefaults.buttonColors(containerColor = SupportAccent),
+        colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
             text = if (alreadyChecked) "Re-check Passcode" else "Verify Passcode",
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF07090E)
+            color = c.onAccent
         )
     }
 }

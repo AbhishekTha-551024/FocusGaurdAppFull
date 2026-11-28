@@ -18,10 +18,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.focusguard.app.R
-import com.focusguard.app.core.designsystem.theme.Amber400
-import com.focusguard.app.core.designsystem.theme.Forest800
-import com.focusguard.app.core.designsystem.theme.Forest900
-import com.focusguard.app.core.designsystem.theme.White60
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.domain.model.FocusFeature
 import com.focusguard.app.domain.model.GuardCapability
 import com.focusguard.app.domain.model.PermissionGateResult
@@ -33,6 +30,7 @@ fun JitPermissionGateSheet(
     viewModel: JitPermissionGateViewModel,
     onRestoredGrant: ((FocusFeature) -> Unit)? = null
 ) {
+    val c = FocusTheme.colors
     val context = LocalContext.current
     val notifLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -49,8 +47,8 @@ fun JitPermissionGateSheet(
 
     ModalBottomSheet(
         onDismissRequest = { viewModel.dismiss() },
-        containerColor = Forest800,
-        contentColor = Color.White
+        containerColor = c.surface1,
+        contentColor = c.textPrimary
     ) {
         Column(
             modifier = Modifier
@@ -62,19 +60,19 @@ fun JitPermissionGateSheet(
                 text = stringResource(R.string.jit_gate_title, uiState.featureLabel),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = c.textPrimary
             )
             Text(
                 text = stringResource(R.string.jit_gate_subtitle),
                 fontSize = 13.sp,
-                color = White60
+                color = c.textSecondary
             )
 
             when (result) {
                 is PermissionGateResult.BlockedByOs -> {
-                    Text(text = result.reason, color = Amber400, fontSize = 13.sp)
+                    Text(text = result.reason, color = c.warning, fontSize = 13.sp)
                     TextButton(onClick = { viewModel.dismiss() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.jit_not_now), color = White60)
+                        Text(stringResource(R.string.jit_not_now), color = c.textSecondary)
                     }
                 }
                 is PermissionGateResult.NeedsRationale -> {
@@ -87,14 +85,14 @@ fun JitPermissionGateSheet(
                     }
                     Button(
                         onClick = { viewModel.acknowledgeRationale() },
-                        colors = ButtonDefaults.buttonColors(containerColor = Amber400),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.warning, contentColor = c.onWarning),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(stringResource(R.string.jit_continue_to_settings), color = Color.Black, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.jit_continue_to_settings), color = c.onWarning, fontWeight = FontWeight.Bold)
                     }
                     TextButton(onClick = { viewModel.dismiss() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.jit_not_now), color = White60)
+                        Text(stringResource(R.string.jit_not_now), color = c.textSecondary)
                     }
                 }
                 is PermissionGateResult.NeedsSettings -> {
@@ -108,7 +106,7 @@ fun JitPermissionGateSheet(
                             onClick = { context.startActivity(viewModel.appInfoIntent()) },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(stringResource(R.string.jit_open_app_info), color = Amber400)
+                            Text(stringResource(R.string.jit_open_app_info), color = c.warning)
                         }
                     }
                     result.missing.forEach { cap ->
@@ -124,19 +122,19 @@ fun JitPermissionGateSheet(
                                     }
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Amber400),
+                            colors = ButtonDefaults.buttonColors(containerColor = c.warning, contentColor = c.onWarning),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = "${stringResource(R.string.jit_grant_permission)}: ${capabilityTitle(cap)}",
-                                color = Color.Black,
+                                color = c.onWarning,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                     }
                     TextButton(onClick = { viewModel.dismiss() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.jit_not_now), color = White60)
+                        Text(stringResource(R.string.jit_not_now), color = c.textSecondary)
                     }
                 }
                 PermissionGateResult.Granted -> Unit
@@ -148,12 +146,13 @@ fun JitPermissionGateSheet(
 
 @Composable
 private fun CapabilityMissingList(missing: List<GuardCapability>) {
+    val c = FocusTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         missing.forEach { cap ->
-            Surface(color = Forest900, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = c.surface2, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(text = capabilityTitle(cap), fontWeight = FontWeight.SemiBold, color = Color.White, fontSize = 14.sp)
-                    Text(text = capabilityDesc(cap), color = White60, fontSize = 12.sp)
+                    Text(text = capabilityTitle(cap), fontWeight = FontWeight.SemiBold, color = c.textPrimary, fontSize = 14.sp)
+                    Text(text = capabilityDesc(cap), color = c.textSecondary, fontSize = 12.sp)
                 }
             }
         }
@@ -162,10 +161,11 @@ private fun CapabilityMissingList(missing: List<GuardCapability>) {
 
 @Composable
 private fun DisclosureCard(title: String, body: String) {
-    Surface(color = Forest900, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+    val c = FocusTheme.colors
+    Surface(color = c.surface2, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = title, fontWeight = FontWeight.Bold, color = Amber400, fontSize = 13.sp)
-            Text(text = body, color = White60, fontSize = 12.sp)
+            Text(text = title, fontWeight = FontWeight.Bold, color = c.warning, fontSize = 13.sp)
+            Text(text = body, color = c.textSecondary, fontSize = 12.sp)
         }
     }
 }

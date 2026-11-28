@@ -1,6 +1,6 @@
 package com.focusguard.app.ui.protection
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import android.content.Context
 import android.os.PowerManager
@@ -32,13 +32,6 @@ import com.focusguard.app.ui.protection.components.OemGuidanceRecentAppsCard
 import com.focusguard.app.ui.theme.FocusGuardTheme
 import com.focusguard.app.utils.OemCompatibility
 
-private val Navy900 = FocusObsidianColors.background
-private val Navy800 = FocusObsidianColors.surface1
-private val Indigo400 = FocusObsidianColors.accent
-private val Amber400 = FocusObsidianColors.warning
-private val Success = FocusObsidianColors.success
-private val White60 = FocusObsidianColors.textSecondary
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OemGuidanceScreen(
@@ -52,13 +45,14 @@ fun OemGuidanceScreen(
     }
 
     FocusGuardTheme {
+        val c = FocusTheme.colors
         Scaffold(
             topBar = {
                 TopAppBar(
                     title = {
                         Text(
                             text = "Background Protection Guide",
-                            color = Color.White,
+                            color = c.textPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
@@ -68,24 +62,20 @@ fun OemGuidanceScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color.White
+                                tint = c.textPrimary
                             )
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Navy900)
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = c.background)
                 )
             },
-            containerColor = Navy900
+            containerColor = c.background
         ) { paddingValues ->
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Navy900, FocusObsidianColors.surface1, Navy900)
-                        )
-                    )
+                    .background(c.background)
             ) {
                 Column(
                     modifier = Modifier
@@ -97,8 +87,8 @@ fun OemGuidanceScreen(
                     // Header Card
                     Card(
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = Navy800),
-                        border = BorderStroke(1.dp, Amber400.copy(alpha = 0.5f)),
+                        colors = CardDefaults.cardColors(containerColor = c.surface1),
+                        border = BorderStroke(1.dp, c.warning.copy(alpha = 0.5f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -108,28 +98,28 @@ fun OemGuidanceScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(Amber400.copy(alpha = 0.15f)),
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(c.warningSoft),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.BatteryChargingFull,
                                     contentDescription = null,
-                                    tint = Amber400,
+                                    tint = c.warning,
                                     modifier = Modifier.size(26.dp)
                                 )
                             }
                             Column {
                                 Text(
                                     text = "Unrestricted Battery Usage",
-                                    color = Color.White,
+                                    color = c.textPrimary,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = "Allow FocusGuard to run in the background without battery restrictions so protection stays active.",
-                                    color = White60,
+                                    color = c.textSecondary,
                                     fontSize = 12.sp,
                                     lineHeight = 16.sp
                                 )
@@ -140,10 +130,10 @@ fun OemGuidanceScreen(
                     // Step 1: Battery Optimization (Standard API)
                     Card(
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = Navy800),
+                        colors = CardDefaults.cardColors(containerColor = c.surface1),
                         border = BorderStroke(
                             1.dp,
-                            if (isBatteryOptimizationIgnored) Success.copy(alpha = 0.4f) else Indigo400.copy(alpha = 0.4f)
+                            if (isBatteryOptimizationIgnored) c.success.copy(alpha = 0.4f) else c.accent.copy(alpha = 0.4f)
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -159,26 +149,26 @@ fun OemGuidanceScreen(
                                     modifier = Modifier
                                         .size(32.dp)
                                         .clip(CircleShape)
-                                        .background(if (isBatteryOptimizationIgnored) Success.copy(alpha = 0.2f) else Indigo400.copy(alpha = 0.15f)),
+                                        .background(if (isBatteryOptimizationIgnored) c.successSoft else c.accentSoft),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = if (isBatteryOptimizationIgnored) Icons.Default.Check else Icons.Default.PowerSettingsNew,
                                         contentDescription = null,
-                                        tint = if (isBatteryOptimizationIgnored) Success else Indigo400,
+                                        tint = if (isBatteryOptimizationIgnored) c.success else c.accent,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
                                 Text(
                                     text = "Step 1: Disable Battery Optimization",
-                                    color = Color.White,
+                                    color = c.textPrimary,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
                             Text(
                                 text = "Allow FocusGuard to run unrestricted in the background so it never gets paused by Android.",
-                                color = White60,
+                                color = c.textSecondary,
                                 fontSize = 13.sp,
                                 lineHeight = 18.sp
                             )
@@ -192,8 +182,8 @@ fun OemGuidanceScreen(
                                     .height(46.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isBatteryOptimizationIgnored) Color(0x3334D399) else Indigo400,
-                                    contentColor = if (isBatteryOptimizationIgnored) Success else Color.White
+                                    containerColor = if (isBatteryOptimizationIgnored) c.successSoft else c.accent,
+                                    contentColor = if (isBatteryOptimizationIgnored) c.success else c.onAccent
                                 )
                             ) {
                                 Text(

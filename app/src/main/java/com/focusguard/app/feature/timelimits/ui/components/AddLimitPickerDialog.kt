@@ -1,7 +1,6 @@
 package com.focusguard.app.feature.timelimits.ui.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
-
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,13 +25,6 @@ import com.focusguard.app.feature.timelimits.ui.AppTimeLimitUiModel
 import com.focusguard.app.feature.timelimits.ui.TimeLimitUiState
 import com.focusguard.app.ui.components.AppIconView
 import com.focusguard.app.ui.components.SearchField
-
-private val Navy900 = FocusObsidianColors.background
-private val Navy800 = FocusObsidianColors.surface1
-private val Navy700 = FocusObsidianColors.surface2
-private val Purple400 = FocusObsidianColors.accent
-private val White60 = FocusObsidianColors.textSecondary
-private val White40 = FocusObsidianColors.textMuted
 
 /**
  * =====================================================================
@@ -64,6 +55,7 @@ fun AddLimitPickerDialog(
     onSetLimit: (AppInfo, Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     var selectedApp by remember { mutableStateOf<AppInfo?>(null) }
     var chosenMinutes by remember { mutableIntStateOf(30) }
 
@@ -74,8 +66,8 @@ fun AddLimitPickerDialog(
         Surface(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Navy900),
-            color = Navy900
+                .background(c.background),
+            color = c.background
         ) {
             Column(
                 modifier = Modifier
@@ -90,7 +82,7 @@ fun AddLimitPickerDialog(
                         placeholderText = "Search installed apps..."
                     )
                 }
-                HorizontalDivider(color = Color(0x1AFFFFFF), modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = c.divider, modifier = Modifier.padding(vertical = 4.dp))
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -127,6 +119,7 @@ fun AddLimitPickerDialog(
 
 @Composable
 private fun AddLimitPickerHeader(onDismiss: () -> Unit) {
+    val c = FocusTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -137,7 +130,7 @@ private fun AddLimitPickerHeader(onDismiss: () -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "Set Daily Time Limit",
-                color = Color.White,
+                color = c.textPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,
                 maxLines = 1,
@@ -145,14 +138,14 @@ private fun AddLimitPickerHeader(onDismiss: () -> Unit) {
             )
             Text(
                 text = "Pick an app and choose a daily usage cap",
-                color = White60,
+                color = c.textSecondary,
                 fontSize = 11.5.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
         IconButton(onClick = onDismiss) {
-            Icon(Icons.Default.Close, contentDescription = "Close", tint = White60)
+            Icon(Icons.Default.Close, contentDescription = "Close", tint = c.textSecondary)
         }
     }
 }
@@ -162,10 +155,11 @@ private fun LimitAppSelectionRow(
     model: AppTimeLimitUiModel,
     onSelect: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Card(
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Navy800),
-        border = BorderStroke(1.dp, Color(0x14FFFFFF)),
+        colors = CardDefaults.cardColors(containerColor = c.surface1),
+        border = BorderStroke(1.dp, c.borderSubtle),
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onSelect() }
@@ -179,7 +173,7 @@ private fun LimitAppSelectionRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = model.appInfo.appName,
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp,
                     maxLines = 1,
@@ -187,7 +181,7 @@ private fun LimitAppSelectionRow(
                 )
                 Text(
                     text = if (model.isLimitConfigured) "Cap: ${model.dailyLimitMinutes}m/day (${model.usedMinutesToday}m used)" else "No cap set",
-                    color = if (model.isLimitConfigured) Purple400 else White40,
+                    color = if (model.isLimitConfigured) c.accent else c.textMuted,
                     fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -196,12 +190,12 @@ private fun LimitAppSelectionRow(
             if (model.isLimitConfigured) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = Navy700,
-                    border = BorderStroke(1.dp, Color(0x20FFFFFF))
+                    color = c.surface2,
+                    border = BorderStroke(1.dp, c.borderSubtle)
                 ) {
                     Text(
                         text = "Active · Locked",
-                        color = Purple400,
+                        color = c.accent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -211,7 +205,7 @@ private fun LimitAppSelectionRow(
                 Button(
                     onClick = onSelect,
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Purple400, contentColor = Navy900),
+                    colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                     modifier = Modifier.height(32.dp)
                 ) {

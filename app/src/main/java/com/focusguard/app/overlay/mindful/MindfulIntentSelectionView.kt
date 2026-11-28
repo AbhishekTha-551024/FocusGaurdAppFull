@@ -2,7 +2,7 @@
 
 package com.focusguard.app.overlay.mindful
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -48,6 +48,7 @@ fun IntentSelectionView(
     onWalkAway: () -> Unit
 ) {
     val scrollState = rememberScrollState()
+    val c = FocusTheme.colors
 
     val isPresetActive = selectedPresetId != null
     val customValidation = remember(customIntentText) {
@@ -66,15 +67,15 @@ fun IntentSelectionView(
         // Header
         Surface(
             shape = CircleShape,
-            color = FocusObsidianColors.accentSoft,
-            border = BorderStroke(1.dp, FocusObsidianColors.accentBorder),
+            color = c.accentSoft,
+            border = BorderStroke(1.dp, c.accentBorder),
             modifier = Modifier.size(52.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.SelfImprovement,
                     contentDescription = null,
-                    tint = EMERALD_400,
+                    tint = c.accent,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -86,7 +87,7 @@ fun IntentSelectionView(
             text = if (isReturning) "Why again this time?" else "Why do you need $appName?",
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = c.textPrimary,
             textAlign = TextAlign.Center
         )
 
@@ -102,7 +103,7 @@ fun IntentSelectionView(
                 "Set an intentional purpose before opening."
             },
             fontSize = 13.sp,
-            color = if (isReturning) EMERALD_400 else Color(0xAAFFFFFF),
+            color = if (isReturning) c.accent else c.textSecondary,
             textAlign = TextAlign.Center
         )
 
@@ -117,10 +118,10 @@ fun IntentSelectionView(
                 val isSelected = selectedPresetId == preset.id
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (isSelected) FocusObsidianColors.accentSoft else Color(0x11FFFFFF),
+                    color = if (isSelected) c.accentSoft else c.surface1,
                     border = BorderStroke(
                         width = if (isSelected) 1.5.dp else 1.dp,
-                        color = if (isSelected) EMERALD_500 else Color(0x22FFFFFF)
+                        color = if (isSelected) c.accent else c.borderSubtle
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -133,7 +134,7 @@ fun IntentSelectionView(
                     ) {
                         Text(
                             text = preset.label,
-                            color = if (isSelected) Color.White else Color(0xDDFFFFFF),
+                            color = if (isSelected) c.textPrimary else c.textSecondary,
                             fontSize = 13.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                             modifier = Modifier.weight(1f)
@@ -142,7 +143,7 @@ fun IntentSelectionView(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = EMERALD_400,
+                                tint = c.accent,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -154,10 +155,10 @@ fun IntentSelectionView(
             val isCustomActive = selectedPresetId == null
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (isCustomActive) FocusObsidianColors.accentSoft else Color(0x11FFFFFF),
+                color = if (isCustomActive) c.accentSoft else c.surface1,
                 border = BorderStroke(
                     width = if (isCustomActive) 1.5.dp else 1.dp,
-                    color = if (isCustomActive) EMERALD_500 else Color(0x22FFFFFF)
+                    color = if (isCustomActive) c.accent else c.borderSubtle
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -169,8 +170,8 @@ fun IntentSelectionView(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "✍️ Custom Purpose (Type below)",
-                        color = if (isCustomActive) Color.White else Color(0xDDFFFFFF),
+                        text = "Custom Purpose (Type below)",
+                        color = if (isCustomActive) c.textPrimary else c.textSecondary,
                         fontSize = 13.sp,
                         fontWeight = if (isCustomActive) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier.weight(1f)
@@ -179,7 +180,7 @@ fun IntentSelectionView(
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = null,
-                            tint = EMERALD_400,
+                            tint = c.accent,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -194,15 +195,15 @@ fun IntentSelectionView(
                 value = customIntentText,
                 onValueChange = onCustomTextChanged,
                 placeholder = {
-                    Text("e.g. Reply to client regarding project deadline", color = Color(0x55FFFFFF), fontSize = 13.sp)
+                    Text("e.g. Reply to client regarding project deadline", color = c.textMuted, fontSize = 13.sp)
                 },
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = EMERALD_500,
-                    unfocusedBorderColor = Color(0x33FFFFFF),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    cursorColor = EMERALD_400
+                    focusedBorderColor = c.accent,
+                    unfocusedBorderColor = c.borderStrong,
+                    focusedTextColor = c.textPrimary,
+                    unfocusedTextColor = c.textPrimary,
+                    cursorColor = c.accent
                 ),
                 shape = RoundedCornerShape(12.dp),
                 minLines = 2,
@@ -212,10 +213,10 @@ fun IntentSelectionView(
             // Validation Helper Text
             Spacer(Modifier.height(6.dp))
             val helperColor = when (customValidation) {
-                is IntentValidationResult.Valid -> EMERALD_400
-                is IntentValidationResult.TooShort -> AMBER_400
-                is IntentValidationResult.TooFewWords -> AMBER_400
-                is IntentValidationResult.GibberishDetected -> ROSE_400
+                is IntentValidationResult.Valid -> c.accent
+                is IntentValidationResult.TooShort -> c.warning
+                is IntentValidationResult.TooFewWords -> c.warning
+                is IntentValidationResult.GibberishDetected -> c.danger
             }
 
             val helperText = when (customValidation) {
@@ -252,10 +253,10 @@ fun IntentSelectionView(
                 .fillMaxWidth()
                 .height(48.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = EMERALD_500,
-                disabledContainerColor = Color(0x22FFFFFF),
-                contentColor = FocusObsidianColors.onAccent,
-                disabledContentColor = Color(0x44FFFFFF)
+                containerColor = c.accent,
+                disabledContainerColor = c.surface2,
+                contentColor = c.onAccent,
+                disabledContentColor = c.textDisabled
             ),
             shape = RoundedCornerShape(12.dp)
         ) {
@@ -274,9 +275,9 @@ fun IntentSelectionView(
                 .fillMaxWidth()
                 .height(46.dp),
             colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = ROSE_400
+                contentColor = c.danger
             ),
-            border = BorderStroke(1.dp, Color(0x33FB7185)),
+            border = BorderStroke(1.dp, c.danger.copy(alpha = 0.35f)),
             shape = RoundedCornerShape(12.dp)
         ) {
             Icon(
@@ -286,7 +287,7 @@ fun IntentSelectionView(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "🛑 Walk Away (Save Focus)",
+                text = "Walk Away (Save Focus)",
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp
             )

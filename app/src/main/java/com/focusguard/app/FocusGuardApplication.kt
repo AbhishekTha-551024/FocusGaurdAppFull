@@ -11,10 +11,13 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.util.Log
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.focusguard.app.core.datastore.DirectBootStorage
+import com.focusguard.app.core.designsystem.theme.ThemeModeSync
+import com.focusguard.app.domain.model.ThemeMode
 import com.focusguard.app.observer.AccessibilityStateObserver
 import com.focusguard.app.service.utils.FgDiagnostics
 import com.focusguard.app.utils.AccessibilityStatusChecker
@@ -64,6 +67,8 @@ class FocusGuardApplication : Application() {
         }
 
         super.onCreate()
+
+        applyNightModeOverride(ThemeModeSync.readSync(this))
 
         FgDiagnostics.logHistoricalExitReasons(this)
 
@@ -201,5 +206,16 @@ class FocusGuardApplication : Application() {
         Handler(Looper.getMainLooper()).postDelayed({
             BatteryHealthScheduler.schedulePeriodicCheck(this)
         }, WORKER_SCHEDULING_RETRY_MS)
+    }
+
+    companion object {
+        fun applyNightModeOverride(mode: ThemeMode) {
+            val nightMode = when (mode) {
+                ThemeMode.SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                ThemeMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+                ThemeMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
+            }
+            AppCompatDelegate.setDefaultNightMode(nightMode)
+        }
     }
 }

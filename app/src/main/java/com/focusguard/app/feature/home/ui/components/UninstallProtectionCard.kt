@@ -71,15 +71,16 @@ fun UninstallProtectionCard(
         }
     }
 
+    val c = FocusTheme.colors
     Box(modifier = modifier.fillMaxWidth()) {
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Forest800),
+            colors = CardDefaults.cardColors(containerColor = c.surface1),
             border = androidx.compose.foundation.BorderStroke(
                 1.2.dp,
-                if (!isDeviceAdminActive) Amber400.copy(alpha = 0.55f)
-                else if (isUninstallProtectionEnabled) Rose400.copy(alpha = 0.45f)
-                else FocusObsidianColors.accentBorder
+                if (!isDeviceAdminActive) c.warning.copy(alpha = 0.55f)
+                else if (isUninstallProtectionEnabled) c.danger.copy(alpha = 0.45f)
+                else c.accentBorder
             ),
             modifier = Modifier
                 .fillMaxWidth()
@@ -131,19 +132,19 @@ fun UninstallProtectionCard(
                     ) {
                         Text(
                             text = "Uninstall protection",
-                            color = Color.White,
+                            color = c.textPrimary,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         )
                         if (isLocked && expiry > 0L) {
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = Rose400.copy(alpha = 0.15f),
-                                border = androidx.compose.foundation.BorderStroke(0.6.dp, Rose400.copy(alpha = 0.5f))
+                                color = c.dangerSoft,
+                                border = androidx.compose.foundation.BorderStroke(0.6.dp, c.danger.copy(alpha = 0.5f))
                             ) {
                                 Text(
                                     text = "${totalDays}D LOCKED",
-                                    color = Rose400,
+                                    color = c.danger,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
@@ -161,9 +162,9 @@ fun UninstallProtectionCard(
                     Text(
                         text = subtitleText,
                         color = when {
-                            !isDeviceAdminActive -> Amber400
-                            isLocked || isUninstallProtectionEnabled -> Rose400
-                            else -> Success
+                            !isDeviceAdminActive -> c.warning
+                            isLocked || isUninstallProtectionEnabled -> c.danger
+                            else -> c.success
                         },
                         fontSize = 11.5.sp,
                         maxLines = 1,
@@ -177,13 +178,13 @@ fun UninstallProtectionCard(
                                 .fillMaxWidth()
                                 .height(3.dp)
                                 .clip(RoundedCornerShape(1.5.dp))
-                                .background(FocusObsidianColors.surface2)
+                                .background(c.surface2)
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(fraction = progress.coerceAtLeast(0.02f))
                                     .fillMaxHeight()
-                                    .background(Rose400)
+                                    .background(c.danger)
                             )
                         }
                     }
@@ -196,10 +197,10 @@ fun UninstallProtectionCard(
                     },
                     modifier = Modifier.scale(0.78f),
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = Rose400,
-                        uncheckedThumbColor = White60,
-                        uncheckedTrackColor = Navy700
+                        checkedThumbColor = c.onDanger,
+                        checkedTrackColor = c.dangerFill,
+                        uncheckedThumbColor = c.switchThumb,
+                        uncheckedTrackColor = c.switchTrackOff
                     )
                 )
             }
@@ -208,9 +209,9 @@ fun UninstallProtectionCard(
         // Top-Left Badge
         Surface(
             shape = RoundedCornerShape(topStart = 10.dp, topEnd = 4.dp, bottomEnd = 10.dp, bottomStart = 4.dp),
-            color = FocusObsidianColors.accentSoft,
+            color = c.accentSoft,
             shadowElevation = 3.dp,
-            border = androidx.compose.foundation.BorderStroke(1.dp, FocusObsidianColors.accentBorder),
+            border = androidx.compose.foundation.BorderStroke(1.dp, c.accentBorder),
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(start = 12.dp)
@@ -223,12 +224,12 @@ fun UninstallProtectionCard(
                 Icon(
                     imageVector = Icons.Default.Security,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = c.accent,
                     modifier = Modifier.size(11.dp)
                 )
                 Text(
                     text = "Anti-tamper protection",
-                    color = Color.White,
+                    color = c.accent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.5.sp,
                     letterSpacing = 0.2.sp

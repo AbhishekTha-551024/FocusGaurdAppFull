@@ -2,6 +2,7 @@ package com.focusguard.app.ui.onboarding
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -30,7 +31,7 @@ import com.focusguard.app.core.designsystem.components.FocusSplashScreen
 import com.focusguard.app.core.designsystem.feedback.FocusFeedbackController
 import com.focusguard.app.core.designsystem.feedback.LocalFocusFeedback
 import com.focusguard.app.core.designsystem.theme.FocusGuardTheme
-import com.focusguard.app.core.designsystem.theme.Forest950
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.feature.appblocker.ui.AppBlockerViewModel
 import com.focusguard.app.feature.auth.ui.AuthViewModel
 import com.focusguard.app.feature.auth.ui.LoginScreen
@@ -96,8 +97,24 @@ class OnboardingActivity : ComponentActivity() {
         feedbackController.warmup()
 
         setContent {
+            val themeMode by designPreferences.themeMode.collectAsStateWithLifecycle(designPreferences.syncThemeMode)
             CompositionLocalProvider(LocalFocusFeedback provides feedbackController) {
-            FocusGuardTheme {
+            FocusGuardTheme(themeMode = themeMode) {
+                val isDarkTheme = FocusTheme.colors.isDark
+                LaunchedEffect(isDarkTheme) {
+                    enableEdgeToEdge(
+                        statusBarStyle = if (isDarkTheme) {
+                            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                        },
+                        navigationBarStyle = if (isDarkTheme) {
+                            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                        }
+                    )
+                }
                 val mainPagerState = rememberPagerState(initialPage = 0, pageCount = { MainTab.entries.size })
                 val coroutineScope = rememberCoroutineScope()
                 val haptic = LocalHapticFeedback.current
@@ -217,7 +234,7 @@ class OnboardingActivity : ComponentActivity() {
                                 }
                             )
                         },
-                        containerColor = Forest950
+                        containerColor = FocusTheme.colors.background
                     ) { paddingValues ->
                         Box(
                             modifier = Modifier

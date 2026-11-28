@@ -32,7 +32,7 @@
 
 package com.focusguard.app.overlay.mindful
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import android.content.Context
 import android.os.Build
@@ -69,14 +69,6 @@ import com.focusguard.app.security.IntentValidationEngine
 import com.focusguard.app.security.IntentValidationResult
 import kotlinx.coroutines.delay
 
-internal val OLED_BG = Color(0xFF040D08)
-internal val CARD_BG = Color(0xEE0B1F15)
-internal val EMERALD_500 = FocusObsidianColors.accent
-internal val EMERALD_400 = FocusObsidianColors.accent
-internal val MINT_GLOW = FocusObsidianColors.accent
-internal val AMBER_400 = FocusObsidianColors.warning
-internal val ROSE_400 = FocusObsidianColors.danger
-
 enum class MindfulPhase {
     BREATHING,
     INTENT_SELECTION
@@ -94,6 +86,7 @@ fun MindfulBreathingContent(
     onWalkAway: () -> Unit
 ) {
     val context = LocalContext.current
+    val c = FocusTheme.colors
     var currentPhase by remember { mutableStateOf(MindfulPhase.BREATHING) }
     var countdownSeconds by remember { mutableIntStateOf(breathingDurationSeconds) }
 
@@ -149,7 +142,7 @@ fun MindfulBreathingContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OLED_BG),
+            .background(c.background),
         contentAlignment = Alignment.Center
     ) {
         AnimatedContent(

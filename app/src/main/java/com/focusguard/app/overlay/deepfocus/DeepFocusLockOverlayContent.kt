@@ -32,7 +32,7 @@
 
 package com.focusguard.app.overlay.deepfocus
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import android.content.Context
 import android.content.Intent
@@ -71,13 +71,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// OLED Stealth Minimalist Palette
-private val OledBlack = Color(0xFF000000)
-private val EmeraldNeon = FocusObsidianColors.accent
-private val TextMuted = FocusObsidianColors.textMuted
-private val CoralRed = FocusObsidianColors.danger
-private val CoralRedBg = FocusObsidianColors.dangerSoft
-
 @Composable
 fun DeepFocusLockOverlayContent(
     endTimeMillis: Long,
@@ -88,6 +81,7 @@ fun DeepFocusLockOverlayContent(
     onEmergencyAbort: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val c = FocusTheme.colors
 
     // Live monotonic tick every 500ms anchored to elapsedRealtime (immune to wall-clock edits)
     val initialRemainingMs = remember(endTimeMillis) {
@@ -154,7 +148,7 @@ fun DeepFocusLockOverlayContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OledBlack)
+            .background(c.background)
             .statusBarsPadding()
             .padding(bottom = 24.dp),
         contentAlignment = Alignment.Center
@@ -166,8 +160,8 @@ fun DeepFocusLockOverlayContent(
                 .background(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0x2210B981),
-                            Color(0x0A064E3B),
+                            c.accent.copy(alpha = if (c.isDark) 0.14f else 0.08f),
+                            c.accentSoft.copy(alpha = 0.25f),
                             Color.Transparent
                         )
                     ),
@@ -189,8 +183,8 @@ fun DeepFocusLockOverlayContent(
             ) {
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = FocusObsidianColors.surface1,
-                    border = BorderStroke(1.dp, FocusObsidianColors.accentBorder),
+                    color = c.surface1,
+                    border = BorderStroke(1.dp, c.accentBorder),
                     modifier = Modifier.padding(bottom = 8.dp)
                 ) {
                     Row(
@@ -202,11 +196,11 @@ fun DeepFocusLockOverlayContent(
                             modifier = Modifier
                                 .size(8.dp)
                                 .alpha(pulseAlpha)
-                                .background(EmeraldNeon, CircleShape)
+                                .background(c.accent, CircleShape)
                         )
                         Text(
                             text = "DEEP FOCUS LOCKDOWN",
-                            color = EmeraldNeonGlow,
+                            color = c.accent,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
@@ -217,7 +211,7 @@ fun DeepFocusLockOverlayContent(
 
                 Text(
                     text = "Distraction Shield Active",
-                    color = TextMuted,
+                    color = c.textMuted,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Normal
                 )
@@ -229,7 +223,7 @@ fun DeepFocusLockOverlayContent(
             ) {
                 Text(
                     text = "REMAINING TIME",
-                    color = TextDim,
+                    color = c.textMuted,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 3.sp,
@@ -245,7 +239,7 @@ fun DeepFocusLockOverlayContent(
 
                     Text(
                         text = ":",
-                        color = EmeraldNeon.copy(alpha = colonBlink),
+                        color = c.accent.copy(alpha = colonBlink),
                         fontSize = 36.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Monospace,
@@ -257,7 +251,7 @@ fun DeepFocusLockOverlayContent(
 
                     Text(
                         text = ":",
-                        color = EmeraldNeon.copy(alpha = colonBlink),
+                        color = c.accent.copy(alpha = colonBlink),
                         fontSize = 36.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Monospace,

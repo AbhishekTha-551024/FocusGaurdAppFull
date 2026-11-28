@@ -23,6 +23,7 @@ import com.focusguard.app.core.designsystem.components.FocusSplashVisualContent
 import com.focusguard.app.core.designsystem.components.dial.FocusDial
 import com.focusguard.app.core.designsystem.components.dial.FocusDialFineTuneDialog
 import com.focusguard.app.core.designsystem.theme.*
+import com.focusguard.app.domain.model.ThemeMode
 import kotlin.math.max
 import kotlin.math.min
 
@@ -34,15 +35,22 @@ class DesignGalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            FocusGuardTheme {
-                DesignGalleryContent()
+            var previewMode by remember { mutableStateOf(ThemeMode.SYSTEM) }
+            FocusGuardTheme(themeMode = previewMode) {
+                DesignGalleryContent(
+                    previewMode = previewMode,
+                    onSelectPreviewMode = { previewMode = it }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun DesignGalleryContent() {
+private fun DesignGalleryContent(
+    previewMode: ThemeMode,
+    onSelectPreviewMode: (ThemeMode) -> Unit
+) {
     val c = FocusTheme.colors
     val sp = FocusTheme.spacing
     var dialMinutes by remember { mutableIntStateOf(25) }
@@ -68,7 +76,23 @@ private fun DesignGalleryContent() {
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text("FocusGuard Design System", style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
-            Text("True Black + Electric Cyan · OFL Bundled Type", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+            Text("System / Light / True Black · OFL Bundled Type", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+        }
+
+        SectionCard(title = "Theme Preview Switch") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(sp.sm)
+            ) {
+                ThemeMode.entries.forEach { mode ->
+                    val selected = mode == previewMode
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onSelectPreviewMode(mode) },
+                        label = { Text(mode.name.lowercase().replaceFirstChar { it.uppercase() }) }
+                    )
+                }
+            }
         }
 
         SectionCard(title = "Tactile FocusDial Preview") {

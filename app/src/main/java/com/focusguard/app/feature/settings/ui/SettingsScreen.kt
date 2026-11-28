@@ -62,6 +62,7 @@ fun SettingsScreen(
 
     val hapticsEnabled by appearanceViewModel.dialHapticsEnabled.collectAsStateWithLifecycle()
     val soundsEnabled by appearanceViewModel.dialSoundEnabled.collectAsStateWithLifecycle()
+    val themeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -95,6 +96,11 @@ fun SettingsScreen(
         Column(modifier = Modifier.fillMaxWidth()) {
             SettingsSectionHeader(title = stringResource(R.string.settings_section_experience))
             SettingsGroupCard {
+                ThemeSelectorCard(
+                    selectedMode = themeMode,
+                    onSelectMode = appearanceViewModel::setThemeMode
+                )
+                SettingsGroupDivider()
                 SettingsToggleRow(
                     title = stringResource(R.string.settings_row_haptics_title),
                     subtitle = stringResource(R.string.settings_row_haptics_subtitle),

@@ -1,7 +1,6 @@
 package com.focusguard.app.feature.appblocker.ui.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
-
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -18,21 +16,17 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.ui.components.AppIconView
 
-private val Navy800 = FocusObsidianColors.surface1
-private val Indigo400 = FocusObsidianColors.accent
-private val Amber400 = FocusObsidianColors.warning
-private val Rose400 = FocusObsidianColors.danger
-
 @Composable
 fun BlockedAppRow(
     app: AppInfo,
     onUnblock: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Navy800),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Indigo400.copy(alpha = 0.35f)),
+        colors = CardDefaults.cardColors(containerColor = c.surface1),
+        border = androidx.compose.foundation.BorderStroke(1.dp, c.accentBorder),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
@@ -49,7 +43,7 @@ fun BlockedAppRow(
                 ) {
                     Text(
                         text = app.appName,
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         maxLines = 1,
@@ -59,12 +53,12 @@ fun BlockedAppRow(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(Amber400.copy(alpha = 0.2f))
+                                .background(c.warningSoft)
                                 .padding(horizontal = 5.dp, vertical = 1.dp)
                         ) {
                             Text(
                                 text = "AUTO-BLOCKED",
-                                color = Amber400,
+                                color = c.warning,
                                 fontSize = 8.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -73,7 +67,7 @@ fun BlockedAppRow(
                 }
                 Text(
                     text = if (app.isAutoBlockedNewInstall) "Newly installed · Auto-blocked" else "Shield active · Tap to unblock",
-                    color = if (app.isAutoBlockedNewInstall) Amber400 else Indigo400,
+                    color = if (app.isAutoBlockedNewInstall) c.warning else c.accent,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -82,8 +76,8 @@ fun BlockedAppRow(
             OutlinedButton(
                 onClick = onUnblock,
                 shape = RoundedCornerShape(10.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Rose400.copy(alpha = 0.6f)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Rose400),
+                border = androidx.compose.foundation.BorderStroke(1.dp, c.danger.copy(alpha = 0.6f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = c.danger),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 modifier = Modifier.height(34.dp)
             ) {

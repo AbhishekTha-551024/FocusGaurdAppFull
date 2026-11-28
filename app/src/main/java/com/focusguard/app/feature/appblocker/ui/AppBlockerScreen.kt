@@ -1,7 +1,6 @@
 package com.focusguard.app.feature.appblocker.ui
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
-
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -30,10 +28,6 @@ import com.focusguard.app.feature.appblocker.ui.components.BlockedAppList
 import com.focusguard.app.ui.components.AppListSkeleton
 import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
-
-private val Navy900 = FocusObsidianColors.background
-private val Indigo400 = FocusObsidianColors.accent
-private val White60 = FocusObsidianColors.textSecondary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +50,7 @@ fun AppBlockerScreen(
     val isOverlayGranted = permissionState.isOverlayGranted
 
     FocusGuardTheme {
+        val c = FocusTheme.colors
         Scaffold(
             topBar = { AppBlockerTopBar(count = uiState.blockedApps.size) },
             floatingActionButton = {
@@ -68,15 +63,15 @@ fun AppBlockerScreen(
                             isAppPickerOpen = true
                         }
                     },
-                    containerColor = Indigo400,
-                    contentColor = Navy900,
+                    containerColor = c.accent,
+                    contentColor = c.onAccent,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.size(56.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Add Apps to Block", modifier = Modifier.size(28.dp))
                 }
             },
-            containerColor = Navy900
+            containerColor = c.background
         ) { paddingValues ->
             Box(
                 modifier = Modifier
@@ -142,24 +137,26 @@ fun AppBlockerScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AppBlockerTopBar(count: Int) {
+    val c = FocusTheme.colors
     TopAppBar(
         title = {
             Column {
-                Text(text = "App Blocker", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(text = "App Blocker", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text(
                     text = "$count apps blocked",
-                    color = if (count > 0) Indigo400 else White60,
+                    color = if (count > 0) c.accent else c.textSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Navy900)
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = c.background)
     )
 }
 
 @Composable
 private fun EmptyAppBlockerState(onSelectAppsClick: () -> Unit) {
+    val c = FocusTheme.colors
     Column(
         modifier = Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -169,18 +166,18 @@ private fun EmptyAppBlockerState(onSelectAppsClick: () -> Unit) {
             modifier = Modifier
                 .size(88.dp)
                 .clip(CircleShape)
-                .background(Indigo400.copy(alpha = 0.15f))
-                .border(1.5.dp, Indigo400.copy(alpha = 0.4f), CircleShape),
+                .background(c.accentSoft)
+                .border(1.5.dp, c.accentBorder, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.Block, contentDescription = null, tint = Indigo400, modifier = Modifier.size(44.dp))
+            Icon(Icons.Default.Block, contentDescription = null, tint = c.accent, modifier = Modifier.size(44.dp))
         }
         Spacer(Modifier.height(20.dp))
-        Text("No Apps Blocked Yet", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Text("No Apps Blocked Yet", color = c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Text(
             text = "Tap the + button below to select distracting apps (like social media, games, or video apps) you want to lock.",
-            color = White60,
+            color = c.textSecondary,
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
             lineHeight = 18.sp
@@ -189,7 +186,7 @@ private fun EmptyAppBlockerState(onSelectAppsClick: () -> Unit) {
         Button(
             onClick = onSelectAppsClick,
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Indigo400, contentColor = Navy900),
+            colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
             modifier = Modifier.height(48.dp)
         ) {
             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))

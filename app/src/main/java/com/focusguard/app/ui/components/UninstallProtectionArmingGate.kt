@@ -17,10 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.focusguard.app.core.designsystem.theme.Amber400
-import com.focusguard.app.core.designsystem.theme.Forest800
-import com.focusguard.app.core.designsystem.theme.White60
-import com.focusguard.app.core.designsystem.theme.White90
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.receiver.FocusGuardDeviceAdminReceiver
 import com.focusguard.app.utils.AccessibilityStatusChecker
 
@@ -34,6 +31,7 @@ fun UninstallProtectionArmingGate(
     onArm: (days: Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     val context = LocalContext.current
     var missingRequirement by remember { mutableStateOf(findMissingRequirement(context)) }
 
@@ -54,28 +52,28 @@ fun UninstallProtectionArmingGate(
             title = {
                 Text(
                     text = "Permission Required",
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
             },
             text = {
                 Text(
                     text = "$missing must remain enabled before arming Uninstall Protection.",
-                    color = White90,
+                    color = c.textPrimary,
                     fontSize = 13.sp
                 )
             },
             confirmButton = {
                 TextButton(onClick = onDismiss) {
-                    Text("OK", color = Amber400, fontWeight = FontWeight.Bold)
+                    Text("OK", color = c.warning, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = onDismiss) {
-                    Text("Cancel", color = White60)
+                    Text("Cancel", color = c.textSecondary)
                 }
             },
-            containerColor = Forest800,
+            containerColor = c.surface1,
             shape = RoundedCornerShape(18.dp)
         )
     }

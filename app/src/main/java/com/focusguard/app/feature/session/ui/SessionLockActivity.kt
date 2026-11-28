@@ -23,6 +23,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import com.focusguard.app.blockers.SessionBlockManager
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.overlay.deepfocus.DeepFocusLockOverlayContent
 import com.focusguard.app.service.FocusSessionService
 import com.focusguard.app.ui.theme.FocusGuardTheme
@@ -109,6 +110,10 @@ class SessionLockActivity : ComponentActivity() {
 
         setContent {
             FocusGuardTheme {
+                val isDarkTheme = FocusTheme.colors.isDark
+                LaunchedEffect(isDarkTheme) {
+                    SessionLockWindowHelper.applyBarAppearance(window, isDarkTheme)
+                }
                 val sessionState by sessionBlockManager.sessionStateFlow.collectAsState()
 
                 LaunchedEffect(sessionState.isActive) {

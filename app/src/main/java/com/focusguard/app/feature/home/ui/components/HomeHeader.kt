@@ -53,6 +53,7 @@ fun HomeHeader(
     onNavigateToFocus: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -66,8 +67,8 @@ fun HomeHeader(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(FocusObsidianColors.surface2)
-                    .border(1.dp, FocusObsidianColors.borderSubtle, CircleShape),
+                    .background(c.surface2)
+                    .border(1.dp, c.borderSubtle, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 androidx.compose.foundation.Image(
@@ -79,13 +80,13 @@ fun HomeHeader(
             Column {
                 Text(
                     text = "FocusGuard",
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "Digital Wellbeing Shield",
-                    color = White60,
+                    color = c.textSecondary,
                     fontSize = 11.5.sp
                 )
             }
@@ -100,10 +101,10 @@ fun HomeHeader(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(if (authUser != null) FocusObsidianColors.accentSoft else Forest800)
+                    .background(if (authUser != null) c.accentSoft else c.surface2)
                     .border(
                         1.dp,
-                        if (authUser != null) Emerald500.copy(alpha = 0.5f) else FocusObsidianColors.accentBorder,
+                        if (authUser != null) c.accentBorder else c.borderSubtle,
                         CircleShape
                     )
                     .clickable { onNavigateToSettings() },
@@ -112,7 +113,7 @@ fun HomeHeader(
                 if (authUser != null) {
                     Text(
                         text = authUser.displayInitial,
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
@@ -120,7 +121,7 @@ fun HomeHeader(
                     Icon(
                         imageVector = Icons.Default.AccountCircle,
                         contentDescription = "Account",
-                        tint = White60,
+                        tint = c.textSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -129,8 +130,8 @@ fun HomeHeader(
             // Focus Button
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = FocusObsidianColors.accentSoft,
-                border = BorderStroke(1.dp, FocusObsidianColors.accentBorder),
+                color = c.accentSoft,
+                border = BorderStroke(1.dp, c.accentBorder),
                 modifier = Modifier
                     .height(38.dp)
                     .clip(RoundedCornerShape(20.dp))
@@ -144,12 +145,12 @@ fun HomeHeader(
                     Icon(
                         imageVector = Icons.Default.LockClock,
                         contentDescription = "Deep Focus",
-                        tint = Emerald400,
+                        tint = c.accent,
                         modifier = Modifier.size(17.dp)
                     )
                     Text(
                         text = "Focus",
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.4.sp

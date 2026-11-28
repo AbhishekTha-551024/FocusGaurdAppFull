@@ -22,18 +22,13 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.focusguard.app.core.designsystem.theme.*
 
-private val CardBg = Forest800
-
-/**
- * BlockerHero-style Warning Dialog before turning ON Distraction Feed Control features.
- * Warns user that turning it OFF will require completing an Accountability Challenge.
- */
 @Composable
 fun FeedControlWarningDialog(
     featureName: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -41,14 +36,14 @@ fun FeedControlWarningDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.72f))
+                .background(Color.Black.copy(alpha = 0.7f))
                 .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
             Card(
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = CardBg),
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, Emerald500.copy(alpha = 0.5f)),
+                colors = CardDefaults.cardColors(containerColor = c.surface1),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, c.accentBorder),
                 modifier = Modifier
                     .fillMaxWidth()
                     .wrapContentHeight()
@@ -64,14 +59,14 @@ fun FeedControlWarningDialog(
                         modifier = Modifier
                             .size(52.dp)
                             .clip(CircleShape)
-                            .background(Emerald500.copy(alpha = 0.15f))
-                            .border(1.dp, Emerald500.copy(alpha = 0.4f), CircleShape),
+                            .background(c.accentSoft)
+                            .border(1.dp, c.accentBorder, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Shield,
                             contentDescription = null,
-                            tint = Emerald500,
+                            tint = c.accent,
                             modifier = Modifier.size(26.dp)
                         )
                     }
@@ -82,7 +77,7 @@ fun FeedControlWarningDialog(
                     ) {
                         Text(
                             text = "Enable $featureName",
-                            color = Color.White,
+                            color = c.textPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
                             textAlign = TextAlign.Center
@@ -90,7 +85,7 @@ fun FeedControlWarningDialog(
 
                         Text(
                             text = "Important: Once this distraction control is enabled, turning it back OFF will strictly require you to complete the Accountability Challenge (Sentence Typing or Time Delay cooldown).",
-                            color = White60,
+                            color = c.textSecondary,
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center,
                             lineHeight = 18.sp
@@ -99,8 +94,8 @@ fun FeedControlWarningDialog(
 
                     Card(
                         shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Forest950),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x1FFFFFFF)),
+                        colors = CardDefaults.cardColors(containerColor = c.surface2),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, c.borderSubtle),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -111,12 +106,12 @@ fun FeedControlWarningDialog(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = null,
-                                tint = Success,
+                                tint = c.success,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = "This ensures you cannot impulsively turn off reels blocking when craving distraction.",
-                                color = Color.White,
+                                color = c.textPrimary,
                                 fontSize = 11.5.sp,
                                 lineHeight = 16.sp
                             )
@@ -137,14 +132,14 @@ fun FeedControlWarningDialog(
                             },
                             enabled = !isSubmitting,
                             shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Success, contentColor = com.focusguard.app.core.designsystem.theme.FocusObsidianColors.onSuccess),
+                            colors = ButtonDefaults.buttonColors(containerColor = c.success, contentColor = c.onSuccess),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(46.dp)
+                                .height(48.dp)
                         ) {
                             Text(
                                 text = "I Understand & Turn ON",
-                                color = com.focusguard.app.core.designsystem.theme.FocusObsidianColors.onSuccess,
+                                color = c.onSuccess,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )
@@ -156,7 +151,7 @@ fun FeedControlWarningDialog(
                         ) {
                             Text(
                                 text = "Cancel",
-                                color = White60,
+                                color = c.textSecondary,
                                 fontSize = 13.sp
                             )
                         }

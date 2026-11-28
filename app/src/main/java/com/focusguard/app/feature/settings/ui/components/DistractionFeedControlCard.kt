@@ -40,17 +40,13 @@ fun DistractionFeedControlCard(
 ) {
     var infoDialogTitle by remember { mutableStateOf<String?>(null) }
     var infoDialogMessage by remember { mutableStateOf<String?>(null) }
-
-    val cardBg = Forest800
-    val activeGreen = Emerald500
-    val inactiveTrack = Forest700
-    val borderRed = FocusObsidianColors.accentBorder
+    val c = FocusTheme.colors
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            border = BorderStroke(1.2.dp, borderRed),
+            colors = CardDefaults.cardColors(containerColor = c.surface1),
+            border = BorderStroke(1.2.dp, c.accentBorder),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp)
@@ -60,144 +56,85 @@ fun DistractionFeedControlCard(
                     .fillMaxWidth()
                     .padding(top = 15.dp, bottom = 4.dp, start = 12.dp, end = 12.dp)
             ) {
-                // Row 1: Block Instagram Reels
                 DistractionSettingRow(
                     title = "Block Instagram Reels",
                     isChecked = isInstagramReelsBlocked,
                     onCheckedChange = onToggleInstagramReels,
-                    activeColor = activeGreen,
-                    inactiveTrack = inactiveTrack,
                     onInfoClick = {
                         infoDialogTitle = "Block Instagram Reels"
                         infoDialogMessage = "Blocks full-screen algorithmic Instagram Reels specifically! Normal feed posts, profiles, and Direct Messages (DMs) stay fully accessible."
                     }
                 )
-
-                HorizontalDivider(
-                    color = Color.White.copy(alpha = 0.06f),
-                    thickness = 0.8.dp
-                )
-
-                // Row 2: Block Facebook Reels
+                HorizontalDivider(color = c.divider, thickness = 0.8.dp)
                 DistractionSettingRow(
                     title = "Block Facebook Reels",
                     isChecked = isFacebookReelsBlocked,
                     onCheckedChange = onToggleFacebookReels,
-                    activeColor = activeGreen,
-                    inactiveTrack = inactiveTrack,
                     onInfoClick = {
                         infoDialogTitle = "Block Facebook Reels"
                         infoDialogMessage = "Blocks algorithmic Facebook Reels and short video players specifically! Normal news feed, groups, and Messenger stay fully accessible."
                     }
                 )
-
-                HorizontalDivider(
-                    color = Color.White.copy(alpha = 0.06f),
-                    thickness = 0.8.dp
-                )
-
-                // Row 3: Block YouTube Shorts
+                HorizontalDivider(color = c.divider, thickness = 0.8.dp)
                 DistractionSettingRow(
                     title = "Block YouTube Shorts",
                     isChecked = isYouTubeShortsBlocked,
                     onCheckedChange = onToggleYouTubeShorts,
-                    activeColor = activeGreen,
-                    inactiveTrack = inactiveTrack,
                     onInfoClick = {
                         infoDialogTitle = "Block YouTube Shorts"
                         infoDialogMessage = "Blocks algorithmic YouTube Shorts specifically. Regular video watch pages, search, and subscriptions stay fully accessible!"
                     }
                 )
-
-                HorizontalDivider(
-                    color = Color.White.copy(alpha = 0.06f),
-                    thickness = 0.8.dp
-                )
-
-                // Row 4: Auto-Block New Apps
+                HorizontalDivider(color = c.divider, thickness = 0.8.dp)
                 DistractionSettingRow(
                     title = "Auto-block newly installed apps",
                     isChecked = isAutoBlockEnabled,
                     onCheckedChange = onToggleAutoBlock,
-                    activeColor = activeGreen,
-                    inactiveTrack = inactiveTrack,
                     onInfoClick = {
                         infoDialogTitle = "Auto-Block Newly Installed Apps"
                         infoDialogMessage = "Any new apps downloaded from Google Play or APK are automatically placed in Pending Review & blocked by default, preventing bypass downloads."
                     }
                 )
-
-                HorizontalDivider(
-                    color = Color.White.copy(alpha = 0.06f),
-                    thickness = 0.8.dp
-                )
-
-                // Row 5: Block Incognito Mode
+                HorizontalDivider(color = c.divider, thickness = 0.8.dp)
                 DistractionSettingRow(
                     title = "Block Incognito & Private Mode",
                     isChecked = isIncognitoBlocked,
                     onCheckedChange = onToggleIncognito,
-                    activeColor = activeGreen,
-                    inactiveTrack = inactiveTrack,
                     onInfoClick = {
                         infoDialogTitle = "Block Incognito & Private Tabs"
                         infoDialogMessage = "Prevents opening private browsing tabs and Secret mode across Chrome, Firefox, Edge, Brave, and Samsung Internet to eliminate loophole browsing."
                     }
                 )
-
-                HorizontalDivider(
-                    color = Color.White.copy(alpha = 0.06f),
-                    thickness = 0.8.dp
-                )
-
-                // Row 6: Block Unsupported Browsers
+                HorizontalDivider(color = c.divider, thickness = 0.8.dp)
                 DistractionSettingRow(
                     title = "Block Unsupported Browsers",
                     isChecked = isBlockUnsupportedBrowsers,
                     onCheckedChange = onToggleBlockUnsupportedBrowsers,
-                    activeColor = activeGreen,
-                    inactiveTrack = inactiveTrack,
                     onInfoClick = {
                         infoDialogTitle = "Block Unsupported Browsers"
                         infoDialogMessage = "Blocks obscure, unverified, or proxy browsers where URL keyword filtering can be bypassed. Permitted safe browsers: Chrome, Firefox, Brave, Opera, DuckDuckGo, Vivaldi, Spin Safe Browser, Ecosia, Free Adblocker Browser, 1DM, Web Video Cast, Edge, and Samsung Internet."
                     }
                 )
-
-                HorizontalDivider(
-                    color = Color.White.copy(alpha = 0.06f),
-                    thickness = 0.8.dp
-                )
-
-                // Row 7: Adult Content Shield
+                HorizontalDivider(color = c.divider, thickness = 0.8.dp)
                 DistractionSettingRow(
-                    title = "🔞 Strict Adult Content & Search Shield",
+                    title = "Strict Adult Content & Search Shield",
                     isChecked = isAdultContentBlocked,
                     onCheckedChange = onToggleAdultContent,
-                    activeColor = activeGreen,
-                    inactiveTrack = inactiveTrack,
                     onInfoClick = {
-                        infoDialogTitle = "🔞 Adult Content Shield"
+                        infoDialogTitle = "Adult Content Shield"
                         infoDialogMessage = "On-device adult URL, search, and page protection:\n\n" +
                             "• URL & Wrapper Shield: Matches curated adult domains/TLDs locally and unwraps AMP, Cache, Translate, and redirect links across supported browsers.\n\n" +
                             "• Local Search & Screen Screening: Detects explicit searches, autocomplete suggestions, voice queries, and YouTube metadata (including spacing, leetspeak, homoglyph, and Hinglish obfuscations) using hashed rules without logging or storing typed text.\n\n" +
                             "• Privacy Boundary: Excludes passwords, PINs, OTPs, messaging apps, and banking inputs."
                     }
                 )
-
-                HorizontalDivider(
-                    color = Color.White.copy(alpha = 0.06f),
-                    thickness = 0.8.dp
-                )
-
-                // Row 8: Show exact matched word on overlay (off by default for privacy)
+                HorizontalDivider(color = c.divider, thickness = 0.8.dp)
                 val exactWordTitle = stringResource(R.string.show_exact_matched_word_title)
                 val exactWordInfo = stringResource(R.string.show_exact_matched_word_info_body)
                 DistractionSettingRow(
                     title = exactWordTitle,
                     isChecked = showExactMatchedWord,
                     onCheckedChange = onToggleShowExactMatchedWord,
-                    activeColor = activeGreen,
-                    inactiveTrack = inactiveTrack,
                     onInfoClick = {
                         infoDialogTitle = exactWordTitle
                         infoDialogMessage = exactWordInfo
@@ -206,12 +143,11 @@ fun DistractionFeedControlCard(
             }
         }
 
-        // Pill / Badge Header positioned at top left
         Surface(
             shape = RoundedCornerShape(topStart = 10.dp, topEnd = 4.dp, bottomEnd = 10.dp, bottomStart = 4.dp),
-            color = Color(0xFF334155),
+            color = c.surface2,
             shadowElevation = 3.dp,
-            border = BorderStroke(1.dp, Color(0x33FFFFFF)),
+            border = BorderStroke(1.dp, c.borderSubtle),
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(start = 12.dp)
@@ -224,12 +160,12 @@ fun DistractionFeedControlCard(
                 Icon(
                     imageVector = Icons.Default.Block,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = c.textPrimary,
                     modifier = Modifier.size(11.dp)
                 )
                 Text(
                     text = "Distraction feed control",
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.5.sp,
                     letterSpacing = 0.2.sp
@@ -242,17 +178,17 @@ fun DistractionFeedControlCard(
         AlertDialog(
             onDismissRequest = { infoDialogTitle = null },
             title = {
-                Text(infoDialogTitle ?: "", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(infoDialogTitle ?: "", color = c.textPrimary, fontWeight = FontWeight.Bold)
             },
             text = {
-                Text(infoDialogMessage ?: "", color = White90, fontSize = 14.sp, lineHeight = 20.sp)
+                Text(infoDialogMessage ?: "", color = c.textSecondary, fontSize = 14.sp, lineHeight = 20.sp)
             },
             confirmButton = {
                 TextButton(onClick = { infoDialogTitle = null }) {
-                    Text("Got It", color = Indigo400, fontWeight = FontWeight.Bold)
+                    Text("Got It", color = c.accent, fontWeight = FontWeight.Bold)
                 }
             },
-            containerColor = Navy800,
+            containerColor = c.surface1,
             shape = RoundedCornerShape(18.dp)
         )
     }
@@ -263,10 +199,9 @@ private fun DistractionSettingRow(
     title: String,
     isChecked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    activeColor: Color,
-    inactiveTrack: Color,
     onInfoClick: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -276,7 +211,7 @@ private fun DistractionSettingRow(
     ) {
         Text(
             text = title,
-            color = Color.White,
+            color = c.textPrimary,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f)
@@ -291,22 +226,22 @@ private fun DistractionSettingRow(
                 onCheckedChange = onCheckedChange,
                 modifier = Modifier.scale(0.78f),
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = activeColor,
-                    uncheckedThumbColor = White60,
-                    uncheckedTrackColor = inactiveTrack
+                    checkedThumbColor = c.onAccent,
+                    checkedTrackColor = c.accent,
+                    uncheckedThumbColor = c.switchThumb,
+                    uncheckedTrackColor = c.switchTrackOff
                 )
             )
 
             IconButton(
                 onClick = onInfoClick,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(32.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Info,
                     contentDescription = "Info",
-                    tint = White40,
-                    modifier = Modifier.size(15.dp)
+                    tint = c.textMuted,
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }

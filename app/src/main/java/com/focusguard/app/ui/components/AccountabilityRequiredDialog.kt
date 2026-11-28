@@ -21,12 +21,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.focusguard.app.core.designsystem.theme.*
 
-private val CardBg = Forest800
-
-/**
- * Accountability Challenge Required Dialog
- * Shown when user attempts to enable protection features without an active Accountability Challenge.
- */
 @Composable
 fun AccountabilityRequiredDialog(
     featureName: String = "Uninstall Protection",
@@ -36,6 +30,7 @@ fun AccountabilityRequiredDialog(
     onSetUpChallenge: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     val bodyText = message ?: "To unblock or modify $featureName, FocusGuard requires an active Accountability Challenge (Sentence Typing).\n\nThis prevents impulsive unblocking and ensures you stick to your focus commitments."
     Dialog(
         onDismissRequest = onDismiss,
@@ -44,14 +39,14 @@ fun AccountabilityRequiredDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.8f))
+                .background(Color.Black.copy(alpha = 0.7f))
                 .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
             Card(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardBg),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Amber400.copy(alpha = 0.45f)),
+                colors = CardDefaults.cardColors(containerColor = c.surface1),
+                border = androidx.compose.foundation.BorderStroke(1.dp, c.warning.copy(alpha = 0.45f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -65,14 +60,14 @@ fun AccountabilityRequiredDialog(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(Amber400.copy(alpha = 0.12f))
-                            .border(1.dp, Amber400.copy(alpha = 0.35f), CircleShape),
+                            .background(c.warningSoft)
+                            .border(1.dp, c.warning.copy(alpha = 0.35f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Lock,
                             contentDescription = null,
-                            tint = Amber400,
+                            tint = c.warning,
                             modifier = Modifier.size(30.dp)
                         )
                     }
@@ -83,14 +78,14 @@ fun AccountabilityRequiredDialog(
                     ) {
                         Text(
                             text = "Accountability Required",
-                            color = Color.White,
+                            color = c.textPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
                             textAlign = TextAlign.Center
                         )
                         Text(
                             text = subtitle,
-                            color = Amber400,
+                            color = c.warning,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -98,8 +93,8 @@ fun AccountabilityRequiredDialog(
 
                     Card(
                         shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Forest950),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x1FFFFFFF)),
+                        colors = CardDefaults.cardColors(containerColor = c.surface2),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, c.borderSubtle),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -108,7 +103,7 @@ fun AccountabilityRequiredDialog(
                         ) {
                             Text(
                                 text = bodyText,
-                                color = Color.White.copy(alpha = 0.9f),
+                                color = c.textPrimary,
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp
                             )
@@ -122,14 +117,14 @@ fun AccountabilityRequiredDialog(
                         Button(
                             onClick = onSetUpChallenge,
                             shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Amber400),
+                            colors = ButtonDefaults.buttonColors(containerColor = c.warning, contentColor = c.onWarning),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(46.dp)
+                                .height(48.dp)
                         ) {
                             Text(
                                 text = confirmButtonText,
-                                color = Color.Black,
+                                color = c.onWarning,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )
@@ -141,7 +136,7 @@ fun AccountabilityRequiredDialog(
                         ) {
                             Text(
                                 text = "Cancel",
-                                color = White60,
+                                color = c.textSecondary,
                                 fontSize = 13.sp
                             )
                         }

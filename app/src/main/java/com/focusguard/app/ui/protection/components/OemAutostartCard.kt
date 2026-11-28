@@ -1,6 +1,6 @@
 package com.focusguard.app.ui.protection.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
@@ -30,10 +30,11 @@ fun OemAutostartCard(
     profile: OemGuidanceProfile,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Forest800),
-        border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.45f)),
+        colors = CardDefaults.cardColors(containerColor = c.surface2),
+        border = BorderStroke(1.dp, c.accentBorder),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -48,26 +49,26 @@ fun OemAutostartCard(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(Color(0x3338BDF8)),
+                        .background(c.accentSoft),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.RocketLaunch,
                         contentDescription = null,
-                        tint = Color(0xFF38BDF8),
+                        tint = c.accent,
                         modifier = Modifier.size(16.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Step 2: Background Activity Settings",
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "Helps protection stay active in the background",
-                        color = Color(0xFF38BDF8),
+                        color = c.accent,
                         fontSize = 11.5.sp
                     )
                 }
@@ -82,13 +83,13 @@ fun OemAutostartCard(
                     ) {
                         Text(
                             text = "•",
-                            color = Color(0xFF38BDF8),
+                            color = c.accent,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         )
                         Text(
                             text = step,
-                            color = White90,
+                            color = c.textPrimary,
                             fontSize = 12.sp,
                             lineHeight = 17.sp,
                             modifier = Modifier.weight(1f)
@@ -107,8 +108,8 @@ fun OemAutostartCard(
                     .height(44.dp),
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF38BDF8),
-                    contentColor = FocusObsidianColors.surface1
+                    containerColor = c.accent,
+                    contentColor = c.onAccent
                 )
             ) {
                 Icon(

@@ -21,14 +21,13 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.designsystem.theme.*
 import com.focusguard.app.feature.settings.ui.SettingsUiState
 
-private val Violet500 = FocusObsidianColors.accent
-
 @Composable
 fun OverlayCustomMessageDialog(
     initialMessage: String,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     var message by remember { mutableStateOf(initialMessage) }
     val validation = if (message.isNotBlank()) {
         com.focusguard.app.core.common.validator.InputValidator.validateCustomMessage(message)
@@ -42,30 +41,30 @@ fun OverlayCustomMessageDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Edit Block Message", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("Edit Block Message", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     "This message is shown in huge glowing text whenever an app is blocked.",
-                    color = White60,
+                    color = c.textSecondary,
                     fontSize = 13.sp
                 )
                 OutlinedTextField(
                     value = message,
                     onValueChange = { message = it },
-                    placeholder = { Text("e.g. Go read a book instead!", color = White40, fontSize = 13.sp) },
+                    placeholder = { Text("e.g. Go read a book instead!", color = c.textMuted, fontSize = 13.sp) },
                     singleLine = false,
                     maxLines = 3,
                     isError = isInvalid,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = White90,
-                        focusedBorderColor = Violet500,
-                        unfocusedBorderColor = Color(0x33FFFFFF),
-                        focusedContainerColor = Forest950,
-                        unfocusedContainerColor = Forest950,
-                        errorBorderColor = Rose400
+                        focusedTextColor = c.textPrimary,
+                        unfocusedTextColor = c.textPrimary,
+                        focusedBorderColor = c.accent,
+                        unfocusedBorderColor = c.borderStrong,
+                        focusedContainerColor = c.surface2,
+                        unfocusedContainerColor = c.surface2,
+                        errorBorderColor = c.danger
                     ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -73,7 +72,7 @@ fun OverlayCustomMessageDialog(
                 if (errorText != null) {
                     Text(
                         text = errorText,
-                        color = Rose400,
+                        color = c.danger,
                         fontSize = 11.5.sp
                     )
                 }
@@ -90,18 +89,18 @@ fun OverlayCustomMessageDialog(
                     }
                 },
                 enabled = !isInvalid && !isSubmitting,
-                colors = ButtonDefaults.buttonColors(containerColor = Violet500, contentColor = FocusTheme.colors.onAccent),
+                colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text(if (message.isBlank()) "Reset to Default" else "Save", color = FocusTheme.colors.onAccent, fontWeight = FontWeight.Bold)
+                Text(if (message.isBlank()) "Reset to Default" else "Save", color = c.onAccent, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = White60)
+                Text("Cancel", color = c.textSecondary)
             }
         },
-        containerColor = Forest800,
+        containerColor = c.surface1,
         shape = RoundedCornerShape(18.dp)
     )
 }
@@ -112,16 +111,17 @@ fun OverlayCountdownDialog(
     onSelectCountdown: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Select Countdown Timer", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("Select Countdown Timer", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     "Duration the block overlay stays visible before closing the app.",
-                    color = White60,
+                    color = c.textSecondary,
                     fontSize = 13.sp
                 )
                 Row(
@@ -132,14 +132,14 @@ fun OverlayCountdownDialog(
                         val isSelected = currentSeconds == sec
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = if (isSelected) Amber400 else Forest700,
+                            color = if (isSelected) c.warning else c.surface2,
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable { onSelectCountdown(sec) }
                         ) {
                             Text(
                                 text = "${sec}s",
-                                color = if (isSelected) Forest950 else Color.White,
+                                color = if (isSelected) c.onWarning else c.textPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
                                 textAlign = TextAlign.Center,
@@ -153,10 +153,10 @@ fun OverlayCountdownDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = White60)
+                Text("Cancel", color = c.textSecondary)
             }
         },
-        containerColor = Forest800,
+        containerColor = c.surface1,
         shape = RoundedCornerShape(18.dp)
     )
 }
@@ -169,6 +169,7 @@ fun OverlayCountdownIncreaseWarningDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -179,12 +180,12 @@ fun OverlayCountdownIncreaseWarningDialog(
                 Icon(
                     imageVector = Icons.Default.Warning,
                     contentDescription = null,
-                    tint = Amber400,
+                    tint = c.warning,
                     modifier = Modifier.size(22.dp)
                 )
                 Text(
                     text = "Increase Countdown to ${targetSeconds}s?",
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
@@ -194,19 +195,19 @@ fun OverlayCountdownIncreaseWarningDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "You are increasing the block overlay countdown from ${currentSeconds}s to ${targetSeconds}s.",
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = c.textPrimary,
                     fontSize = 13.sp
                 )
                 if (isChallengeActive) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = Rose400.copy(alpha = 0.15f),
-                        border = BorderStroke(0.8.dp, Rose400.copy(alpha = 0.4f)),
+                        color = c.dangerSoft,
+                        border = BorderStroke(0.8.dp, c.danger.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "⚠️ Challenge Protected: Because an Accountability Challenge is active, decreasing this countdown later will require completing your challenge!",
-                            color = Rose400,
+                            text = "Challenge Protected: Because an Accountability Challenge is active, decreasing this countdown later will require completing your challenge!",
+                            color = c.danger,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(10.dp)
@@ -215,7 +216,7 @@ fun OverlayCountdownIncreaseWarningDialog(
                 }
                 Text(
                     text = "Are you sure you want to lock in a longer ${targetSeconds}s countdown?",
-                    color = White60,
+                    color = c.textSecondary,
                     fontSize = 12.sp
                 )
             }
@@ -223,17 +224,17 @@ fun OverlayCountdownIncreaseWarningDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(containerColor = Amber400)
+                colors = ButtonDefaults.buttonColors(containerColor = c.warning, contentColor = c.onWarning)
             ) {
-                Text("Yes, Increase to ${targetSeconds}s", color = Forest950, fontWeight = FontWeight.Bold)
+                Text("Yes, Increase to ${targetSeconds}s", color = c.onWarning, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = White60)
+                Text("Cancel", color = c.textSecondary)
             }
         },
-        containerColor = Forest800,
+        containerColor = c.surface1,
         shape = RoundedCornerShape(18.dp)
     )
 }
@@ -245,6 +246,7 @@ fun OverlayBehaviorSettingRow(
     onEditClick: () -> Unit,
     onInfoClick: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -256,14 +258,14 @@ fun OverlayBehaviorSettingRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = Color.White,
+                color = c.textPrimary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(1.dp))
             Text(
                 text = subtitle,
-                color = White60,
+                color = c.textSecondary,
                 fontSize = 11.5.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -274,11 +276,11 @@ fun OverlayBehaviorSettingRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            IconButton(onClick = onEditClick, modifier = Modifier.size(24.dp)) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit", tint = White60, modifier = Modifier.size(15.dp))
+            IconButton(onClick = onEditClick, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.Edit, contentDescription = "Edit", tint = c.textSecondary, modifier = Modifier.size(16.dp))
             }
-            IconButton(onClick = onInfoClick, modifier = Modifier.size(24.dp)) {
-                Icon(Icons.Default.Info, contentDescription = "Info", tint = White40, modifier = Modifier.size(15.dp))
+            IconButton(onClick = onInfoClick, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.Info, contentDescription = "Info", tint = c.textMuted, modifier = Modifier.size(16.dp))
             }
         }
     }

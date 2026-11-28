@@ -1,6 +1,6 @@
 package com.focusguard.app.ui.challenge
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
@@ -41,15 +41,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
-
-private val Navy900 = FocusObsidianColors.background
-private val Navy800 = FocusObsidianColors.surface1
-private val Navy700 = FocusObsidianColors.surface2
-private val Amber400 = FocusObsidianColors.warning
-private val Rose400 = FocusObsidianColors.danger
-private val Success = FocusObsidianColors.success
-private val White60 = FocusObsidianColors.textSecondary
-private val White40 = FocusObsidianColors.textMuted
 
 private const val CHALLENGE_TOTAL_SECONDS = 180
 private const val PENALTY_SECONDS         = 30
@@ -147,6 +138,7 @@ fun SentenceTypingChallengeDialog(
         label = "pulse_scale"
     )
 
+    val c = FocusTheme.colors
     Dialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -157,8 +149,8 @@ fun SentenceTypingChallengeDialog(
                 .scale(animScale)
                 .alpha(animAlpha)
                 .clip(RoundedCornerShape(18.dp))
-                .border(1.dp, Amber400.copy(alpha = 0.4f), RoundedCornerShape(18.dp)),
-            color = Navy800
+                .border(1.dp, c.warning.copy(alpha = 0.4f), RoundedCornerShape(18.dp)),
+            color = c.surface1
         ) {
             Column(
                 modifier = Modifier
@@ -177,12 +169,10 @@ fun SentenceTypingChallengeDialog(
                     scale = pulseScale
                 )
 
-                // ── Single paragraph: coloured live diff (amber = not typed yet,
-                //    green = correct, red = wrong). No duplicate card needed. ──
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Navy900,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Amber400.copy(alpha = 0.25f)),
+                    color = c.surface2,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, c.warning.copy(alpha = 0.25f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -194,22 +184,20 @@ fun SentenceTypingChallengeDialog(
                     )
                 }
 
-                // ── Progress bar ───────────────────────────────────────────────
                 val progress = if (activeSentence.isEmpty()) 0f
                                else typedText.length.coerceAtMost(activeSentence.length).toFloat() / activeSentence.length
                 LinearProgressIndicator(
                     progress = { progress },
                     modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
-                    color = if (isExactMatch) Success else Amber400,
-                    trackColor = Navy700
+                    color = if (isExactMatch) c.success else c.warning,
+                    trackColor = c.surface2
                 )
                 Text(
                     text = "${typedText.length} / ${activeSentence.length}",
-                    color = White40, fontSize = 9.sp, textAlign = TextAlign.End,
+                    color = c.textMuted, fontSize = 9.sp, textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // ── Input field ────────────────────────────────────────────────
                 OutlinedTextField(
                     value = typedText,
                     onValueChange = { newText ->
@@ -230,7 +218,7 @@ fun SentenceTypingChallengeDialog(
                         typedText = sanitized
                         previousLength = sanitized.length
                     },
-                    placeholder = { Text("Type here to start the timer…", color = White40, fontSize = 11.sp) },
+                    placeholder = { Text("Type here to start the timer…", color = c.textMuted, fontSize = 11.sp) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 140.dp),
@@ -243,39 +231,37 @@ fun SentenceTypingChallengeDialog(
                     visualTransformation = VisualTransformation.None,
                     enabled = !isPenaltyActive,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Navy700,
-                        unfocusedContainerColor = Navy700,
-                        disabledContainerColor = Navy900,
-                        focusedBorderColor = if (isExactMatch) Success else Amber400,
-                        unfocusedBorderColor = Color(0x33FBBF24),
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White
+                        focusedContainerColor = c.surface2,
+                        unfocusedContainerColor = c.surface2,
+                        disabledContainerColor = c.background,
+                        focusedBorderColor = if (isExactMatch) c.success else c.warning,
+                        unfocusedBorderColor = c.warning.copy(alpha = 0.35f),
+                        focusedTextColor = c.textPrimary,
+                        unfocusedTextColor = c.textPrimary
                     ),
                     maxLines = 10
                 )
 
-                // ── Success / tip label ────────────────────────────────────────
                 if (isExactMatch) {
                     Text(
                         text = "✓ Commitment verified! Tap Confirm.",
-                        color = Success, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                        color = c.success, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )
                 } else if (!timerStarted) {
                     Text(
                         text = "Timer starts when you type the first character.",
-                        color = White40, fontSize = 10.sp, textAlign = TextAlign.Center
+                        color = c.textMuted, fontSize = 10.sp, textAlign = TextAlign.Center
                     )
                 }
 
-                // ── Buttons ────────────────────────────────────────────────────
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = onCancel,
                         modifier = Modifier.weight(1f).height(42.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Keep Blocked", color = White60, fontSize = 11.sp)
+                        Text("Keep Blocked", color = c.textSecondary, fontSize = 11.sp)
                     }
                     Button(
                         onClick = onConfirm,
@@ -283,10 +269,10 @@ fun SentenceTypingChallengeDialog(
                         modifier = Modifier.weight(1f).height(42.dp),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isExactMatch) Success else Navy700,
-                            contentColor = if (isExactMatch) Navy900 else White40,
-                            disabledContainerColor = Navy700,
-                            disabledContentColor = White40
+                            containerColor = if (isExactMatch) c.success else c.surface2,
+                            contentColor = if (isExactMatch) c.onSuccess else c.textMuted,
+                            disabledContainerColor = c.surface2,
+                            disabledContentColor = c.textDisabled
                         )
                     ) {
                         Text("Confirm", fontWeight = FontWeight.Bold, fontSize = 11.sp)

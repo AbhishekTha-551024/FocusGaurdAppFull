@@ -1,7 +1,6 @@
 package com.focusguard.app.feature.auth.ui.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
-
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -12,13 +11,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private val Forest800 = FocusObsidianColors.surface1
-private val White60 = FocusObsidianColors.textSecondary
 
 @Composable
 fun AccountSignOutConfirmDialog(
@@ -27,17 +22,18 @@ fun AccountSignOutConfirmDialog(
     onDismiss: () -> Unit
 ) {
     if (!show) return
+    val c = FocusTheme.colors
     var isSubmitting by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Sign Out of Google?", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("Sign Out of Google?", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         },
         text = {
             Text(
                 "Signing out will disconnect your cloud session. Local focus rules and protections will remain active on this device.",
-                color = White60,
+                color = c.textSecondary,
                 fontSize = 13.sp
             )
         },
@@ -50,17 +46,17 @@ fun AccountSignOutConfirmDialog(
                     }
                 },
                 enabled = !isSubmitting,
-                colors = ButtonDefaults.buttonColors(containerColor = FocusObsidianColors.dangerFill, contentColor = FocusObsidianColors.onDanger)
+                colors = ButtonDefaults.buttonColors(containerColor = c.dangerFill, contentColor = c.onDanger)
             ) {
-                Text("Sign Out", color = FocusObsidianColors.onDanger, fontWeight = FontWeight.Bold)
+                Text("Sign Out", color = c.onDanger, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = White60)
+                Text("Cancel", color = c.textSecondary)
             }
         },
-        containerColor = Forest800,
+        containerColor = c.surface1,
         shape = RoundedCornerShape(16.dp)
     )
 }
@@ -72,6 +68,7 @@ fun AccountSignOutLockedDialog(
     onDismiss: () -> Unit
 ) {
     if (!show) return
+    val c = FocusTheme.colors
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -83,16 +80,16 @@ fun AccountSignOutLockedDialog(
                 Icon(
                     imageVector = Icons.Default.Lock,
                     contentDescription = null,
-                    tint = FocusObsidianColors.danger,
+                    tint = c.danger,
                     modifier = Modifier.size(20.dp)
                 )
-                Text("Sign Out Protected", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("Sign Out Protected", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         },
         text = {
             Text(
                 text = reason ?: "Cannot log out while Uninstall Protection is active. You must complete the challenge to turn off Uninstall Protection first.",
-                color = Color.White.copy(alpha = 0.85f),
+                color = c.textSecondary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp
             )
@@ -100,12 +97,12 @@ fun AccountSignOutLockedDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = FocusObsidianColors.surface2)
+                colors = ButtonDefaults.buttonColors(containerColor = c.surface2, contentColor = c.textPrimary)
             ) {
-                Text("Understood", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Understood", color = c.textPrimary, fontWeight = FontWeight.Bold)
             }
         },
-        containerColor = Forest800,
+        containerColor = c.surface1,
         shape = RoundedCornerShape(16.dp)
     )
 }

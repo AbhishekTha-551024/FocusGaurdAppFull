@@ -1,7 +1,6 @@
 package com.focusguard.app.feature.auth.ui.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
-
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -19,17 +18,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Forest700 = FocusObsidianColors.surface2
-private val Emerald500 = FocusObsidianColors.accent
-private val White90 = FocusObsidianColors.textPrimary
-private val White60 = FocusObsidianColors.textSecondary
-
 @Composable
 fun AccountLoggedOutSection(
     isLoading: Boolean,
     onSignInWithGoogle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -43,14 +38,14 @@ fun AccountLoggedOutSection(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(Emerald500.copy(alpha = 0.15f))
-                    .border(1.dp, Emerald500.copy(alpha = 0.35f), CircleShape),
+                    .background(c.accentSoft)
+                    .border(1.dp, c.accentBorder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.AccountCircle,
                     contentDescription = null,
-                    tint = Emerald500,
+                    tint = c.accent,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -58,14 +53,14 @@ fun AccountLoggedOutSection(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Account & Cloud Security",
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = "Sign in to bind recovery codes, protect uninstall settings, and sync focus profiles.",
-                    color = White60,
+                    color = c.textSecondary,
                     fontSize = 11.5.sp,
                     lineHeight = 16.sp
                 )
@@ -78,10 +73,10 @@ fun AccountLoggedOutSection(
             enabled = !isLoading,
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Forest700,
-                contentColor = Color.White
+                containerColor = c.surface2,
+                contentColor = c.textPrimary
             ),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Emerald500.copy(alpha = 0.4f)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, c.accentBorder),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
@@ -89,11 +84,11 @@ fun AccountLoggedOutSection(
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
-                    color = Emerald500,
+                    color = c.accent,
                     strokeWidth = 2.dp
                 )
                 Spacer(Modifier.width(8.dp))
-                Text("Connecting...", fontSize = 13.sp, color = White90)
+                Text("Connecting...", fontSize = 13.sp, color = c.textPrimary)
             } else {
                 Surface(
                     shape = CircleShape,
@@ -114,7 +109,7 @@ fun AccountLoggedOutSection(
                     text = "Sign in with Google",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White
+                    color = c.textPrimary
                 )
             }
         }

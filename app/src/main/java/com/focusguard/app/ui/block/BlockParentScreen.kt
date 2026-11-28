@@ -29,16 +29,11 @@ import com.focusguard.app.feature.keywordblocker.ui.KeywordBlockerScreen
 import com.focusguard.app.feature.keywordblocker.ui.KeywordBlockerUiState
 import com.focusguard.app.feature.mindful.ui.MindfulAppsScreen
 import com.focusguard.app.feature.mindful.ui.MindfulAppsUiState
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.ui.theme.FocusGuardTheme
 import androidx.compose.material.icons.filled.SelfImprovement
 import kotlinx.coroutines.launch
-
-private val Navy900   = FocusObsidianColors.background
-private val Indigo400 = FocusObsidianColors.accent
-private val White60   = FocusObsidianColors.textSecondary
 
 @Composable
 fun BlockParentScreen(
@@ -81,6 +76,7 @@ fun BlockParentScreen(
     val haptic = LocalHapticFeedback.current
 
     FocusGuardTheme {
+        val c = FocusTheme.colors
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -88,24 +84,24 @@ fun BlockParentScreen(
         ) {
             // Sub-tabs at top
             Surface(
-                color = Navy900,
+                color = c.surface1,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 TabRow(
                     selectedTabIndex = pagerState.currentPage,
-                    containerColor = Navy900,
-                    contentColor = Indigo400,
+                    containerColor = c.surface1,
+                    contentColor = c.accent,
                     indicator = { tabPositions ->
                         if (pagerState.currentPage < tabPositions.size) {
                             TabRowDefaults.SecondaryIndicator(
                                 modifier = Modifier.tabIndicatorOffset(tabPositions[pagerState.currentPage]),
-                                color = Indigo400,
+                                color = c.accent,
                                 height = 3.dp
                             )
                         }
                     },
                     divider = {
-                        HorizontalDivider(color = Color(0x1AFFFFFF))
+                        HorizontalDivider(color = c.divider)
                     }
                 ) {
                     Tab(
@@ -129,8 +125,8 @@ fun BlockParentScreen(
                         icon = {
                             Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(16.dp))
                         },
-                        selectedContentColor = Indigo400,
-                        unselectedContentColor = White60
+                        selectedContentColor = c.accent,
+                        unselectedContentColor = c.textMuted
                     )
 
                     Tab(
@@ -154,8 +150,8 @@ fun BlockParentScreen(
                         icon = {
                             Icon(Icons.Default.SelfImprovement, contentDescription = null, modifier = Modifier.size(16.dp))
                         },
-                        selectedContentColor = Indigo400,
-                        unselectedContentColor = White60
+                        selectedContentColor = c.accent,
+                        unselectedContentColor = c.textMuted
                     )
 
                     Tab(
@@ -179,8 +175,8 @@ fun BlockParentScreen(
                         icon = {
                             Icon(Icons.Default.Language, contentDescription = null, modifier = Modifier.size(16.dp))
                         },
-                        selectedContentColor = Indigo400,
-                        unselectedContentColor = White60
+                        selectedContentColor = c.accent,
+                        unselectedContentColor = c.textMuted
                     )
                 }
             }

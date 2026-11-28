@@ -1,6 +1,6 @@
 package com.focusguard.app.ui.challenge
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -36,16 +36,6 @@ import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.database.entity.PartnershipEntity
 import com.focusguard.app.core.model.PartnershipStatus
 
-private val Navy900 = FocusObsidianColors.background
-private val Navy800 = FocusObsidianColors.surface1
-private val Navy700 = FocusObsidianColors.surface2
-private val Emerald500 = FocusObsidianColors.accent
-private val Amber400 = FocusObsidianColors.warning
-private val Rose400 = FocusObsidianColors.danger
-private val White90 = FocusObsidianColors.textPrimary
-private val White60 = FocusObsidianColors.textSecondary
-private val White40 = FocusObsidianColors.textMuted
-
 @Composable
 fun ChangeChallengeTypeDialog(
     currentType: ChallengeType,
@@ -75,6 +65,7 @@ fun ChangeChallengeTypeDialog(
     }
     var delayHours by remember { mutableIntStateOf(currentDelayHours) }
 
+    val c = FocusTheme.colors
     val hasPartner = partnership != null
 
     Dialog(
@@ -86,8 +77,8 @@ fun ChangeChallengeTypeDialog(
                 .fillMaxWidth(0.94f)
                 .heightIn(max = 680.dp)
                 .clip(RoundedCornerShape(22.dp))
-                .border(1.5.dp, Emerald500.copy(alpha = 0.5f), RoundedCornerShape(22.dp)),
-            color = Navy800
+                .border(1.5.dp, c.accentBorder, RoundedCornerShape(22.dp)),
+            color = c.surface1
         ) {
             Column(
                 modifier = Modifier
@@ -97,20 +88,18 @@ fun ChangeChallengeTypeDialog(
             ) {
                 Text(
                     text = title,
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp
                 )
 
-
-
                 // ── Option 1: Self-Commitment Mode (Typing Challenge · 100% Offline) ──
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = if (selectedType == ChallengeType.TYPING) Emerald500.copy(alpha = 0.15f) else Navy700,
+                    color = if (selectedType == ChallengeType.TYPING) c.accentSoft else c.surface2,
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
-                        if (selectedType == ChallengeType.TYPING) Emerald500 else Color(0x14FFFFFF)
+                        if (selectedType == ChallengeType.TYPING) c.accent else c.borderSubtle
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -124,7 +113,7 @@ fun ChangeChallengeTypeDialog(
                             RadioButton(
                                 selected = selectedType == ChallengeType.TYPING,
                                 onClick = { selectedType = ChallengeType.TYPING },
-                                colors = RadioButtonDefaults.colors(selectedColor = Emerald500)
+                                colors = RadioButtonDefaults.colors(selectedColor = c.accent)
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(
@@ -133,17 +122,17 @@ fun ChangeChallengeTypeDialog(
                                 ) {
                                     Text(
                                         text = "Self-Commitment Mode",
-                                        color = Color.White,
+                                        color = c.textPrimary,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.5.sp
                                     )
                                     Surface(
                                         shape = RoundedCornerShape(4.dp),
-                                        color = Emerald500.copy(alpha = 0.2f)
+                                        color = c.accentSoft
                                     ) {
                                         Text(
                                             text = "100% Offline",
-                                            color = Emerald500,
+                                            color = c.accent,
                                             fontSize = 9.5.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
@@ -154,7 +143,7 @@ fun ChangeChallengeTypeDialog(
                         }
                         Text(
                             text = "Requires typing a random 500+ character text with complex symbols [-, ;, ', etc.] to prevent impulse bypass.",
-                            color = White60,
+                            color = c.textSecondary,
                             fontSize = 11.sp,
                             lineHeight = 15.sp,
                             modifier = Modifier.padding(start = 44.dp)
@@ -165,10 +154,10 @@ fun ChangeChallengeTypeDialog(
                 // ── Option 2: True Hard Mode (Accountability Partner Gated) ──
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = if (selectedType == ChallengeType.PARTNER) Amber400.copy(alpha = 0.15f) else Navy700,
+                    color = if (selectedType == ChallengeType.PARTNER) c.warningSoft else c.surface2,
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
-                        if (selectedType == ChallengeType.PARTNER) Amber400 else Color(0x14FFFFFF)
+                        if (selectedType == ChallengeType.PARTNER) c.warning else c.borderSubtle
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -196,8 +185,8 @@ fun ChangeChallengeTypeDialog(
                                 },
                                 enabled = isUserLoggedIn,
                                 colors = RadioButtonDefaults.colors(
-                                    selectedColor = Amber400,
-                                    unselectedColor = if (isUserLoggedIn) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.25f)
+                                    selectedColor = c.warning,
+                                    unselectedColor = if (isUserLoggedIn) c.textSecondary else c.textDisabled
                                 )
                             )
                             Column(modifier = Modifier.weight(1f)) {
@@ -207,17 +196,17 @@ fun ChangeChallengeTypeDialog(
                                 ) {
                                     Text(
                                         text = "Accountability Partner",
-                                        color = if (isUserLoggedIn) Color.White else White60,
+                                        color = if (isUserLoggedIn) c.textPrimary else c.textSecondary,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.5.sp
                                     )
                                     Surface(
                                         shape = RoundedCornerShape(4.dp),
-                                        color = if (!isUserLoggedIn) Rose400.copy(alpha = 0.2f) else Amber400.copy(alpha = 0.2f)
+                                        color = if (!isUserLoggedIn) c.dangerSoft else c.warningSoft
                                     ) {
                                         Text(
                                             text = if (!isUserLoggedIn) "Login Required" else "True Hard Mode",
-                                            color = if (!isUserLoggedIn) Rose400 else Amber400,
+                                            color = if (!isUserLoggedIn) c.danger else c.warning,
                                             fontSize = 9.5.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
@@ -241,7 +230,7 @@ fun ChangeChallengeTypeDialog(
                         modifier = Modifier.weight(1f).height(44.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Cancel", color = White60, fontSize = 12.5.sp)
+                        Text("Cancel", color = c.textSecondary, fontSize = 12.5.sp)
                     }
 
                     val canConfirm = when (selectedType) {
@@ -262,8 +251,8 @@ fun ChangeChallengeTypeDialog(
                         modifier = Modifier.weight(1f).height(44.dp),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (selectedType == ChallengeType.PARTNER) Amber400 else Emerald500,
-                            contentColor = Navy900
+                            containerColor = if (selectedType == ChallengeType.PARTNER) c.warning else c.accent,
+                            contentColor = if (selectedType == ChallengeType.PARTNER) c.onWarning else c.onAccent
                         )
                     ) {
                         Text(

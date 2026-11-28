@@ -23,8 +23,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.focusguard.app.core.designsystem.theme.*
 
-private val CardBg = Forest800
-
 /**
  * Prominent In-App Accessibility Disclosure Dialog
  * Complies with Google Play User Data & Accessibility Policies.
@@ -34,6 +32,7 @@ fun AccessibilityDisclosureDialog(
     onAccept: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -47,8 +46,8 @@ fun AccessibilityDisclosureDialog(
         ) {
             Card(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardBg),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Success.copy(alpha = 0.45f)),
+                colors = CardDefaults.cardColors(containerColor = c.surface1),
+                border = androidx.compose.foundation.BorderStroke(1.dp, c.success.copy(alpha = 0.45f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -62,14 +61,14 @@ fun AccessibilityDisclosureDialog(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(Success.copy(alpha = 0.12f))
-                            .border(1.dp, Success.copy(alpha = 0.35f), CircleShape),
+                            .background(c.successSoft)
+                            .border(1.dp, c.success.copy(alpha = 0.35f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Accessibility,
                             contentDescription = null,
-                            tint = Success,
+                            tint = c.success,
                             modifier = Modifier.size(30.dp)
                         )
                     }
@@ -80,14 +79,14 @@ fun AccessibilityDisclosureDialog(
                     ) {
                         Text(
                             text = "Accessibility Service Disclosure",
-                            color = Color.White,
+                            color = c.textPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
                             textAlign = TextAlign.Center
                         )
                         Text(
                             text = "How FocusGuard protects your focus",
-                            color = Success,
+                            color = c.success,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -95,8 +94,8 @@ fun AccessibilityDisclosureDialog(
 
                     Card(
                         shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Forest950),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x1FFFFFFF)),
+                        colors = CardDefaults.cardColors(containerColor = c.surface2),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, c.borderSubtle),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -110,12 +109,12 @@ fun AccessibilityDisclosureDialog(
                                 Icon(
                                     imageVector = Icons.Default.Shield,
                                     contentDescription = null,
-                                    tint = Success,
+                                    tint = c.success,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
                                     text = "What is read: FocusGuard inspects the foreground app, browser address bars, search text and YouTube video titles only to enforce your app blocks, schedules, adult-content filters and keyword rules.",
-                                    color = Color.White.copy(alpha = 0.9f),
+                                    color = c.textPrimary,
                                     fontSize = 12.sp,
                                     lineHeight = 17.sp
                                 )
@@ -128,12 +127,12 @@ fun AccessibilityDisclosureDialog(
                                 Icon(
                                     imageVector = Icons.Default.Lock,
                                     contentDescription = null,
-                                    tint = Amber400,
+                                    tint = c.warning,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
                                     text = "Privacy & processing: On-screen text is analyzed in memory on your device and is not uploaded or shared. A block history (which app was blocked and which of your own rules matched) is kept only on your device.",
-                                    color = Color.White.copy(alpha = 0.9f),
+                                    color = c.textPrimary,
                                     fontSize = 12.sp,
                                     lineHeight = 17.sp
                                 )
@@ -148,14 +147,14 @@ fun AccessibilityDisclosureDialog(
                         Button(
                             onClick = onAccept,
                             shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Success, contentColor = com.focusguard.app.core.designsystem.theme.FocusObsidianColors.onSuccess),
+                            colors = ButtonDefaults.buttonColors(containerColor = c.success, contentColor = c.onSuccess),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(46.dp)
                         ) {
                             Text(
                                 text = "Agree & Open Settings",
-                                color = com.focusguard.app.core.designsystem.theme.FocusObsidianColors.onSuccess,
+                                color = c.onSuccess,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )
@@ -167,7 +166,7 @@ fun AccessibilityDisclosureDialog(
                         ) {
                             Text(
                                 text = "Cancel",
-                                color = White60,
+                                color = c.textSecondary,
                                 fontSize = 13.sp
                             )
                         }

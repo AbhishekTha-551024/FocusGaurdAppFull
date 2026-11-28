@@ -1,6 +1,6 @@
 package com.focusguard.app.ui.protection.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -21,16 +21,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Navy800 = FocusObsidianColors.surface1
-private val Navy900 = FocusObsidianColors.background
-private val Amber400 = FocusObsidianColors.warning
-private val Success = FocusObsidianColors.success
-private val White90 = FocusObsidianColors.textPrimary
-private val White60 = FocusObsidianColors.textSecondary
-private val Rose400 = FocusObsidianColors.danger
-
 @Composable
 fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
+    val c = FocusTheme.colors
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -38,8 +31,8 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
         // Step 3: Recent Apps Lock Guidance
         Card(
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Navy800),
-            border = BorderStroke(1.dp, FocusObsidianColors.accent.copy(alpha = 0.45f)),
+            colors = CardDefaults.cardColors(containerColor = c.surface1),
+            border = BorderStroke(1.dp, c.accentBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -54,19 +47,19 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(FocusObsidianColors.accent.copy(alpha = 0.15f)),
+                            .background(c.accentSoft),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Lock,
                             contentDescription = null,
-                            tint = FocusObsidianColors.accent,
+                            tint = c.accent,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                     Text(
                         text = "Step 3: Lock FocusGuard in Recent Apps",
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -74,15 +67,15 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
 
                 Text(
                     text = "Many Android devices close background apps when you tap 'Clear All' in Recent Apps unless you lock or pin the app card.",
-                    color = White60,
+                    color = c.textSecondary,
                     fontSize = 13.sp,
                     lineHeight = 18.sp
                 )
 
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = Navy900,
-                    border = BorderStroke(1.dp, Color(0x1AFFFFFF)),
+                    color = c.surface2,
+                    border = BorderStroke(1.dp, c.borderSubtle),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -96,12 +89,12 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                             Icon(
                                 imageVector = Icons.Default.TouchApp,
                                 contentDescription = null,
-                                tint = Amber400,
+                                tint = c.warning,
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
                                 text = "How to Lock FocusGuard:",
-                                color = Amber400,
+                                color = c.warning,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -109,17 +102,17 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
 
                         Text(
                             text = "1. Swipe up / tap button to open Recent Apps overview.",
-                            color = White90,
+                            color = c.textPrimary,
                             fontSize = 12.sp
                         )
                         Text(
                             text = "2. Locate the FocusGuard app card.",
-                            color = White90,
+                            color = c.textPrimary,
                             fontSize = 12.sp
                         )
                         Text(
                             text = "3. Tap the 🔒 Lock or Pin icon at the top of the card (or long-press the card and select 'Lock').",
-                            color = Success,
+                            color = c.success,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -131,8 +124,8 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
         // Periodic Heartbeat info
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = Color(0x14FFFFFF),
-            border = BorderStroke(1.dp, Color(0x22FFFFFF)),
+            color = c.surface1,
+            border = BorderStroke(1.dp, c.borderSubtle),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -143,12 +136,12 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                 Icon(
                     imageVector = Icons.Default.Favorite,
                     contentDescription = null,
-                    tint = Rose400,
+                    tint = c.danger,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
                     text = "FocusGuard includes a 15-minute background heartbeat self-check that alerts you with a notification if protection is ever disabled.",
-                    color = White60,
+                    color = c.textSecondary,
                     fontSize = 12.sp,
                     lineHeight = 16.sp
                 )

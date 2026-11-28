@@ -1,6 +1,6 @@
 package com.focusguard.app.feature.home.ui.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -66,9 +66,10 @@ internal fun SmallPermissionAlertCard(
     buttonText: String,
     onClick: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = FocusObsidianColors.surface1),
+        colors = CardDefaults.cardColors(containerColor = c.surface1),
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
         modifier = Modifier
             .fillMaxWidth()
@@ -103,7 +104,7 @@ internal fun SmallPermissionAlertCard(
             ) {
                 Text(
                     text = title,
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.2.sp,
@@ -112,7 +113,7 @@ internal fun SmallPermissionAlertCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
-                    color = Color(0xFF94A3B8),
+                    color = c.textSecondary,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Normal,
                     lineHeight = 15.sp,

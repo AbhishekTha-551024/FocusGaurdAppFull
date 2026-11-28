@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 /**
  * Deliberate two-step Emergency Exit (Parachute) control rendered on the Deep Focus screen.
@@ -26,6 +27,7 @@ fun DeepFocusParachuteControl(
     onEmergencyAbort: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     var awaitingConfirmation by remember { mutableStateOf(false) }
 
     LaunchedEffect(parachutesCount) {
@@ -35,7 +37,7 @@ fun DeepFocusParachuteControl(
     if (parachutesCount <= 0) {
         Text(
             text = "0 Emergency Parachutes Left Today",
-            color = Color(0x88F87171),
+            color = c.danger.copy(alpha = 0.78f),
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             modifier = modifier.padding(top = 6.dp)
@@ -46,15 +48,15 @@ fun DeepFocusParachuteControl(
     if (!awaitingConfirmation) {
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = Color(0x18EF4444),
-            border = BorderStroke(1.dp, Color(0x55EF4444)),
+            color = c.dangerSoft,
+            border = BorderStroke(1.dp, c.danger.copy(alpha = 0.45f)),
             modifier = modifier
                 .clip(RoundedCornerShape(20.dp))
                 .clickable { awaitingConfirmation = true }
         ) {
             Text(
                 text = "Emergency Exit · $parachutesCount parachute left",
-                color = Color(0xFFFCA5A5),
+                color = c.danger,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = FontFamily.Monospace,
@@ -69,7 +71,7 @@ fun DeepFocusParachuteControl(
         ) {
             Text(
                 text = "End lockdown now? Consumes 1 parachute.",
-                color = Color(0xFFFCA5A5),
+                color = c.danger,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -79,15 +81,15 @@ fun DeepFocusParachuteControl(
             ) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = Color(0x1AFFFFFF),
-                    border = BorderStroke(1.dp, Color(0x33FFFFFF)),
+                    color = c.surface2,
+                    border = BorderStroke(1.dp, c.borderStrong),
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
                         .clickable { awaitingConfirmation = false }
                 ) {
                     Text(
                         text = "Stay Locked",
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
@@ -95,8 +97,8 @@ fun DeepFocusParachuteControl(
                 }
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = Color(0x33EF4444),
-                    border = BorderStroke(1.5.dp, Color(0xFFEF4444)),
+                    color = c.dangerFill,
+                    border = BorderStroke(1.5.dp, c.danger),
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
                         .clickable {
@@ -106,7 +108,7 @@ fun DeepFocusParachuteControl(
                 ) {
                     Text(
                         text = "Confirm Exit",
-                        color = Color(0xFFFECACA),
+                        color = c.onDanger,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)

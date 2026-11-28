@@ -43,19 +43,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.R
-import com.focusguard.app.core.designsystem.theme.Amber400
 import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
-import com.focusguard.app.core.designsystem.theme.Rose400
-import com.focusguard.app.core.designsystem.theme.White40
-import com.focusguard.app.core.designsystem.theme.White60
-import com.focusguard.app.core.designsystem.theme.White90
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.designsystem.theme.highContrastForeground
 import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.domain.model.BlockSeverity
 import com.focusguard.app.domain.model.LocalizedText
-
-internal val Indigo400 = FocusObsidianColors.accent
-internal val Purple400 = FocusObsidianColors.accent
 
 data class OverlayPreset(
     val id: Int,
@@ -64,7 +57,7 @@ data class OverlayPreset(
 )
 
 val OVERLAY_PRESETS = listOf(
-    OverlayPreset(0, "Obsidian Dark", listOf(FocusObsidianColors.background, FocusObsidianColors.surface1, FocusObsidianColors.background)),
+    OverlayPreset(0, "Adaptive Calm", listOf(FocusObsidianColors.background, FocusObsidianColors.surface1, FocusObsidianColors.background)),
     OverlayPreset(1, "Deep Space", listOf(Color(0xFF020818), Color(0xFF0D1B4B), Color(0xFF07112E))),
     OverlayPreset(2, "Slate Teal", listOf(Color(0xFF081216), Color(0xFF102A33), Color(0xFF081216))),
     OverlayPreset(3, "Minimal Black", listOf(Color(0xFF000000), Color(0xFF111215), Color(0xFF000000))),
@@ -75,12 +68,16 @@ val OVERLAY_PRESETS = listOf(
 internal fun LocalizedText.resolve(): String =
     if (args.isEmpty()) stringResource(resId) else stringResource(resId, *args.toTypedArray())
 
-internal fun resolveAccentColor(severity: BlockSeverity): Color = when (severity) {
-    BlockSeverity.PROTECTION -> Rose400
-    BlockSeverity.CONTENT -> Rose400
-    BlockSeverity.LIMIT -> Amber400
-    BlockSeverity.LOCKDOWN -> Amber400
-    BlockSeverity.PREVIEW -> FocusObsidianColors.accent
+@Composable
+internal fun resolveAccentColor(severity: BlockSeverity): Color {
+    val c = FocusTheme.colors
+    return when (severity) {
+        BlockSeverity.PROTECTION -> c.danger
+        BlockSeverity.CONTENT -> c.danger
+        BlockSeverity.LIMIT -> c.warning
+        BlockSeverity.LOCKDOWN -> c.warning
+        BlockSeverity.PREVIEW -> c.accent
+    }
 }
 
 internal fun resolveSeverityIcon(reason: BlockReason): ImageVector = when (reason) {
@@ -110,6 +107,7 @@ internal fun CountdownRing(
     progressProvider: () -> Float,
     accentColor: Color
 ) {
+    val c = FocusTheme.colors
     Box(
         modifier = Modifier.size(152.dp),
         contentAlignment = Alignment.Center
@@ -121,7 +119,7 @@ internal fun CountdownRing(
             val arcSize = Size(diameter, diameter)
 
             drawArc(
-                color = Color(0x22FFFFFF),
+                color = c.borderSubtle,
                 startAngle = 0f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -144,7 +142,7 @@ internal fun CountdownRing(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = if (secondsLeft > 0) "$secondsLeft" else "✓",
-                color = Color.White,
+                color = c.textPrimary,
                 fontSize = if (secondsLeft > 0) 44.sp else 48.sp,
                 fontWeight = FontWeight.Black
             )
@@ -153,7 +151,7 @@ internal fun CountdownRing(
                     if (secondsLeft > 0) R.string.block_countdown_seconds_label
                     else R.string.block_countdown_completed_label
                 ),
-                color = if (secondsLeft > 0) White40 else accentColor,
+                color = if (secondsLeft > 0) c.textMuted else accentColor,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp
@@ -169,19 +167,20 @@ internal fun BlockExitButton(
     accentColor: Color,
     onClick: () -> Unit
 ) {
+    val c = FocusTheme.colors
     val activeFg = highContrastForeground(accentColor)
     Button(
         onClick = { if (enabled) onClick() },
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(
             containerColor = if (enabled) accentColor else accentColor.copy(alpha = 0.18f),
-            disabledContainerColor = FocusObsidianColors.surface2,
+            disabledContainerColor = c.surface2,
             contentColor = activeFg,
-            disabledContentColor = FocusObsidianColors.textMuted
+            disabledContentColor = c.textMuted
         ),
         border = BorderStroke(
             width = 1.5.dp,
-            color = if (enabled) accentColor else FocusObsidianColors.borderSubtle
+            color = if (enabled) accentColor else c.borderSubtle
         ),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
@@ -191,13 +190,13 @@ internal fun BlockExitButton(
         Icon(
             imageVector = if (enabled) Icons.Default.CheckCircle else Icons.Default.Lock,
             contentDescription = null,
-            tint = if (enabled) activeFg else FocusObsidianColors.textMuted,
+            tint = if (enabled) activeFg else c.textMuted,
             modifier = Modifier.size(18.dp)
         )
         Spacer(Modifier.width(8.dp))
         Text(
             text = label,
-            color = if (enabled) activeFg else FocusObsidianColors.textMuted,
+            color = if (enabled) activeFg else c.textMuted,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp
         )
@@ -209,9 +208,10 @@ internal fun BlockSecondaryActionButton(
     label: String,
     onClick: () -> Unit
 ) {
+    val c = FocusTheme.colors
     OutlinedButton(
         onClick = onClick,
-        border = BorderStroke(1.dp, White40),
+        border = BorderStroke(1.dp, c.borderStrong),
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier
             .fillMaxWidth(0.78f)
@@ -220,13 +220,13 @@ internal fun BlockSecondaryActionButton(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = null,
-            tint = White90,
+            tint = c.textPrimary,
             modifier = Modifier.size(16.dp)
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text = label,
-            color = White90,
+            color = c.textPrimary,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp
         )

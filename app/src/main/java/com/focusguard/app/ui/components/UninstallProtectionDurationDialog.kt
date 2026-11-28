@@ -23,16 +23,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.focusguard.app.core.designsystem.theme.*
 
-private val CardBg = Forest800
-
-/**
- * Minimal Hard Lock Duration Dialog — custom days only, no presets.
- */
 @Composable
 fun UninstallProtectionDurationDialog(
     onConfirm: (days: Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     var daysText by remember { mutableStateOf("") }
     val parsedDays = daysText.toIntOrNull()
     val validation = if (parsedDays != null) {
@@ -51,14 +47,14 @@ fun UninstallProtectionDurationDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.75f))
+                .background(Color.Black.copy(alpha = 0.7f))
                 .padding(28.dp),
             contentAlignment = Alignment.Center
         ) {
             Card(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardBg),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Rose400.copy(alpha = 0.45f)),
+                colors = CardDefaults.cardColors(containerColor = c.surface1),
+                border = androidx.compose.foundation.BorderStroke(1.dp, c.danger.copy(alpha = 0.45f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -72,14 +68,14 @@ fun UninstallProtectionDurationDialog(
                         modifier = Modifier
                             .size(52.dp)
                             .clip(CircleShape)
-                            .background(Rose400.copy(alpha = 0.12f))
-                            .border(1.dp, Rose400.copy(alpha = 0.35f), CircleShape),
+                            .background(c.dangerSoft)
+                            .border(1.dp, c.danger.copy(alpha = 0.35f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Lock,
                             contentDescription = null,
-                            tint = Rose400,
+                            tint = c.danger,
                             modifier = Modifier.size(26.dp)
                         )
                     }
@@ -90,13 +86,13 @@ fun UninstallProtectionDurationDialog(
                     ) {
                         Text(
                             text = "Lock Duration",
-                            color = Color.White,
+                            color = c.textPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         )
                         Text(
                             text = "How many days should uninstall protection stay locked?\nRemoving it early requires completing the Accountability Challenge.",
-                            color = White60,
+                            color = c.textSecondary,
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center,
                             lineHeight = 18.sp
@@ -109,24 +105,24 @@ fun UninstallProtectionDurationDialog(
                             onValueChange = { input ->
                                 if (input.all { it.isDigit() } && input.length <= 2) daysText = input
                             },
-                            label = { Text("Days (1 – 30)", color = White60) },
-                            placeholder = { Text("e.g. 14", color = White40) },
+                            label = { Text("Days (1 – 30)", color = c.textSecondary) },
+                            placeholder = { Text("e.g. 14", color = c.textMuted) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             isError = daysText.isNotEmpty() && !isValid,
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedBorderColor = Rose400,
-                                unfocusedBorderColor = Forest700,
-                                errorBorderColor = Amber400
+                                focusedTextColor = c.textPrimary,
+                                unfocusedTextColor = c.textPrimary,
+                                focusedBorderColor = c.danger,
+                                unfocusedBorderColor = c.borderStrong,
+                                errorBorderColor = c.warning
                             )
                         )
                         if (daysText.isNotEmpty() && errorMessage != null) {
                             Text(
                                 text = errorMessage,
-                                color = Amber400,
+                                color = c.warning,
                                 fontSize = 11.5.sp,
                                 modifier = Modifier.padding(start = 4.dp)
                             )
@@ -149,8 +145,10 @@ fun UninstallProtectionDurationDialog(
                             enabled = isValid && !isSubmitting,
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Rose400,
-                                disabledContainerColor = Rose400.copy(alpha = 0.35f)
+                                containerColor = c.dangerFill,
+                                contentColor = c.onDanger,
+                                disabledContainerColor = c.surface2,
+                                disabledContentColor = c.textDisabled
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -159,13 +157,11 @@ fun UninstallProtectionDurationDialog(
                             Icon(
                                 imageVector = Icons.Default.Lock,
                                 contentDescription = null,
-                                tint = Color.White,
                                 modifier = Modifier.size(17.dp)
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = if (isValid) "Lock for $parsedDays Days" else "Enter Days",
-                                color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )
@@ -175,7 +171,7 @@ fun UninstallProtectionDurationDialog(
                             onClick = onDismiss,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Cancel", color = White60, fontSize = 13.sp)
+                            Text("Cancel", color = c.textSecondary, fontSize = 13.sp)
                         }
                     }
                 }

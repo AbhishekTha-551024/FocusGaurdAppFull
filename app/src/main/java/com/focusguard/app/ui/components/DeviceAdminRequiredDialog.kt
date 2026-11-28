@@ -21,17 +21,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.focusguard.app.core.designsystem.theme.*
 
-private val CardBg = Forest800
-
-/**
- * Device Administrator Pre-Check Dialog
- * Shown when user toggles Uninstall Protection before Device Admin is active.
- */
 @Composable
 fun DeviceAdminRequiredDialog(
     onActivate: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -39,14 +34,14 @@ fun DeviceAdminRequiredDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.8f))
+                .background(Color.Black.copy(alpha = 0.7f))
                 .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
             Card(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardBg),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Amber400.copy(alpha = 0.45f)),
+                colors = CardDefaults.cardColors(containerColor = c.surface1),
+                border = androidx.compose.foundation.BorderStroke(1.dp, c.warning.copy(alpha = 0.45f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -60,14 +55,14 @@ fun DeviceAdminRequiredDialog(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(Amber400.copy(alpha = 0.12f))
-                            .border(1.dp, Amber400.copy(alpha = 0.35f), CircleShape),
+                            .background(c.warningSoft)
+                            .border(1.dp, c.warning.copy(alpha = 0.35f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.AdminPanelSettings,
                             contentDescription = null,
-                            tint = Amber400,
+                            tint = c.warning,
                             modifier = Modifier.size(30.dp)
                         )
                     }
@@ -78,14 +73,14 @@ fun DeviceAdminRequiredDialog(
                     ) {
                         Text(
                             text = "Device Administrator Required",
-                            color = Color.White,
+                            color = c.textPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
                             textAlign = TextAlign.Center
                         )
                         Text(
                             text = "Activate tamper protection first",
-                            color = Amber400,
+                            color = c.warning,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -93,8 +88,8 @@ fun DeviceAdminRequiredDialog(
 
                     Card(
                         shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Forest950),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x1FFFFFFF)),
+                        colors = CardDefaults.cardColors(containerColor = c.surface2),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, c.borderSubtle),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -103,7 +98,7 @@ fun DeviceAdminRequiredDialog(
                         ) {
                             Text(
                                 text = "To enable Uninstall Protection and prevent FocusGuard from being force-stopped or deleted during focus sessions, Android Device Administrator privileges must be granted.",
-                                color = Color.White.copy(alpha = 0.9f),
+                                color = c.textPrimary,
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp
                             )
@@ -117,14 +112,14 @@ fun DeviceAdminRequiredDialog(
                         Button(
                             onClick = onActivate,
                             shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Amber400),
+                            colors = ButtonDefaults.buttonColors(containerColor = c.warning, contentColor = c.onWarning),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(46.dp)
+                                .height(48.dp)
                         ) {
                             Text(
                                 text = "Activate Device Admin",
-                                color = Color.Black,
+                                color = c.onWarning,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )
@@ -136,7 +131,7 @@ fun DeviceAdminRequiredDialog(
                         ) {
                             Text(
                                 text = "Cancel",
-                                color = White60,
+                                color = c.textSecondary,
                                 fontSize = 13.sp
                             )
                         }

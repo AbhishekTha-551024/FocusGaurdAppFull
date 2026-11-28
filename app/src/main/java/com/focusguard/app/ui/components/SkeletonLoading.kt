@@ -1,7 +1,6 @@
 package com.focusguard.app.ui.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
-
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -14,13 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-
-private val SkeletonBase = FocusObsidianColors.surface1
-private val SkeletonHighlight = FocusObsidianColors.surface2
-private val SkeletonShimmer = FocusObsidianColors.surface3
 
 /**
  * FocusGuard Shimmer Skeleton System
@@ -33,6 +27,7 @@ private val SkeletonShimmer = FocusObsidianColors.surface3
 /** Animated shimmer brush — use as background for any placeholder shape. */
 @Composable
 fun shimmerBrush(): Brush {
+    val c = FocusTheme.colors
     val transition = rememberInfiniteTransition(label = "shimmer")
     val translateAnim by transition.animateFloat(
         initialValue = 0f,
@@ -44,9 +39,9 @@ fun shimmerBrush(): Brush {
         label = "shimmer_translate"
     )
     return Brush.linearGradient(
-        colors = listOf(SkeletonBase, SkeletonHighlight, SkeletonShimmer, SkeletonHighlight, SkeletonBase),
+        colors = listOf(c.surface1, c.surface2, c.surface3, c.surface2, c.surface1),
         start = Offset(translateAnim - 200f, 0f),
-        end   = Offset(translateAnim + 200f, 0f)
+        end = Offset(translateAnim + 200f, 0f)
     )
 }
 
@@ -65,11 +60,12 @@ fun SkeletonBox(modifier: Modifier = Modifier, height: Dp = 16.dp, width: Dp? = 
 /** Skeleton for a single app list row: [Icon] [Name/Package] [Toggle] */
 @Composable
 fun AppListSkeletonItem(modifier: Modifier = Modifier) {
+    val c = FocusTheme.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(SkeletonBase)
+            .background(c.surface1)
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)

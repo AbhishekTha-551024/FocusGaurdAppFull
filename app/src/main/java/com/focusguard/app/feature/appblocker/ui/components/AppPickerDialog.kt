@@ -1,7 +1,6 @@
 package com.focusguard.app.feature.appblocker.ui.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
-
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,14 +24,6 @@ import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.appblocker.ui.AppBlockerUiState
 import com.focusguard.app.ui.components.AppIconView
 import com.focusguard.app.ui.components.SearchField
-import com.focusguard.app.ui.theme.Emerald400
-import com.focusguard.app.ui.theme.Success
-
-private val Navy900 = FocusObsidianColors.background
-private val Navy800 = FocusObsidianColors.surface1
-private val Indigo400 = FocusObsidianColors.accent
-private val Amber400 = FocusObsidianColors.warning
-private val White60 = FocusObsidianColors.textSecondary
 
 @Composable
 fun AppPickerDialog(
@@ -46,6 +36,7 @@ fun AppPickerDialog(
     onToggleBlock: (AppInfo, Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     var appToConfirmBlock by remember { mutableStateOf<AppInfo?>(null) }
 
     Dialog(
@@ -53,8 +44,8 @@ fun AppPickerDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            modifier = Modifier.fillMaxSize().background(Navy900),
-            color = Navy900
+            modifier = Modifier.fillMaxSize().background(c.background),
+            color = c.background
         ) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(top = 16.dp)
@@ -69,7 +60,7 @@ fun AppPickerDialog(
                     )
                 }
 
-                HorizontalDivider(color = Color(0x1AFFFFFF), modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = c.divider, modifier = Modifier.padding(vertical = 4.dp))
 
                 PickerAppList(
                     apps = uiState.unblockedApps,
@@ -101,17 +92,18 @@ fun AppPickerDialog(
 
 @Composable
 private fun PickerHeader(onDismiss: () -> Unit) {
+    val c = FocusTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column {
-            Text(text = "Select Apps to Block", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text(text = "Tap any app to add it to your 24/7 focus blocklist", color = White60, fontSize = 12.sp)
+            Text(text = "Select Apps to Block", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(text = "Tap any app to add it to your 24/7 focus blocklist", color = c.textSecondary, fontSize = 12.sp)
         }
         IconButton(onClick = onDismiss) {
-            Icon(imageVector = Icons.Default.Close, contentDescription = "Close", tint = White60)
+            Icon(imageVector = Icons.Default.Close, contentDescription = "Close", tint = c.textSecondary)
         }
     }
 }
@@ -121,6 +113,7 @@ private fun PickerAppList(
     apps: List<AppInfo>,
     onSelectApp: (AppInfo) -> Unit
 ) {
+    val c = FocusTheme.colors
     if (apps.isEmpty()) {
         Box(
             modifier = Modifier
@@ -130,7 +123,7 @@ private fun PickerAppList(
         ) {
             Text(
                 text = "No apps found",
-                color = White60,
+                color = c.textSecondary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -150,8 +143,8 @@ private fun PickerAppList(
         ) { app ->
             Card(
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = Navy800),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x14FFFFFF)),
+                colors = CardDefaults.cardColors(containerColor = c.surface1),
+                border = androidx.compose.foundation.BorderStroke(1.dp, c.borderSubtle),
                 modifier = Modifier.fillMaxWidth().clickable { onSelectApp(app) }
             ) {
                 Row(
@@ -163,7 +156,7 @@ private fun PickerAppList(
 
                     Text(
                         text = app.appName,
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontWeight = FontWeight.Medium,
                         fontSize = 14.sp,
                         maxLines = 1,
@@ -174,7 +167,7 @@ private fun PickerAppList(
                     Button(
                         onClick = { onSelectApp(app) },
                         shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Indigo400, contentColor = Navy900),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         modifier = Modifier.height(34.dp)
                     ) {
@@ -194,6 +187,7 @@ private fun ConfirmBlockAppDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     var isSubmitting by remember { mutableStateOf(false) }
 
     AlertDialog(
@@ -203,27 +197,27 @@ private fun ConfirmBlockAppDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Default.Lock, contentDescription = null, tint = Indigo400, modifier = Modifier.size(22.dp))
-                Text("Block ${targetApp.appName}?", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Icon(Icons.Default.Lock, contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
+                Text("Block ${targetApp.appName}?", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "Once added to your blocklist, ${targetApp.appName} will be strictly locked 24/7.",
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = c.textPrimary,
                     fontSize = 13.sp
                 )
                 if (isChallengeActive) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = FocusObsidianColors.accentSoft,
-                        border = androidx.compose.foundation.BorderStroke(0.8.dp, Success.copy(alpha = 0.4f)),
+                        color = c.accentSoft,
+                        border = androidx.compose.foundation.BorderStroke(0.8.dp, c.success.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "🔒 Friction Protection Active: Unblocking this app later will require completing your Accountability Challenge ($challengeTypeName).",
-                            color = Emerald400,
+                            text = "Friction Protection Active: Unblocking this app later will require completing your Accountability Challenge ($challengeTypeName).",
+                            color = c.accent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(10.dp)
@@ -232,20 +226,20 @@ private fun ConfirmBlockAppDialog(
                 } else {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = Amber400.copy(alpha = 0.15f),
-                        border = androidx.compose.foundation.BorderStroke(0.8.dp, Amber400.copy(alpha = 0.4f)),
+                        color = c.warningSoft,
+                        border = androidx.compose.foundation.BorderStroke(0.8.dp, c.warning.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "⚠️ No Accountability Challenge set: To prevent impulsive unblocking, we recommend setting up an Accountability Challenge in Settings.",
-                            color = Amber400,
+                            text = "No Accountability Challenge set: To prevent impulsive unblocking, we recommend setting up an Accountability Challenge in Settings.",
+                            color = c.warning,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(10.dp)
                         )
                     }
                 }
-                Text(text = "Do you want to confirm blocking ${targetApp.appName}?", color = White60, fontSize = 12.sp)
+                Text(text = "Do you want to confirm blocking ${targetApp.appName}?", color = c.textSecondary, fontSize = 12.sp)
             }
         },
         confirmButton = {
@@ -257,17 +251,17 @@ private fun ConfirmBlockAppDialog(
                     }
                 },
                 enabled = !isSubmitting,
-                colors = ButtonDefaults.buttonColors(containerColor = Indigo400, contentColor = Navy900)
+                colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
             ) {
                 Text("Block App", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = White60)
+                Text("Cancel", color = c.textSecondary)
             }
         },
-        containerColor = Navy800,
+        containerColor = c.surface1,
         shape = RoundedCornerShape(18.dp)
     )
 }

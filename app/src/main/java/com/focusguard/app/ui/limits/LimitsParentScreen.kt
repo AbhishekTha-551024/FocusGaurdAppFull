@@ -25,17 +25,12 @@ import com.focusguard.app.core.database.entity.ScheduleEntity
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.schedules.ui.ScheduleScreen
 import com.focusguard.app.feature.schedules.ui.ScheduleUiState
-import com.focusguard.app.core.designsystem.theme.Amber400
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
-import com.focusguard.app.core.designsystem.theme.White60
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.ui.theme.FocusGuardTheme
 import com.focusguard.app.feature.timelimits.ui.TimeLimitScreen
 import com.focusguard.app.feature.timelimits.ui.TimeLimitUiState
 import kotlinx.coroutines.launch
-
-private val Navy900   = FocusObsidianColors.background
-private val Purple400 = FocusObsidianColors.accent
 
 @Composable
 fun LimitsParentScreen(
@@ -73,6 +68,7 @@ fun LimitsParentScreen(
     val haptic = LocalHapticFeedback.current
 
     FocusGuardTheme {
+        val c = FocusTheme.colors
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -80,24 +76,24 @@ fun LimitsParentScreen(
         ) {
             // Sub-tabs at top
             Surface(
-                color = Navy900,
+                color = c.surface1,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 TabRow(
                     selectedTabIndex = pagerState.currentPage,
-                    containerColor = Navy900,
-                    contentColor = Color.White,
+                    containerColor = c.surface1,
+                    contentColor = c.textPrimary,
                     indicator = { tabPositions ->
                         if (pagerState.currentPage < tabPositions.size) {
                             TabRowDefaults.SecondaryIndicator(
                                 Modifier.tabIndicatorOffset(tabPositions[pagerState.currentPage]),
-                                color = if (pagerState.currentPage == 0) Purple400 else Amber400,
+                                color = if (pagerState.currentPage == 0) c.accent else c.warning,
                                 height = 3.dp
                             )
                         }
                     },
                     divider = {
-                        HorizontalDivider(color = Color(0x1FFFFFFF))
+                        HorizontalDivider(color = c.divider)
                     }
                 ) {
                     Tab(
@@ -119,12 +115,12 @@ fun LimitsParentScreen(
                                 Icon(
                                     imageVector = Icons.Default.HourglassTop,
                                     contentDescription = null,
-                                    tint = if (pagerState.currentPage == 0) Purple400 else White60,
+                                    tint = if (pagerState.currentPage == 0) c.accent else c.textMuted,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
                                     text = "Daily Limits",
-                                    color = if (pagerState.currentPage == 0) Color.White else White60,
+                                    color = if (pagerState.currentPage == 0) c.textPrimary else c.textMuted,
                                     fontWeight = if (pagerState.currentPage == 0) FontWeight.Bold else FontWeight.Normal,
                                     fontSize = 14.sp
                                 )
@@ -151,12 +147,12 @@ fun LimitsParentScreen(
                                 Icon(
                                     imageVector = Icons.Default.Schedule,
                                     contentDescription = null,
-                                    tint = if (pagerState.currentPage == 1) Amber400 else White60,
+                                    tint = if (pagerState.currentPage == 1) c.warning else c.textMuted,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
                                     text = "Focus Schedules",
-                                    color = if (pagerState.currentPage == 1) Color.White else White60,
+                                    color = if (pagerState.currentPage == 1) c.textPrimary else c.textMuted,
                                     fontWeight = if (pagerState.currentPage == 1) FontWeight.Bold else FontWeight.Normal,
                                     fontSize = 14.sp
                                 )

@@ -27,9 +27,10 @@ fun MainBottomBar(
     isSessionActive: Boolean,
     onTabSelected: (MainTab) -> Unit
 ) {
+    val c = FocusTheme.colors
     NavigationBar(
-        containerColor = Forest900,
-        contentColor = Color.White
+        containerColor = c.surface1,
+        contentColor = c.textPrimary
     ) {
         MainTab.entries.forEach { tab ->
             val isSelected = currentTab == tab
@@ -41,8 +42,8 @@ fun MainBottomBar(
                         BadgedBox(
                             badge = {
                                 Badge(
-                                    containerColor = Emerald500,
-                                    contentColor = Forest950
+                                    containerColor = c.accent,
+                                    contentColor = c.onAccent
                                 ) {
                                     Text("ACTIVE", fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                 }
@@ -58,11 +59,11 @@ fun MainBottomBar(
                     Text(text = tab.title, fontSize = 12.sp)
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Emerald500,
-                    selectedTextColor = Emerald500,
-                    unselectedIconColor = White60,
-                    unselectedTextColor = White60,
-                    indicatorColor = Emerald500.copy(alpha = 0.15f)
+                    selectedIconColor = c.accent,
+                    selectedTextColor = c.accent,
+                    unselectedIconColor = c.textMuted,
+                    unselectedTextColor = c.textMuted,
+                    indicatorColor = c.accentSoft
                 )
             )
         }

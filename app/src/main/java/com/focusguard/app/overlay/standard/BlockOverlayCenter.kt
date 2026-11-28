@@ -34,8 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.R
-import com.focusguard.app.core.designsystem.theme.White60
-import com.focusguard.app.core.designsystem.theme.White90
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.domain.model.BlockOverlayModel
 
 /**
@@ -53,6 +52,7 @@ internal fun BlockOverlayCenter(
     compact: Boolean
 ) {
     var detailsExpanded by remember(revision) { mutableStateOf(false) }
+    val c = FocusTheme.colors
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -99,7 +99,7 @@ internal fun BlockOverlayCenter(
         ) {
             Text(
                 text = model.title.resolve(),
-                color = Color.White,
+                color = c.textPrimary,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -108,7 +108,7 @@ internal fun BlockOverlayCenter(
 
             Text(
                 text = model.summary.resolve(),
-                color = White90,
+                color = c.textSecondary,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
                 lineHeight = 20.sp
@@ -118,8 +118,8 @@ internal fun BlockOverlayCenter(
         // NEXT STEP Callout
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color.White.copy(alpha = 0.08f),
-            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.30f)),
+            color = c.surface2,
+            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -129,7 +129,7 @@ internal fun BlockOverlayCenter(
             ) {
                 Text(
                     text = "${stringResource(R.string.block_next_prefix)} ${model.nextStep.resolve()}",
-                    color = Color.White.copy(alpha = 0.92f),
+                    color = c.textPrimary,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center,
@@ -156,14 +156,14 @@ internal fun BlockOverlayCenter(
                         if (detailsExpanded) R.string.block_hide_details
                         else R.string.block_why_seeing_this
                     ),
-                    color = White60,
+                    color = c.textMuted,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Icon(
                     imageVector = if (detailsExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = White60,
+                    tint = c.textMuted,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -175,8 +175,8 @@ internal fun BlockOverlayCenter(
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Color.Black.copy(alpha = 0.35f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                    color = c.surface1,
+                    border = BorderStroke(1.dp, c.borderSubtle),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 4.dp)
@@ -188,7 +188,7 @@ internal fun BlockOverlayCenter(
                         model.detailLines.forEachIndexed { index, line ->
                             if (index > 0) {
                                 HorizontalDivider(
-                                    color = Color.White.copy(alpha = 0.08f),
+                                    color = c.divider,
                                     thickness = 0.5.dp
                                 )
                             }
@@ -199,14 +199,14 @@ internal fun BlockOverlayCenter(
                             ) {
                                 Text(
                                     text = line.label.resolve(),
-                                    color = White60,
+                                    color = c.textMuted,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     modifier = Modifier.padding(end = 12.dp)
                                 )
                                 Text(
                                     text = line.value.resolve(),
-                                    color = White90,
+                                    color = c.textPrimary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     textAlign = TextAlign.End,

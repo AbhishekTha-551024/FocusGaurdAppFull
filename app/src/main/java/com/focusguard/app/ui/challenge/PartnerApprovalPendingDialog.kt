@@ -1,6 +1,6 @@
 package com.focusguard.app.ui.challenge
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,15 +28,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-private val Navy900 = FocusObsidianColors.background
-private val Navy800 = FocusObsidianColors.surface1
-private val Navy700 = FocusObsidianColors.surface2
-private val Amber400 = FocusObsidianColors.warning
-private val Emerald500 = FocusObsidianColors.accent
-private val White90 = FocusObsidianColors.textPrimary
-private val White60 = FocusObsidianColors.textSecondary
-private val White40 = FocusObsidianColors.textMuted
-
 @Composable
 fun PartnerApprovalPendingDialog(
     actionDescription: String,
@@ -61,6 +52,7 @@ fun PartnerApprovalPendingDialog(
         label = "partnerModalAlpha"
     )
 
+    val c = FocusTheme.colors
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -71,8 +63,8 @@ fun PartnerApprovalPendingDialog(
                 .scale(animScale)
                 .alpha(animAlpha)
                 .clip(RoundedCornerShape(22.dp))
-                .border(1.5.dp, Amber400.copy(alpha = 0.55f), RoundedCornerShape(22.dp)),
-            color = Navy800
+                .border(1.5.dp, c.warning.copy(alpha = 0.55f), RoundedCornerShape(22.dp)),
+            color = c.surface1
         ) {
             Column(
                 modifier = Modifier
@@ -81,49 +73,46 @@ fun PartnerApprovalPendingDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Header Icon with subtle amber glow
                 Box(
                     modifier = Modifier
                         .size(54.dp)
                         .clip(CircleShape)
-                        .background(Amber400.copy(alpha = 0.15f))
-                        .border(1.5.dp, Amber400.copy(alpha = 0.45f), CircleShape),
+                        .background(c.warningSoft)
+                        .border(1.5.dp, c.warning.copy(alpha = 0.45f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.People,
                         contentDescription = null,
-                        tint = Amber400,
+                        tint = c.warning,
                         modifier = Modifier.size(28.dp)
                     )
                 }
 
-                // Title & Subtitle
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = "Partner Approval Required",
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
                     Text(
                         text = "True Hard Mode is active. To protect your commitment, self-unlocking is disabled.",
-                        color = White60,
+                        color = c.textSecondary,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center,
                         lineHeight = 16.sp
                     )
                 }
 
-                // Action Detail Card
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Navy900,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Amber400.copy(alpha = 0.25f)),
+                    color = c.surface2,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, c.warning.copy(alpha = 0.25f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -137,19 +126,19 @@ fun PartnerApprovalPendingDialog(
                             Icon(
                                 imageVector = Icons.Default.HourglassTop,
                                 contentDescription = null,
-                                tint = Amber400,
+                                tint = c.warning,
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
                                 text = "Requested Change:",
-                                color = Amber400,
+                                color = c.warning,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                         Text(
                             text = actionDescription.replaceFirstChar { it.uppercase() },
-                            color = Color.White,
+                            color = c.textPrimary,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -157,18 +146,17 @@ fun PartnerApprovalPendingDialog(
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = "Partner: $partnerEmail",
-                                color = White60,
+                                color = c.textSecondary,
                                 fontSize = 11.sp
                             )
                         }
                     }
                 }
 
-                // Status Banner
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Amber400.copy(alpha = 0.08f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Amber400.copy(alpha = 0.2f)),
+                    color = c.warningSoft,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, c.warning.copy(alpha = 0.2f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -179,12 +167,12 @@ fun PartnerApprovalPendingDialog(
                         Icon(
                             imageVector = Icons.Default.Shield,
                             contentDescription = null,
-                            tint = Amber400,
+                            tint = c.warning,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = statusMessage,
-                            color = White90,
+                            color = c.textPrimary,
                             fontSize = 11.sp,
                             lineHeight = 15.sp
                         )
@@ -193,14 +181,13 @@ fun PartnerApprovalPendingDialog(
 
                 Spacer(Modifier.height(4.dp))
 
-                // Dismiss Button
                 Button(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Amber400, contentColor = Navy900),
+                    colors = ButtonDefaults.buttonColors(containerColor = c.warning, contentColor = c.onWarning),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(46.dp)
+                        .height(48.dp)
                 ) {
                     Text(
                         text = "I Understand",

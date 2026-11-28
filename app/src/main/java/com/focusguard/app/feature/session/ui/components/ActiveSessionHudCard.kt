@@ -1,7 +1,5 @@
 package com.focusguard.app.feature.session.ui.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
-
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -36,13 +34,6 @@ import com.focusguard.app.ui.components.AppIconView
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-private val CardBg = FocusObsidianColors.surface1
-private val Emerald500 = FocusObsidianColors.accent
-private val Emerald400 = FocusObsidianColors.accent
-private val Amber400 = FocusObsidianColors.warning
-private val Rose400 = FocusObsidianColors.danger
-private val TextMuted = FocusObsidianColors.textMuted
-
 @Composable
 fun ActiveSessionHudCard(
     sessionState: SessionUiState,
@@ -50,6 +41,7 @@ fun ActiveSessionHudCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val c = FocusTheme.colors
 
     var currentRemainingMillis by remember(sessionState.endTimeMillis) {
         mutableLongStateOf((sessionState.endTimeMillis - System.currentTimeMillis()).coerceAtLeast(0L))
@@ -90,8 +82,8 @@ fun ActiveSessionHudCard(
 
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = CardBg,
-        border = BorderStroke(1.dp, Brush.horizontalGradient(listOf(FocusObsidianColors.accentBorder, Color(0x22FBBF24)))),
+        color = c.surface1,
+        border = BorderStroke(1.dp, Brush.horizontalGradient(listOf(c.accentBorder, c.warning.copy(alpha = 0.25f)))),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -107,7 +99,7 @@ fun ActiveSessionHudCard(
             Spacer(Modifier.height(14.dp))
             Text(
                 text = "Phone is locked down. Only Essentials & Allowed Apps are accessible.",
-                color = TextMuted,
+                color = c.textMuted,
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 16.dp)
@@ -129,22 +121,23 @@ fun ActiveSessionHudCard(
 
 @Composable
 private fun HudHeaderRow(parachutesCount: Int) {
+    val c = FocusTheme.colors
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Surface(shape = RoundedCornerShape(12.dp), color = FocusObsidianColors.accentSoft, border = BorderStroke(1.dp, FocusObsidianColors.accentBorder)) {
+        Surface(shape = RoundedCornerShape(12.dp), color = c.accentSoft, border = BorderStroke(1.dp, c.accentBorder)) {
             Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(Emerald400))
+                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(c.accent))
                 Spacer(Modifier.width(6.dp))
-                Text(text = "DEEP FOCUS ACTIVE", color = Emerald400, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text(text = "DEEP FOCUS ACTIVE", color = c.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
         }
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = if (parachutesCount > 0) Color(0x22FBBF24) else Color(0x22FB7185),
-            border = BorderStroke(1.dp, if (parachutesCount > 0) Color(0x44FBBF24) else Color(0x44FB7185))
+            color = if (parachutesCount > 0) c.warningSoft else c.dangerSoft,
+            border = BorderStroke(1.dp, if (parachutesCount > 0) c.warning.copy(alpha = 0.35f) else c.danger.copy(alpha = 0.35f))
         ) {
             Text(
-                text = "🪂 $parachutesCount Parachutes",
-                color = if (parachutesCount > 0) Amber400 else Rose400,
+                text = "$parachutesCount Parachutes",
+                color = if (parachutesCount > 0) c.warning else c.danger,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -155,17 +148,18 @@ private fun HudHeaderRow(parachutesCount: Int) {
 
 @Composable
 private fun HudTimerDisplay(animatedProgress: Float, formattedTime: String) {
+    val c = FocusTheme.colors
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(140.dp)) {
         CircularProgressIndicator(
             progress = { animatedProgress },
             modifier = Modifier.fillMaxSize(),
-            color = Emerald400,
-            trackColor = FocusObsidianColors.accentSoft,
+            color = c.accent,
+            trackColor = c.accentSoft,
             strokeWidth = 10.dp
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = formattedTime, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Text(text = "REMAINING", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp)
+            Text(text = formattedTime, color = c.textPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(text = "REMAINING", color = c.textMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp)
         }
     }
 }
@@ -213,16 +207,16 @@ private fun HudAppsBar(
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = FocusObsidianColors.accentBorder,
-                    border = BorderStroke(1.dp, FocusObsidianColors.accentBorder),
+                    color = c.accentSoft,
+                    border = BorderStroke(1.dp, c.accentBorder),
                     modifier = Modifier.size(42.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Phone, contentDescription = "Phone Calls", tint = Emerald400, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.Phone, contentDescription = "Phone Calls", tint = c.accent, modifier = Modifier.size(20.dp))
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(text = "Calls", color = Color.White, fontSize = 11.sp)
+                Text(text = "Calls", color = c.textPrimary, fontSize = 11.sp)
             }
         }
 
@@ -233,7 +227,7 @@ private fun HudAppsBar(
             ) {
                 AppIconView(packageName = app.packageName, size = 42.dp)
                 Spacer(Modifier.height(4.dp))
-                Text(text = app.appName.take(7), color = Color.White, fontSize = 11.sp, maxLines = 1)
+                Text(text = app.appName.take(7), color = c.textPrimary, fontSize = 11.sp, maxLines = 1)
             }
         }
     }
@@ -241,10 +235,11 @@ private fun HudAppsBar(
 
 @Composable
 private fun HudStrictLockdownBadge() {
+    val c = FocusTheme.colors
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = Emerald500.copy(alpha = 0.12f),
-        border = BorderStroke(0.8.dp, Emerald500.copy(alpha = 0.35f)),
+        color = c.accentSoft,
+        border = BorderStroke(0.8.dp, c.accentBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -252,9 +247,9 @@ private fun HudStrictLockdownBadge() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Icon(imageVector = Icons.Default.Lock, contentDescription = null, tint = Emerald500, modifier = Modifier.size(15.dp))
+            Icon(imageVector = Icons.Default.Lock, contentDescription = null, tint = c.accent, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Strict Mode Active · Unlocks when timer ends", color = Emerald500, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+            Text("Strict Mode Active · Unlocks when timer ends", color = c.accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

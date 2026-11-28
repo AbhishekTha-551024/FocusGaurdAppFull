@@ -40,6 +40,7 @@ fun SentenceTypingHeader(
     penaltyLeft: Int,
     scale: Float
 ) {
+    val c = FocusTheme.colors
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -58,27 +59,27 @@ fun SentenceTypingHeader(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .background(Rose400.copy(alpha = 0.15f))
-                        .border(1.dp, Rose400.copy(alpha = 0.4f), CircleShape),
+                        .background(c.dangerSoft)
+                        .border(1.dp, c.danger.copy(alpha = 0.4f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = null,
-                        tint = Rose400,
+                        tint = c.danger,
                         modifier = Modifier.size(16.dp)
                     )
                 }
                 Column {
                     Text(
                         text = "Accountability Challenge",
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
                     Text(
                         text = "Sentence Typing Requirement",
-                        color = Rose400,
+                        color = c.danger,
                         fontSize = 11.sp
                     )
                 }
@@ -88,7 +89,7 @@ fun SentenceTypingHeader(
                 isPenaltyActive -> TimerRed
                 secondsLeft <= 30 && timerStarted -> TimerRed
                 secondsLeft <= 60 && timerStarted -> TimerOrange
-                else -> Success
+                else -> c.success
             }
             val min = secondsLeft / 60
             val sec = secondsLeft % 60
@@ -120,7 +121,7 @@ fun SentenceTypingHeader(
 
         Text(
             text = "Type the sentence below to $actionDescription.",
-            color = White60,
+            color = c.textSecondary,
             fontSize = 11.5.sp,
             lineHeight = 16.sp
         )

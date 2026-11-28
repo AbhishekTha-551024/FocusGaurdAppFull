@@ -1,6 +1,6 @@
 package com.focusguard.app.ui.protection.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
@@ -32,12 +32,13 @@ fun OemBatteryOptimizationCard(
     onBatteryStatusChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Forest800),
+        colors = CardDefaults.cardColors(containerColor = c.surface2),
         border = BorderStroke(
             1.dp,
-            if (isBatteryIgnored) Emerald500.copy(alpha = 0.5f) else Color(0xFFF59E0B).copy(alpha = 0.4f)
+            if (isBatteryIgnored) c.success.copy(alpha = 0.5f) else c.warning.copy(alpha = 0.4f)
         ),
         modifier = modifier.fillMaxWidth()
     ) {
@@ -53,26 +54,26 @@ fun OemBatteryOptimizationCard(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(if (isBatteryIgnored) Emerald500.copy(alpha = 0.2f) else Color(0x33F59E0B)),
+                        .background(if (isBatteryIgnored) c.successSoft else c.warningSoft),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (isBatteryIgnored) Icons.Default.Check else Icons.Default.PowerSettingsNew,
                         contentDescription = null,
-                        tint = if (isBatteryIgnored) Emerald400 else FocusObsidianColors.warning,
+                        tint = if (isBatteryIgnored) c.success else c.warning,
                         modifier = Modifier.size(16.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = profile.batteryCardTitle,
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = if (isBatteryIgnored) "Unrestricted Battery Active ✓" else "Currently restricted by battery saver",
-                        color = if (isBatteryIgnored) Emerald400 else FocusObsidianColors.warning,
+                        color = if (isBatteryIgnored) c.success else c.warning,
                         fontSize = 11.5.sp
                     )
                 }
@@ -80,7 +81,7 @@ fun OemBatteryOptimizationCard(
 
             Text(
                 text = profile.batteryCardDescription,
-                color = White60,
+                color = c.textSecondary,
                 fontSize = 12.sp,
                 lineHeight = 16.sp
             )
@@ -95,8 +96,8 @@ fun OemBatteryOptimizationCard(
                     .height(42.dp),
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isBatteryIgnored) FocusObsidianColors.accentBorder else Emerald500,
-                    contentColor = if (isBatteryIgnored) Emerald400 else Forest950
+                    containerColor = if (isBatteryIgnored) c.accentBorder else c.success,
+                    contentColor = if (isBatteryIgnored) c.success else c.onSuccess
                 )
             ) {
                 Text(

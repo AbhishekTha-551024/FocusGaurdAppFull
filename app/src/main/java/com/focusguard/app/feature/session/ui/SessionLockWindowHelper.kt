@@ -77,4 +77,11 @@ object SessionLockWindowHelper {
             or View.SYSTEM_UI_FLAG_FULLSCREEN
         )
     }
+
+    fun applyBarAppearance(window: Window, isDark: Boolean) {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isDark
+            isAppearanceLightNavigationBars = !isDark
+        }
+    }
 }

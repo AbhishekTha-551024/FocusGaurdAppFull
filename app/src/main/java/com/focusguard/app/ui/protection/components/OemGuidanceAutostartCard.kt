@@ -1,6 +1,6 @@
 package com.focusguard.app.ui.protection.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
@@ -23,21 +23,17 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.utils.OemCompatibility
 import com.focusguard.app.utils.OemGuidanceProfile
 
-private val Navy800 = FocusObsidianColors.surface1
-private val Navy900 = FocusObsidianColors.background
-private val Amber400 = FocusObsidianColors.warning
-private val White90 = FocusObsidianColors.textPrimary
-
 @Composable
 fun OemGuidanceAutostartCard(
     context: Context,
     profile: OemGuidanceProfile,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Navy800),
-        border = BorderStroke(1.dp, Amber400.copy(alpha = 0.4f)),
+        colors = CardDefaults.cardColors(containerColor = c.surface1),
+        border = BorderStroke(1.dp, c.warning.copy(alpha = 0.4f)),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -52,13 +48,13 @@ fun OemGuidanceAutostartCard(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .background(Amber400.copy(alpha = 0.15f)),
+                        .background(c.warningSoft),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.RocketLaunch,
                         contentDescription = null,
-                        tint = Amber400,
+                        tint = c.warning,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -68,7 +64,7 @@ fun OemGuidanceAutostartCard(
                     } else {
                         "Step 2: Configure Background Settings"
                     },
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -78,7 +74,7 @@ fun OemGuidanceAutostartCard(
                 profile.autostartInstructions.forEach { step ->
                     Text(
                         text = step,
-                        color = White90,
+                        color = c.textPrimary,
                         fontSize = 13.sp,
                         lineHeight = 18.sp
                     )
@@ -91,7 +87,7 @@ fun OemGuidanceAutostartCard(
                     .fillMaxWidth()
                     .height(46.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Amber400, contentColor = Navy900)
+                colors = ButtonDefaults.buttonColors(containerColor = c.warning, contentColor = c.onAccent)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Launch,
