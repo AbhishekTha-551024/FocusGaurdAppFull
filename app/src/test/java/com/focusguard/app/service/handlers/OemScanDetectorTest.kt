@@ -18,7 +18,13 @@ class OemScanDetectorTest {
         assertTrue(detector.isOemSecurityPackage(OemPackages.IQOO_SECURE))
         assertTrue(detector.isOemSecurityPackage("com.oneplus.security"))
         assertTrue(detector.isOemSecurityPackage("com.miui.securityadd"))
+        assertTrue(detector.isOemSecurityPackage("com.miui.securitycenter"))
+        assertTrue(detector.isOemSecurityPackage("com.coloros.safecenter"))
+        assertTrue(detector.isOemSecurityPackage("com.oplus.safecenter"))
+        assertTrue(detector.isOemSecurityPackage("com.samsung.android.lool"))
+        assertTrue(detector.isOemSecurityPackage("com.samsung.android.sm"))
         assertTrue(detector.isOemSecurityPackage("com.huawei.systemmanager"))
+        assertTrue(detector.isOemSecurityPackage("com.hihonor.systemmanager"))
     }
 
     @Test

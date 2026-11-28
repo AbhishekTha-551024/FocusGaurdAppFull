@@ -1,7 +1,9 @@
 package com.focusguard.app.feature.keywordblocker.ui
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import android.content.Context
-import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -9,34 +11,23 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.feature.keywordblocker.domain.model.BlockedKeyword
 import com.focusguard.app.feature.keywordblocker.ui.components.BlockedWebsiteRow
 import com.focusguard.app.feature.keywordblocker.ui.components.KeywordDialogHost
+import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
-
-private val Navy900   = Color(0xFF07140D)
-private val Indigo400 = Color(0xFF22C55E)
-private val White60   = Color(0x99FFFFFF)
-private val White40   = Color(0x66FFFFFF)
 
 /**
  * =====================================================================
@@ -74,17 +65,13 @@ fun KeywordBlockerScreen(
     onSearchQueryChange: (String) -> Unit,
     onChallengeSuccess: (Context) -> Unit = {},
     onCancelChallenge: () -> Unit = {},
-    onCancelPendingChange: (Long) -> Unit = {},
     onActivateChallenge: (ChallengeType, String) -> Unit = { _, _ -> },
     onDismissAccountability: () -> Unit = {},
-    onClearError: () -> Unit = {},
-    onBack: () -> Unit = {}
+    onClearError: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var isAddWebsiteDialogOpen by remember { mutableStateOf(false) }
-    var isAccessibilityEnabled by remember { mutableStateOf(false) }
-    var isOverlayGranted by remember { mutableStateOf(false) }
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
 
@@ -95,45 +82,34 @@ fun KeywordBlockerScreen(
         }
     }
 
-    fun refreshPermissions() {
-        isAccessibilityEnabled = com.focusguard.app.recovery.AccessibilityRecoveryHelper.isAccessibilityConfiguredInSettings(context)
-        isOverlayGranted = Settings.canDrawOverlays(context)
-    }
-
-    LaunchedEffect(Unit) { refreshPermissions() }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshPermissions()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
+    val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
+    val isOverlayGranted = permissionState.isOverlayGranted
 
     FocusGuardTheme {
+        val c = FocusTheme.colors
         Scaffold(
             topBar = { KeywordBlockerTopBar(count = uiState.blockedKeywords.size) },
             snackbarHost = { SnackbarHost(snackbarHostState) },
             floatingActionButton = {
                 FloatingActionButton(
                     onClick = {
-                        refreshPermissions()
+                        permissionState.refresh()
                         if (!isAccessibilityEnabled || !isOverlayGranted) {
                             showPermissionsDialog = true
                         } else {
                             isAddWebsiteDialogOpen = true
                         }
                     },
-                    containerColor = Indigo400,
-                    contentColor = Navy900,
+                    containerColor = c.accent,
+                    contentColor = c.onAccent,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.size(56.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Block a Website", modifier = Modifier.size(28.dp))
+                    Icon(painter = painterResource(id = FgIcons.Add), contentDescription = "Block a Website", modifier = Modifier.size(28.dp))
                 }
             },
-            containerColor = Navy900
+            containerColor = c.background
         ) { paddingValues ->
             Box(
                 modifier = Modifier
@@ -150,13 +126,13 @@ fun KeywordBlockerScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            CircularProgressIndicator(color = Indigo400)
-                            Text("Loading blocked websites...", color = White60, fontSize = 13.sp)
+                            CircularProgressIndicator(color = c.accent)
+                            Text("Loading blocked websites...", color = c.textSecondary, fontSize = 13.sp)
                         }
                     }
                 } else if (uiState.blockedKeywords.isEmpty()) {
                     EmptyKeywordState(onBlockClick = {
-                        refreshPermissions()
+                        permissionState.refresh()
                         if (!isAccessibilityEnabled || !isOverlayGranted) {
                             showPermissionsDialog = true
                         } else {
@@ -204,24 +180,26 @@ fun KeywordBlockerScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun KeywordBlockerTopBar(count: Int) {
+    val c = FocusTheme.colors
     TopAppBar(
         title = {
             Column {
-                Text(text = "Websites & Keywords", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(text = "Websites & Keywords", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text(
                     text = "$count websites blocked",
-                    color = if (count > 0) Indigo400 else White60,
+                    color = if (count > 0) c.accent else c.textSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Navy900)
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = c.background)
     )
 }
 
 @Composable
 private fun EmptyKeywordState(onBlockClick: () -> Unit) {
+    val c = FocusTheme.colors
     Column(
         modifier = Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -231,18 +209,18 @@ private fun EmptyKeywordState(onBlockClick: () -> Unit) {
             modifier = Modifier
                 .size(88.dp)
                 .clip(CircleShape)
-                .background(Indigo400.copy(alpha = 0.15f))
-                .border(1.5.dp, Indigo400.copy(alpha = 0.4f), CircleShape),
+                .background(c.accentSoft)
+                .border(1.5.dp, c.accentBorder, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.Language, contentDescription = null, tint = Indigo400, modifier = Modifier.size(44.dp))
+            Icon(painter = painterResource(id = FgIcons.Language), contentDescription = null, tint = c.accent, modifier = Modifier.size(44.dp))
         }
         Spacer(Modifier.height(20.dp))
-        Text("No Websites Blocked Yet", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Text("No Websites Blocked Yet", color = c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Text(
             text = "Tap the + button below to add distracting websites or search keywords (e.g. reddit.com, twitter.com) to lock them across all browsers.",
-            color = White60,
+            color = c.textSecondary,
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
             lineHeight = 18.sp
@@ -251,10 +229,10 @@ private fun EmptyKeywordState(onBlockClick: () -> Unit) {
         Button(
             onClick = onBlockClick,
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Indigo400, contentColor = Navy900),
+            colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(painter = painterResource(id = FgIcons.Add), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Block", fontWeight = FontWeight.Bold, fontSize = 14.sp)
         }
@@ -266,6 +244,7 @@ private fun BlockedKeywordList(
     keywords: List<BlockedKeyword>,
     onDelete: (BlockedKeyword) -> Unit
 ) {
+    val c = FocusTheme.colors
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
@@ -274,7 +253,7 @@ private fun BlockedKeywordList(
         item {
             Text(
                 text = "BLOCKED WEBSITES & KEYWORDS (${keywords.size})",
-                color = White40,
+                color = c.textMuted,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,

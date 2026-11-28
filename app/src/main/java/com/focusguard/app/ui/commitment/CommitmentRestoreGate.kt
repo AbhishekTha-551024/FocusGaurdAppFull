@@ -1,4 +1,6 @@
 package com.focusguard.app.ui.commitment
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -8,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -23,11 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.commitment.CommitmentRestoreStatus
-import com.focusguard.app.core.designsystem.theme.Emerald400
-import com.focusguard.app.core.designsystem.theme.Forest950
-import com.focusguard.app.core.designsystem.theme.Forest900
-import com.focusguard.app.core.designsystem.theme.White60
-import com.focusguard.app.core.designsystem.theme.White90
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 /**
  * CommitmentRestoreGate
@@ -44,12 +40,13 @@ fun CommitmentRestoreGate(
     status: CommitmentRestoreStatus,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     val isRetrying = status == CommitmentRestoreStatus.RETRYING
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(
-                Brush.verticalGradient(colors = listOf(Forest950, Forest900, Forest950))
+                Brush.verticalGradient(colors = listOf(c.background, c.surface1, c.background))
             )
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 32.dp, vertical = 48.dp),
@@ -57,14 +54,14 @@ fun CommitmentRestoreGate(
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            imageVector = Icons.Filled.Shield,
+            painter = painterResource(id = FgIcons.Shield),
             contentDescription = null,
-            tint = Emerald400,
+            tint = c.accent,
             modifier = Modifier.size(64.dp)
         )
         Text(
             text = if (isRetrying) "Reconnecting to your commitment" else "Restoring your commitment",
-            color = White90,
+            color = c.textPrimary,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
@@ -77,20 +74,20 @@ fun CommitmentRestoreGate(
                 "Checking whether this device still owes an active lock, so an uninstall and reinstall " +
                     "cannot erase a commitment that has not finished."
             },
-            color = White60,
+            color = c.textSecondary,
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
             lineHeight = 21.sp,
             modifier = Modifier.padding(top = 12.dp)
         )
         CircularProgressIndicator(
-            color = Emerald400,
+            color = c.accent,
             strokeWidth = 3.dp,
             modifier = Modifier.padding(top = 32.dp)
         )
         Text(
             text = "Do not close the app while this is running.",
-            color = White60,
+            color = c.textSecondary,
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 20.dp)

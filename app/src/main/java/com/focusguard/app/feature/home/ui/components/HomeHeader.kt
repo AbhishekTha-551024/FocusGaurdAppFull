@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.home.ui.components
+import androidx.compose.ui.res.painterResource
+import com.focusguard.app.core.designsystem.icons.FgIcons
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -7,10 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.LockClock
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,6 +51,7 @@ fun HomeHeader(
     onNavigateToFocus: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -64,29 +63,28 @@ fun HomeHeader(
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(Indigo400.copy(alpha = 0.15f))
-                    .border(1.dp, Indigo400.copy(alpha = 0.4f), CircleShape),
+                    .background(c.surface2)
+                    .border(1.dp, c.borderSubtle, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Shield,
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(id = com.focusguard.app.R.drawable.ic_launcher_foreground),
                     contentDescription = null,
-                    tint = Indigo400,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(34.dp)
                 )
             }
             Column {
                 Text(
                     text = "FocusGuard",
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "Digital Wellbeing Shield",
-                    color = White60,
+                    color = c.textSecondary,
                     fontSize = 11.5.sp
                 )
             }
@@ -101,10 +99,10 @@ fun HomeHeader(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(if (authUser != null) Color(0xFF143823) else Forest800)
+                    .background(if (authUser != null) c.accentSoft else c.surface2)
                     .border(
                         1.dp,
-                        if (authUser != null) Emerald500.copy(alpha = 0.5f) else Color(0x3322C55E),
+                        if (authUser != null) c.accentBorder else c.borderSubtle,
                         CircleShape
                     )
                     .clickable { onNavigateToSettings() },
@@ -113,15 +111,15 @@ fun HomeHeader(
                 if (authUser != null) {
                     Text(
                         text = authUser.displayInitial,
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Default.AccountCircle,
+                        painter = painterResource(id = FgIcons.Account),
                         contentDescription = "Account",
-                        tint = White60,
+                        tint = c.textSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -130,8 +128,8 @@ fun HomeHeader(
             // Focus Button
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0x2222C55E),
-                border = BorderStroke(1.dp, Color(0x6622C55E)),
+                color = c.accentSoft,
+                border = BorderStroke(1.dp, c.accentBorder),
                 modifier = Modifier
                     .height(38.dp)
                     .clip(RoundedCornerShape(20.dp))
@@ -143,14 +141,14 @@ fun HomeHeader(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.LockClock,
+                        painter = painterResource(id = FgIcons.LockClock),
                         contentDescription = "Deep Focus",
-                        tint = Emerald400,
+                        tint = c.accent,
                         modifier = Modifier.size(17.dp)
                     )
                     Text(
                         text = "Focus",
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.4.sp

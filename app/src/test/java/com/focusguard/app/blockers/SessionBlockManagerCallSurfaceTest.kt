@@ -69,4 +69,28 @@ class SessionBlockManagerCallSurfaceTest {
             )
         )
     }
+
+    @Test
+    fun testActiveImeKeyboardIsAlwaysAllowedDuringSession() {
+        assertTrue(
+            SessionAllowlist.isAlwaysAllowedPackage(
+                pkg = "com.google.android.inputmethod.latin",
+                selfPackage = "com.focusguard.app",
+                defaultDialerPackage = null,
+                defaultSmsPackage = null,
+                voipCallInProgress = false,
+                defaultImePackage = "com.google.android.inputmethod.latin"
+            )
+        )
+        assertFalse(
+            SessionAllowlist.isAlwaysAllowedPackage(
+                pkg = "com.instagram.android",
+                selfPackage = "com.focusguard.app",
+                defaultDialerPackage = null,
+                defaultSmsPackage = null,
+                voipCallInProgress = false,
+                defaultImePackage = "com.google.android.inputmethod.latin"
+            )
+        )
+    }
 }

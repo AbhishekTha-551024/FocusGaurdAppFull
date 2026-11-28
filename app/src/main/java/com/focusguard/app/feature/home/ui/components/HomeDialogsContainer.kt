@@ -162,9 +162,6 @@ fun HomeDialogsContainer(
     }
 
     // ── UNINSTALL PROTECTION DURATION DIALOG ──
-    // Phase B: arming goes through the shared gate — notification rationale + runtime
-    // POST_NOTIFICATIONS request, then a fail-visible warning if both recovery channels
-    // (overlay + notifications) are missing. onArm is only called after the user passes it.
     if (settingsUiState.showUninstallDurationDialog) {
         UninstallProtectionArmingGate(
             onArm = onConfirmEnableUninstallProtection,
@@ -183,7 +180,7 @@ fun HomeDialogsContainer(
             "youtube" -> "YouTube Shorts Block"
             "auto_block" -> "Auto-Block Newly Installed Apps"
             "unsupported_browsers" -> "Block Unsupported Browsers"
-            "adult_content" -> "Strict Adult Blocker & SafeSearch"
+            "adult_content" -> "Strict Adult Content & Search Shield"
             else -> "Distraction Feed Control"
         }
         FeedControlWarningDialog(
@@ -227,8 +224,8 @@ fun HomeDialogsContainer(
             confirmButtonText = "Activate Challenge",
             onSignInWithGoogle = onSignInWithGoogle,
             onSendPartnerInvite = onSendPartnerInvite,
-            onConfirmChange = { newType, sentence, _ ->
-                onRequestChangeChallenge(newType, sentence, 0)
+            onConfirmChange = { newType, sentence, delayHours ->
+                onRequestChangeChallenge(newType, sentence, delayHours)
                 onDismissAddChallengeDialog()
             },
             onDismiss = {

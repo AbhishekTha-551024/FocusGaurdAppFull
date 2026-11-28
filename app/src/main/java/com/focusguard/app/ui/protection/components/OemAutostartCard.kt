@@ -1,4 +1,8 @@
 package com.focusguard.app.ui.protection.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
+
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
@@ -6,9 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Launch
-import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,19 +20,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.ui.theme.*
-import com.focusguard.app.utils.BatteryOptimizationHelper
+import com.focusguard.app.utils.OemCompatibility
+import com.focusguard.app.utils.OemGuidanceProfile
 
 @Composable
 fun OemAutostartCard(
     context: Context,
-    shortName: String,
-    stepInstructions: List<String>,
+    profile: OemGuidanceProfile,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Forest800),
-        border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.45f)),
+        colors = CardDefaults.cardColors(containerColor = c.surface2),
+        border = BorderStroke(1.dp, c.accentBorder),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -46,26 +48,26 @@ fun OemAutostartCard(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(Color(0x3338BDF8)),
+                        .background(c.accentSoft),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.RocketLaunch,
+                        painter = painterResource(id = FgIcons.Rocket),
                         contentDescription = null,
-                        tint = Color(0xFF38BDF8),
+                        tint = c.accent,
                         modifier = Modifier.size(16.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Step 2: $shortName Auto-Start & Launch",
-                        color = Color.White,
+                        text = "Step 2: Background Activity Settings",
+                        color = c.textPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Guarantees app survives reboots & screen-off",
-                        color = Color(0xFF38BDF8),
+                        text = "Helps protection stay active in the background",
+                        color = c.accent,
                         fontSize = 11.5.sp
                     )
                 }
@@ -73,20 +75,20 @@ fun OemAutostartCard(
 
             // Steps checklist
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                stepInstructions.forEach { step ->
+                profile.autostartInstructions.forEach { step ->
                     Row(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = "•",
-                            color = Color(0xFF38BDF8),
+                            color = c.accent,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         )
                         Text(
                             text = step,
-                            color = White90,
+                            color = c.textPrimary,
                             fontSize = 12.sp,
                             lineHeight = 17.sp,
                             modifier = Modifier.weight(1f)
@@ -95,28 +97,32 @@ fun OemAutostartCard(
                 }
             }
 
-            // 1-Click Action Button to open OEM settings
+            // Opens the first resolved OEM screen or falls back to standard App Settings
             Button(
                 onClick = {
-                    BatteryOptimizationHelper.openAutostartSettings(context)
+                    OemCompatibility.openAutostartSettings(context)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp),
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF38BDF8),
-                    contentColor = Color(0xFF0F172A)
+                    containerColor = c.accent,
+                    contentColor = c.onAccent
                 )
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Launch,
+                    painter = painterResource(id = FgIcons.Launch),
                     contentDescription = null,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Open $shortName Autostart Settings (1-Tap)",
+                    text = if (profile.hasResolvableOemScreen) {
+                        "Open Background Settings"
+                    } else {
+                        "Open App Settings"
+                    },
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )

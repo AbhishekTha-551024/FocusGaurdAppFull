@@ -32,7 +32,12 @@ private const val TAG = "FocusGuardRepo"
 sealed class AccessDecision {
     object Allowed : AccessDecision()
     data class BlockedByAppBlocker(val appLabel: String) : AccessDecision()
-    data class BlockedBySchedule(val appLabel: String, val scheduleTitle: String, val endTimeFormatted: String) : AccessDecision()
+    data class BlockedBySchedule(
+        val appLabel: String,
+        val scheduleTitle: String,
+        val endTimeFormatted: String,
+        val endMinuteOfDay: Int = 0
+    ) : AccessDecision()
     data class BlockedByTimeLimit(val appLabel: String, val usedMinutes: Int, val limitMinutes: Int) : AccessDecision()
 }
 
@@ -94,6 +99,7 @@ class FocusGuardRepository @Inject constructor(
     fun isFastIncognitoBlockEnabled(): Boolean = distractionFeedRepository.isFastIncognitoBlockEnabled()
     fun isFastBlockUnsupportedBrowsersEnabled(): Boolean = distractionFeedRepository.isFastBlockUnsupportedBrowsersEnabled()
     fun isFastAdultContentBlockEnabled(): Boolean = distractionFeedRepository.isFastAdultContentBlockEnabled()
+    fun isFastShowExactMatchedWordEnabled(): Boolean = distractionFeedRepository.isFastShowExactMatchedWordEnabled()
     fun isFastAntiCloningShieldEnabled(): Boolean = distractionFeedRepository.isFastAntiCloningShieldEnabled()
     fun getFastOverlayPresetId(): Int = overlaySettingsRepository.getFastOverlayPresetId()
     fun getFastOverlayDimAlpha(): Float = overlaySettingsRepository.getFastOverlayDimAlpha()
@@ -135,16 +141,13 @@ class FocusGuardRepository @Inject constructor(
     val challengeSettings: Flow<ChallengeSettings> get() = challengeRepository.challengeSettings
     val isChallengeActive: Flow<Boolean> get() = challengeRepository.isChallengeActive
     val pendingChanges: Flow<List<PendingChangeEntity>> get() = challengeRepository.pendingChanges
-    val securityEvents: Flow<List<SecurityEvent>> get() = challengeRepository.securityEvents
     val settingsSnapshot: Flow<FocusGuardPreferences.SettingsSnapshot> get() = prefs.settingsSnapshot
     val isOnboardingComplete: Flow<Boolean> get() = prefs.isOnboardingComplete
     val isOemGuidanceAcknowledged: Flow<Boolean> get() = prefs.oemGuidanceAcknowledged
 
     // ── App & Keyword Blocking Mutations ──
-    suspend fun blockApp(
-        packageName: String, appName: String,
-        isAutoBlockedUnsupportedBrowser: Boolean = false, isAutoBlockedNewInstall: Boolean = false
-    ) = appBlockerRepository.blockAppDirect(packageName, appName, isAutoBlockedUnsupportedBrowser, isAutoBlockedNewInstall)
+    suspend fun blockApp(packageName: String, appName: String, isAutoBlockedUnsupportedBrowser: Boolean = false, isAutoBlockedNewInstall: Boolean = false) =
+        appBlockerRepository.blockAppDirect(packageName, appName, isAutoBlockedUnsupportedBrowser, isAutoBlockedNewInstall)
 
     suspend fun unblockApp(packageName: String) = appBlockerRepository.unblockAppDirect(packageName)
     suspend fun unblockAllAutoBlockedNewApps() = appBlockerRepository.unblockAllAutoBlockedNewApps()
@@ -177,6 +180,7 @@ class FocusGuardRepository @Inject constructor(
     suspend fun setIncognitoBlockEnabled(enabled: Boolean) = distractionFeedRepository.setIncognitoBlockEnabled(enabled)
     suspend fun setBlockUnsupportedBrowsersEnabled(enabled: Boolean) = distractionFeedRepository.setBlockUnsupportedBrowsersEnabled(enabled)
     suspend fun setAdultContentBlockEnabled(enabled: Boolean) = distractionFeedRepository.setAdultContentBlockEnabled(enabled)
+    suspend fun setShowExactMatchedWord(enabled: Boolean) = distractionFeedRepository.setShowExactMatchedWord(enabled)
     suspend fun setAntiCloningShieldEnabled(enabled: Boolean) = distractionFeedRepository.setAntiCloningShieldEnabled(enabled)
 
     // ── Overlay & Challenge Mutations ──
@@ -233,7 +237,12 @@ class FocusGuardRepository @Inject constructor(
         val scheduleBlock = scheduleEvaluator.isBlockedBySchedule(packageName, scheduleRepository.getFastActiveSchedules())
         if (scheduleBlock != null) {
             Log.i(TAG, "evaluateAccess -> BLOCKED_BY_SCHEDULE: $packageName by '${scheduleBlock.scheduleTitle}' until ${scheduleBlock.endTimeFormatted}")
-            return AccessDecision.BlockedBySchedule(appLabel, scheduleBlock.scheduleTitle, scheduleBlock.endTimeFormatted)
+            return AccessDecision.BlockedBySchedule(
+                appLabel,
+                scheduleBlock.scheduleTitle,
+                scheduleBlock.endTimeFormatted,
+                scheduleBlock.endMinute
+            )
         }
         val limitEntity = timeLimitRepository.getFastTimeLimits()[packageName.lowercase()]
         if (limitEntity != null && limitEntity.isEnabled) {
@@ -275,6 +284,8 @@ class FocusGuardRepository @Inject constructor(
             isYouTubeShortsBlockEnabled = prefs.syncYouTubeShortsBlockEnabled,
             isAutoBlockNewAppsEnabled = prefs.syncAutoBlockNewApps,
             isIncognitoBlockEnabled = prefs.syncIncognitoBlockEnabled,
+            isAdultContentBlockEnabled = prefs.syncAdultContentBlockEnabled,
+            showExactMatchedWord = prefs.syncShowExactMatchedWord,
             activeChallenge = null, overlayWallpaperPath = path,
             overlayPresetId = prefs.syncOverlayPresetId, overlayDimAlpha = prefs.syncOverlayDimAlpha,
             hasCustomWallpaper = path.isNotEmpty(), customBlockMessage = prefs.syncCustomBlockMessage,

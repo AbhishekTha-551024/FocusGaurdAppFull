@@ -7,12 +7,13 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.service.handlers.SystemGuardHost
 import com.focusguard.app.service.handlers.TargetAppHost
 import com.focusguard.app.service.runtime.FocusGuardServiceDeps
 import com.focusguard.app.service.runtime.ServiceRuntime
 import com.focusguard.app.service.utils.AccessibilityServiceDisabler
+import com.focusguard.app.service.utils.DebugTraceLog
 import com.focusguard.app.service.utils.OemScanWindowPolicy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -70,15 +71,19 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        DebugTraceLog.init(this)
+        DebugTraceLog.d("Service.onServiceConnected pid=${android.os.Process.myPid()}")
         isServiceRunning = true
         runtime.lifecycle.onConnected()
     }
 
     override fun onInterrupt() {
+        DebugTraceLog.d("Service.onInterrupt")
         runtime.lifecycle.onInterrupt()
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        DebugTraceLog.d("Service.onUnbind")
         isServiceRunning = false
         runtime.lifecycle.onUnbind()
         return super.onUnbind(intent)
@@ -115,18 +120,12 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
         deps.globalActionGate.dispatch(action) { performGlobalAction(it) }
 
     override fun handleSecurityTamper(
-        sourcePackage: String,
-        reason: String,
-        targetName: String,
-        blockType: OverlayBlockType,
-        customToastMessage: String?
+        reason: BlockReason,
+        toastMessage: String?
     ) {
         runtime.tamperDelegate.handleSecurityTamper(
-            sourcePackage = sourcePackage,
             reason = reason,
-            targetName = targetName,
-            blockType = blockType,
-            customToastMessage = customToastMessage
+            toastMessage = toastMessage
         )
     }
 
@@ -148,20 +147,8 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
 
     override fun isOverlayShowing(): Boolean = deps.overlayManager.isOverlayShowing
 
-    override fun triggerBlock(
-        sourcePackage: String,
-        reason: String,
-        blockType: OverlayBlockType,
-        targetName: String,
-        description: String
-    ) {
-        runtime.blockTrigger.triggerBlock(
-            sourcePackage = sourcePackage,
-            reason = reason,
-            blockType = blockType,
-            targetName = targetName,
-            description = description
-        )
+    override fun triggerBlock(reason: BlockReason) {
+        runtime.blockTrigger.triggerBlock(reason)
     }
 
     override fun isLauncherPackage(pkg: String): Boolean {
@@ -244,9 +231,17 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
         @Volatile
         var adminActivationAllowedUntil: Long = 0L
 
+        @Volatile
+        var authorizedAdminTeardownUntil: Long = 0L
+
         fun allowAdminActivationWindow() {
             adminActivationAllowedUntil = android.os.SystemClock.elapsedRealtime() + 90_000L
             Log.d(TAG, "Admin activation temporary window allowed for 90s")
+        }
+
+        fun allowAuthorizedAdminTeardown(windowMs: Long = 15_000L) {
+            authorizedAdminTeardownUntil = android.os.SystemClock.elapsedRealtime() + windowMs
+            Log.d(TAG, "Authorized admin teardown window allowed for ${windowMs}ms")
         }
 
         fun updateDeviceAdminCache(isActive: Boolean) {

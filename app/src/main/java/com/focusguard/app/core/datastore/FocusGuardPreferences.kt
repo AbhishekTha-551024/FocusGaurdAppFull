@@ -3,6 +3,9 @@ package com.focusguard.app.core.datastore
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.AuthUser
 import com.focusguard.app.domain.model.CommitmentLockState
+import com.focusguard.app.domain.model.DeepFocusClockSample
+import com.focusguard.app.domain.model.DeepFocusEvaluation
+import com.focusguard.app.domain.model.DeepFocusLedgerSnapshot
 import com.focusguard.app.domain.repository.LocalCommitmentStore
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -37,6 +40,7 @@ class FocusGuardPreferences @Inject constructor(
         val isIncognitoBlockEnabled: Boolean = false,
         val isBlockUnsupportedBrowsersEnabled: Boolean = false,
         val isAdultContentBlockEnabled: Boolean = false,
+        val showExactMatchedWord: Boolean = false,
         val isAntiCloningShieldEnabled: Boolean = true,
         val overlayWallpaperPath: String = "",
         val overlayPresetId: Int = 0,
@@ -71,6 +75,7 @@ class FocusGuardPreferences @Inject constructor(
     val isIncognitoBlockEnabled: Flow<Boolean> get() = feed.isIncognitoBlockEnabled
     val isBlockUnsupportedBrowsersEnabled: Flow<Boolean> get() = feed.isBlockUnsupportedBrowsersEnabled
     val isAdultContentBlockEnabled: Flow<Boolean> get() = feed.isAdultContentBlockEnabled
+    val showExactMatchedWord: Flow<Boolean> get() = feed.showExactMatchedWord
     val isAntiCloningShieldEnabled: Flow<Boolean> get() = protection.isAntiCloningShieldEnabled
     val currentAuthUser: Flow<AuthUser?> get() = onboarding.currentAuthUser
     val oemGuidanceAcknowledged: Flow<Boolean> get() = onboarding.oemGuidanceAcknowledged
@@ -85,6 +90,7 @@ class FocusGuardPreferences @Inject constructor(
     val syncIncognitoBlockEnabled: Boolean get() = feed.syncIncognitoBlockEnabled
     val syncBlockUnsupportedBrowsersEnabled: Boolean get() = feed.syncBlockUnsupportedBrowsersEnabled
     val syncAdultContentBlockEnabled: Boolean get() = feed.syncAdultContentBlockEnabled
+    val syncShowExactMatchedWord: Boolean get() = feed.syncShowExactMatchedWord
     val syncAntiCloningShieldEnabled: Boolean get() = protection.syncAntiCloningShieldEnabled
     val syncIsLoggedIn: Boolean get() = onboarding.syncIsLoggedIn
     val syncAuthUser: AuthUser? get() = onboarding.syncAuthUser
@@ -98,6 +104,7 @@ class FocusGuardPreferences @Inject constructor(
     val syncSessionEndTimeMs: Long get() = session.syncSessionEndTimeMs
     val syncSessionTotalMinutes: Int get() = session.syncSessionTotalMinutes
     val syncSuitcasePackages: Set<String> get() = session.syncSuitcasePackages
+    val syncActiveSessionSuitcasePackages: Set<String> get() = session.syncActiveSessionSuitcasePackages
     val syncEmergencyParachutesCount: Int get() = session.syncEmergencyParachutesCount
     val syncTotalFocusSessionsCompleted: Int get() = session.syncTotalFocusSessionsCompleted
     val syncTotalFocusMinutesCompleted: Long get() = session.syncTotalFocusMinutesCompleted
@@ -130,6 +137,11 @@ class FocusGuardPreferences @Inject constructor(
     fun markSupportCodeConsumed(matchedDate: String, codeFingerprint: String) = onboarding.markSupportCodeConsumed(matchedDate, codeFingerprint)
     fun clearSupportCodeLedger() = onboarding.clearSupportCodeLedger()
     fun replenishDailyParachuteIfNeeded() = session.replenishDailyParachuteIfNeeded()
+    fun currentDeepFocusClockSample(): DeepFocusClockSample = session.readClockSample()
+    fun readMonotonicSessionEvaluation(): DeepFocusEvaluation = session.readMonotonicSessionEvaluation()
+    fun startSessionLockSync(snapshot: DeepFocusLedgerSnapshot, suitcasePackages: Set<String>) =
+        session.startSessionLockSync(snapshot, suitcasePackages)
+    fun clearSessionLockSync() = session.clearSessionLockSync()
 
     // ── Suspend Methods ──
     suspend fun setOnboardingComplete(complete: Boolean) = onboarding.setOnboardingComplete(complete)
@@ -158,6 +170,7 @@ class FocusGuardPreferences @Inject constructor(
     suspend fun setIncognitoBlockEnabled(enabled: Boolean) = feed.setIncognitoBlockEnabled(enabled)
     suspend fun setBlockUnsupportedBrowsersEnabled(enabled: Boolean) = feed.setBlockUnsupportedBrowsersEnabled(enabled)
     suspend fun setAdultContentBlockEnabled(enabled: Boolean) = feed.setAdultContentBlockEnabled(enabled)
+    suspend fun setShowExactMatchedWord(enabled: Boolean) = feed.setShowExactMatchedWord(enabled)
     suspend fun setAntiCloningShieldEnabled(enabled: Boolean) = protection.setAntiCloningShieldEnabled(enabled)
     suspend fun saveAuthUser(user: AuthUser) = onboarding.saveAuthUser(user)
     suspend fun clearAuthUser() = onboarding.clearAuthUser()

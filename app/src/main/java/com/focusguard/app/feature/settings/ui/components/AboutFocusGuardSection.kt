@@ -1,62 +1,56 @@
 package com.focusguard.app.feature.settings.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.focusguard.app.core.designsystem.theme.*
+import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 @Composable
 fun AboutFocusGuardSection(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            text = "ABOUT FOCUSGUARD",
-            color = White40,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp
-        )
+    val c = FocusTheme.colors
+    var expanded by remember { mutableStateOf(false) }
 
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Navy800),
-            border = BorderStroke(1.dp, Color(0x14FFFFFF)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "Privacy & Local Execution",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
-                Text(
-                    text = "FocusGuard runs 100% locally on your device. Your app usage, blocked keywords, and schedules are stored securely in your phone's encrypted sandbox and are never uploaded to any remote server.",
-                    color = White60,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Version 1.6.0 (Phase 6 · Clean Architecture)",
-                    color = White40,
-                    fontSize = 11.sp
-                )
+    Column(modifier = modifier.fillMaxWidth()) {
+        SettingsSectionHeader(title = stringResource(R.string.settings_section_about))
+        SettingsGroupCard {
+            SettingsActionRow(
+                title = stringResource(R.string.settings_privacy_title),
+                subtitle = stringResource(R.string.settings_privacy_summary),
+                leadingIcon = FgIcons.Privacy,
+                leadingTint = c.success,
+                leadingBg = c.successSoft,
+                onClick = { expanded = !expanded }
+            )
+            AnimatedVisibility(visible = expanded) {
+                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
+                    SettingsGroupDivider()
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(R.string.settings_privacy_body),
+                        color = c.textSecondary,
+                        fontSize = 12.5.sp,
+                        lineHeight = 18.sp
+                    )
+                }
             }
+            SettingsGroupDivider()
+            SettingsActionRow(
+                title = stringResource(R.string.settings_version_label, "1.6.0"),
+                subtitle = "On-device Clean Architecture · Obsidian UI",
+                showChevron = false,
+                onClick = { expanded = !expanded }
+            )
         }
     }
 }

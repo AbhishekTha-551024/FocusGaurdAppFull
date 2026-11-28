@@ -1,4 +1,4 @@
-﻿package com.focusguard.app.capability
+package com.focusguard.app.capability
 
 import com.focusguard.app.domain.model.ProtectionState
 
@@ -26,7 +26,7 @@ enum class Capability {
     /** Battery Optimization Exemption: Keeps background blocking service alive */
     BATTERY_OPTIMIZATION,
 
-    /** OEM Autostart & Background Protection (Xiaomi, Oppo, Vivo, OnePlus, Realme, Samsung) */
+    /** Device Autostart & Background Power Protection when supported by the ROM */
     OEM_BACKGROUND
 }
 
@@ -88,7 +88,7 @@ data class ProtectionHealthSummary(
             }
             ProtectionState.DEGRADED -> "Protection Partly Available"
             ProtectionState.RECOVERING -> "Accessibility Service Connecting"
-            ProtectionState.RECOVERY_REQUIRED -> "Protection Requires Attention"
+            ProtectionState.ATTENTION_REQUIRED -> "Protection Requires Attention"
             ProtectionState.DISABLED -> "Protection Not Configured"
         }
 }

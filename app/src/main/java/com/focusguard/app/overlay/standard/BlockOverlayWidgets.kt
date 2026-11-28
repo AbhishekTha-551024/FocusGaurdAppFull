@@ -1,38 +1,21 @@
-/**
- * =====================================================================
- * FILE: BlockOverlayWidgets.kt
- * PACKAGE: com.focusguard.app.overlay.standard
- * =====================================================================
- * 
- * 📌 OVERVIEW (YE FILE KYA KARTI HAI?):
- * Ye file standard full-screen block overlay ke reusable UI components,
- * Canvas countdown ring, breathing dot animations, aur preset theme color
- * palettes provide karti hai.
- *
- * 🏗️ COMPONENTS & STYLES:
- * 1. OVERLAY_PRESETS & Color Palettes: Dark Gradient, Deep Space, Mountain,
- *    Minimal Dark, Neon Calm.
- * 2. CountdownRing: Canvas-based 120 FPS hardware accelerated progress arc
- *    aur center countdown seconds indicator.
- * 3. BreathingDots: Smooth pulsing 3-dot animation taaki user calm reset feel kare.
- * =====================================================================
- */
-
 package com.focusguard.app.overlay.standard
+import androidx.compose.ui.res.painterResource
 
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,21 +27,19 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-// ── Preset color palettes ──────────────────────────────────────────────────
-internal val Navy950    = Color(0xFF07140D)
-internal val Navy900    = Color(0xFF0B1F15)
-internal val Navy800    = Color(0xFF0E2419)
-internal val Indigo400  = Color(0xFF22C55E)
-internal val Purple400  = Color(0xFF4ADE80)
-internal val Amber400   = Color(0xFFFBBF24)
-internal val Rose400    = Color(0xFFFB7185)
-internal val White90    = Color(0xE6FFFFFF)
-internal val White60    = Color(0x99FFFFFF)
-internal val White40    = Color(0x66FFFFFF)
+import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
+import com.focusguard.app.core.designsystem.theme.highContrastForeground
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.BlockSeverity
+import com.focusguard.app.domain.model.LocalizedText
 
 data class OverlayPreset(
     val id: Int,
@@ -67,12 +48,50 @@ data class OverlayPreset(
 )
 
 val OVERLAY_PRESETS = listOf(
-    OverlayPreset(0, "Dark Gradient", listOf(Navy950, Navy900, Navy950)),
-    OverlayPreset(1, "Deep Space",    listOf(Color(0xFF020818), Color(0xFF0D1B4B), Color(0xFF07112E))),
-    OverlayPreset(2, "Mountain",      listOf(Color(0xFF0A1F0F), Color(0xFF1B3A2F), Color(0xFF0A1F0F))),
-    OverlayPreset(3, "Minimal Dark",  listOf(Color(0xFF000000), Color(0xFF0F0F0F), Color(0xFF000000))),
-    OverlayPreset(4, "Neon Calm",     listOf(Color(0xFF0D0D1A), Color(0xFF150D2E), Color(0xFF0D0D1A)))
+    OverlayPreset(0, "Adaptive Calm", listOf(FocusObsidianColors.background, FocusObsidianColors.surface1, FocusObsidianColors.background)),
+    OverlayPreset(1, "Deep Space", listOf(Color(0xFF020818), Color(0xFF0D1B4B), Color(0xFF07112E))),
+    OverlayPreset(2, "Slate Teal", listOf(Color(0xFF081216), Color(0xFF102A33), Color(0xFF081216))),
+    OverlayPreset(3, "Minimal Black", listOf(Color(0xFF000000), Color(0xFF111215), Color(0xFF000000))),
+    OverlayPreset(4, "Neon Calm", listOf(Color(0xFF0D0D1A), Color(0xFF150D2E), Color(0xFF0D0D1A)))
 )
+
+@Composable
+internal fun LocalizedText.resolve(): String =
+    if (args.isEmpty()) stringResource(resId) else stringResource(resId, *args.toTypedArray())
+
+@Composable
+internal fun resolveAccentColor(severity: BlockSeverity): Color {
+    val c = FocusTheme.colors
+    return when (severity) {
+        BlockSeverity.PROTECTION -> c.danger
+        BlockSeverity.CONTENT -> c.danger
+        BlockSeverity.LIMIT -> c.warning
+        BlockSeverity.LOCKDOWN -> c.warning
+        BlockSeverity.PREVIEW -> c.accent
+    }
+}
+
+@DrawableRes
+internal fun resolveSeverityIcon(reason: BlockReason): Int = when (reason) {
+    is BlockReason.UninstallProtection,
+    is BlockReason.DeviceAdminDeactivation,
+    is BlockReason.AccessibilityDisableAttempt,
+    is BlockReason.AntiCloner -> FgIcons.Security
+    is BlockReason.SettingsTamper,
+    is BlockReason.DeepFocusOrLockdown -> FgIcons.Lock
+    is BlockReason.KeywordDetected,
+    is BlockReason.AdultSite,
+    is BlockReason.UnsupportedBrowser -> FgIcons.Language
+    is BlockReason.IncognitoBlocked -> FgIcons.VisibilityOff
+    is BlockReason.ReelsOrShortsBlocked -> FgIcons.PlayCircle
+    is BlockReason.ScheduleBlock -> FgIcons.Schedule
+    is BlockReason.TimeLimitReached,
+    is BlockReason.MindfulPause,
+    is BlockReason.MindfulAllowanceEnded -> FgIcons.Hourglass
+    is BlockReason.HardBlockedApp,
+    is BlockReason.NewAppInstallBlock,
+    BlockReason.OverlayPreview -> FgIcons.Block
+}
 
 @Composable
 internal fun CountdownRing(
@@ -80,8 +99,9 @@ internal fun CountdownRing(
     progressProvider: () -> Float,
     accentColor: Color
 ) {
+    val c = FocusTheme.colors
     Box(
-        modifier = Modifier.size(170.dp),
+        modifier = Modifier.size(152.dp),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -90,9 +110,8 @@ internal fun CountdownRing(
             val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
             val arcSize = Size(diameter, diameter)
 
-            // Track ring
             drawArc(
-                color = Color(0x22FFFFFF),
+                color = c.borderSubtle,
                 startAngle = 0f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -101,7 +120,6 @@ internal fun CountdownRing(
                 style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
             )
 
-            // Progress arc: reads progressProvider() directly in Draw phase for 120 FPS
             drawArc(
                 color = accentColor,
                 startAngle = -90f,
@@ -113,17 +131,19 @@ internal fun CountdownRing(
             )
         }
 
-        // Center number
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = if (secondsLeft > 0) "$secondsLeft" else "✓",
-                color = Color.White,
-                fontSize = if (secondsLeft > 0) 48.sp else 52.sp,
+                color = c.textPrimary,
+                fontSize = if (secondsLeft > 0) 44.sp else 48.sp,
                 fontWeight = FontWeight.Black
             )
             Text(
-                text = if (secondsLeft > 0) "SECONDS" else "COMPLETED",
-                color = if (secondsLeft > 0) White40 else accentColor,
+                text = stringResource(
+                    if (secondsLeft > 0) R.string.block_countdown_seconds_label
+                    else R.string.block_countdown_completed_label
+                ),
+                color = if (secondsLeft > 0) c.textMuted else accentColor,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp
@@ -139,36 +159,68 @@ internal fun BlockExitButton(
     accentColor: Color,
     onClick: () -> Unit
 ) {
+    val c = FocusTheme.colors
+    val activeFg = highContrastForeground(accentColor)
     Button(
         onClick = { if (enabled) onClick() },
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(
             containerColor = if (enabled) accentColor else accentColor.copy(alpha = 0.18f),
-            disabledContainerColor = Color.White.copy(alpha = 0.08f),
-            contentColor = Color.White,
-            disabledContentColor = White40
+            disabledContainerColor = c.surface2,
+            contentColor = activeFg,
+            disabledContentColor = c.textMuted
         ),
         border = BorderStroke(
             width = 1.5.dp,
-            color = if (enabled) accentColor else Color.White.copy(alpha = 0.2f)
+            color = if (enabled) accentColor else c.borderSubtle
         ),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
-            .fillMaxWidth(0.75f)
+            .fillMaxWidth(0.78f)
             .height(50.dp)
     ) {
         Icon(
-            imageVector = if (enabled) Icons.Default.CheckCircle else Icons.Default.Lock,
+            painter = painterResource(id = if (enabled) FgIcons.CheckCircle else FgIcons.Lock),
             contentDescription = null,
-            tint = if (enabled) Color.White else White40,
+            tint = if (enabled) activeFg else c.textMuted,
             modifier = Modifier.size(18.dp)
         )
         Spacer(Modifier.width(8.dp))
         Text(
             text = label,
-            color = if (enabled) Color.White else White40,
+            color = if (enabled) activeFg else c.textMuted,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp
+        )
+    }
+}
+
+@Composable
+internal fun BlockSecondaryActionButton(
+    label: String,
+    onClick: () -> Unit
+) {
+    val c = FocusTheme.colors
+    OutlinedButton(
+        onClick = onClick,
+        border = BorderStroke(1.dp, c.borderStrong),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier
+            .fillMaxWidth(0.78f)
+            .height(44.dp)
+    ) {
+        Icon(
+            painter = painterResource(id = FgIcons.ArrowBack),
+            contentDescription = null,
+            tint = c.textPrimary,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = label,
+            color = c.textPrimary,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp
         )
     }
 }

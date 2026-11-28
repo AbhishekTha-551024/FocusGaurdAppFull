@@ -23,8 +23,7 @@
  * 4. getAppNameSafely:
  *    - Robust PackageManager query helper jo crash-proof way me app label nikalta hai
  *      (agar app uninstalled ya missing ho toh safe fallback package suffix use karta hai).
- *
- * ⚠️ SENIOR DEVELOPER PERFORMANCE NOTE:
+
  * - getAppNameSafely() PackageManager IPC call karta hai; DeepFocusAllowedSlots me
  *   remember(pkg) use karke ensure kiya gaya hai ki har recomposition par dobara
  *   system binder IPC call na ho.
@@ -32,15 +31,18 @@
  */
 
 package com.focusguard.app.overlay.deepfocus
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
+
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,20 +61,16 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.ui.components.AppIconView
 import java.util.Locale
 
-internal val DarkCardBg = Color(0xFF09140E)
-internal val DarkCardBorder = Color(0x3322C55E)
-internal val EmeraldNeonGlow = Color(0xFF4ADE80)
-internal val TextDim = Color(0x55FFFFFF)
-
 @Composable
 fun TimeDigitBox(
     digits: String,
     label: String
 ) {
+    val c = FocusTheme.colors
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = DarkCardBg,
-        border = BorderStroke(1.dp, DarkCardBorder),
+        color = c.surface1,
+        border = BorderStroke(1.dp, c.accentBorder),
         modifier = Modifier.width(88.dp)
     ) {
         Column(
@@ -82,7 +80,7 @@ fun TimeDigitBox(
         ) {
             Text(
                 text = digits,
-                color = Color.White,
+                color = c.textPrimary,
                 fontSize = 44.sp,
                 fontWeight = FontWeight.ExtraBold,
                 fontFamily = FontFamily.Monospace,
@@ -91,7 +89,7 @@ fun TimeDigitBox(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = label,
-                color = EmeraldNeonGlow,
+                color = c.accent,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
@@ -107,6 +105,7 @@ fun DeepFocusAllowedSlots(
     displayPackedApps: List<String>,
     onLaunchPackage: (String) -> Unit
 ) {
+    val c = FocusTheme.colors
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth()
@@ -117,34 +116,52 @@ fun DeepFocusAllowedSlots(
             modifier = Modifier.padding(bottom = 10.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Lock,
+                painter = painterResource(id = FgIcons.Lock),
                 contentDescription = null,
-                tint = TextDim,
+                tint = c.textMuted,
                 modifier = Modifier.size(12.dp)
             )
             Text(
-                text = "ALLOWED APPS (${displayPackedApps.size}/3 SLOTS)",
-                color = TextDim,
+                text = if (displayPackedApps.isEmpty()) {
+                    "ESSENTIAL APPS ONLY · LOCKED"
+                } else {
+                    "ALLOWED APPS (${displayPackedApps.size}) · LOCKED"
+                },
+                color = c.textMuted,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.5.sp
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            for (slotIndex in 0 until 3) {
-                val pkg = displayPackedApps.getOrNull(slotIndex)
-                if (pkg != null) {
+        if (displayPackedApps.isEmpty()) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = c.surface1,
+                border = BorderStroke(1.dp, c.borderSubtle),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Only Calls, Alarms, Keyboard & FocusGuard allowed",
+                    color = c.textMuted,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
+                )
+            }
+        } else {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
+            ) {
+                items(displayPackedApps, key = { it }) { pkg ->
                     val appName = remember(pkg) { getAppNameSafely(context, pkg) }
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = DarkCardBg,
-                        border = BorderStroke(1.dp, DarkCardBorder),
+                        color = c.surface1,
+                        border = BorderStroke(1.dp, c.accentBorder),
                         modifier = Modifier
-                            .weight(1f)
+                            .width(104.dp)
                             .height(90.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .clickable { onLaunchPackage(pkg) }
@@ -160,41 +177,12 @@ fun DeepFocusAllowedSlots(
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 text = appName,
-                                color = Color.White,
+                                color = c.textPrimary,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                } else {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0x0AFFFFFF),
-                        border = BorderStroke(1.dp, Color(0x14FFFFFF)),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(90.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = "Empty",
-                                color = TextDim,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Normal
-                            )
-                            Text(
-                                text = "Slot ${slotIndex + 1}",
-                                color = TextDim.copy(alpha = 0.5f),
-                                fontSize = 9.sp
                             )
                         }
                     }
@@ -207,16 +195,19 @@ fun DeepFocusAllowedSlots(
 @Composable
 fun DeepFocusActionControls(
     endSessionTimeString: String,
-    onLaunchDialer: () -> Unit
+    onLaunchDialer: () -> Unit,
+    parachutesCount: Int = 0,
+    onEmergencyAbort: () -> Unit = {}
 ) {
+    val c = FocusTheme.colors
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth()
     ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = Color(0xFF0F172A),
-            border = BorderStroke(1.5.dp, Color(0xFF38BDF8)),
+            color = c.surface1,
+            border = BorderStroke(1.5.dp, c.accent),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
@@ -231,15 +222,15 @@ fun DeepFocusActionControls(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Call,
+                    painter = painterResource(id = FgIcons.Phone),
                     contentDescription = "Open Phone Dialer",
-                    tint = Color(0xFF38BDF8),
+                    tint = c.accent,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = "EMERGENCY PHONE CALL",
-                    color = Color(0xFF38BDF8),
+                    color = c.accent,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
@@ -252,8 +243,8 @@ fun DeepFocusActionControls(
 
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color(0x1422C55E),
-            border = BorderStroke(1.dp, Color(0x3322C55E)),
+            color = c.accentSoft,
+            border = BorderStroke(1.dp, c.accentBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -262,20 +253,23 @@ fun DeepFocusActionControls(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Lock,
+                    painter = painterResource(id = FgIcons.Lock),
                     contentDescription = null,
-                    tint = Color(0xFF22C55E),
+                    tint = c.accent,
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "Strict Lockdown · Auto-unlocks at $endSessionTimeString",
-                    color = Color(0xFF86EFAC),
+                    color = c.success,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
         }
+
+        Spacer(Modifier.height(10.dp))
+        DeepFocusParachuteControl(parachutesCount = parachutesCount, onEmergencyAbort = onEmergencyAbort)
     }
 }
 

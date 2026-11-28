@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val TAG = "FG:Recovery"
+private const val TAG = "FG:CeStorageGate"
 
 /** Sleep between two unlock probes while the device is still locked. */
 private const val POLL_INTERVAL_MS = 500L
@@ -53,9 +53,8 @@ internal fun nextGateAction(storageReady: Boolean, lockedPollsSinceLog: Int): Ga
  * SQLiteCantOpenDatabaseException. Repository cache warmers run inside `init { }`, which means that
  * exception arrives while Hilt is building the graph for a broadcast receiver or an Accessibility
  * Service bind, on a background coroutine with no parent handler. It kills the whole process, and
- * the OS re-binding the service starts the crash again: measured on Vivo V2355 as two fatal
- * exceptions per boot, with Settings still reporting protection ON while nothing was alive to
- * enforce it.
+ * the OS re-binding the service repeats the crash loop at boot, with Settings still reporting
+ * protection ON while nothing is alive to enforce it.
  *
  * Collectors that touch CE storage call [awaitUnlocked] first. Once unlocked, the call returns
  * immediately and behaviour is exactly what it was before this class existed.

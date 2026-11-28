@@ -1,40 +1,30 @@
 package com.focusguard.app.feature.mindful.ui
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import android.content.Context
-import android.provider.Settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.feature.mindful.ui.components.*
-import com.focusguard.app.utils.AppIconLoader
-
-private val Emerald500 = Color(0xFF22C55E)
-private val Emerald400 = Color(0xFF4ADE80)
-private val TextMuted  = Color(0x99FFFFFF)
+import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 
 @Composable
 fun MindfulAppsScreen(
     uiState: MindfulAppsUiState,
-    iconLoader: AppIconLoader,
     onSearchQueryChange: (String) -> Unit,
     onToggleMindfulApp: (AppInfo, Boolean) -> Unit,
     onConfirmAddMindfulApp: (AppInfo) -> Unit = {},
@@ -45,26 +35,12 @@ fun MindfulAppsScreen(
     onDismissAccountability: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    var isAccessibilityEnabled by remember { mutableStateOf(false) }
-    var isOverlayGranted by remember { mutableStateOf(false) }
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
 
-    fun refreshPermissions() {
-        isAccessibilityEnabled = com.focusguard.app.recovery.AccessibilityRecoveryHelper.isAccessibilityConfiguredInSettings(context)
-        isOverlayGranted = Settings.canDrawOverlays(context)
-    }
-
-    LaunchedEffect(Unit) { refreshPermissions() }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshPermissions()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
+    val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
+    val isOverlayGranted = permissionState.isOverlayGranted
 
     Column(
         modifier = Modifier
@@ -79,6 +55,7 @@ fun MindfulAppsScreen(
         )
         Spacer(Modifier.height(14.dp))
         if (uiState.isLoading) {
+            val c = FocusTheme.colors
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -89,16 +66,15 @@ fun MindfulAppsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    CircularProgressIndicator(color = Emerald400)
-                    Text("Loading mindful apps...", color = TextMuted, fontSize = 13.sp)
+                    CircularProgressIndicator(color = c.accent)
+                    Text("Loading mindful apps...", color = c.textMuted, fontSize = 13.sp)
                 }
             }
         } else {
             MindfulAppsList(
                 uiState = uiState,
-                iconLoader = iconLoader,
                 onCheckPermissionAndToggle = { app ->
-                    refreshPermissions()
+                    permissionState.refresh()
                     if (!isAccessibilityEnabled || !isOverlayGranted) {
                         showPermissionsDialog = true
                     } else {
@@ -118,7 +94,7 @@ fun MindfulAppsScreen(
         showDisclosureDialog = showDisclosureDialog,
         isAccessibilityEnabled = isAccessibilityEnabled,
         isOverlayGranted = isOverlayGranted,
-        onRefreshPermissions = { refreshPermissions() },
+        onRefreshPermissions = { permissionState.refresh() },
         onOpenPermissions = { showPermissionsDialog = true },
         onClosePermissions = { showPermissionsDialog = false },
         onOpenDisclosure = { showDisclosureDialog = true },
@@ -137,28 +113,29 @@ private fun MindfulSearchField(
     query: String,
     onQueryChange: (String) -> Unit
 ) {
+    val c = FocusTheme.colors
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text("Search communication / work apps...", color = Color(0x55FFFFFF), fontSize = 13.sp) },
+        placeholder = { Text("Search communication / work apps...", color = c.textMuted, fontSize = 13.sp) },
         leadingIcon = {
-            Icon(Icons.Default.Search, contentDescription = null, tint = Color(0x88FFFFFF), modifier = Modifier.size(18.dp))
+            Icon(painter = painterResource(id = FgIcons.Search), contentDescription = null, tint = c.textMuted, modifier = Modifier.size(18.dp))
         },
         trailingIcon = {
             if (query.isNotBlank()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = "Clear", tint = Color(0x88FFFFFF), modifier = Modifier.size(16.dp))
+                    Icon(painter = painterResource(id = FgIcons.Close), contentDescription = "Clear", tint = c.textMuted, modifier = Modifier.size(16.dp))
                 }
             }
         },
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Emerald500,
-            unfocusedBorderColor = Color(0x22FFFFFF),
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White,
-            cursorColor = Emerald400
+            focusedBorderColor = c.accent,
+            unfocusedBorderColor = c.borderSubtle,
+            focusedTextColor = c.textPrimary,
+            unfocusedTextColor = c.textPrimary,
+            cursorColor = c.accent
         ),
         singleLine = true
     )
@@ -167,11 +144,11 @@ private fun MindfulSearchField(
 @Composable
 private fun MindfulAppsList(
     uiState: MindfulAppsUiState,
-    iconLoader: AppIconLoader,
     onCheckPermissionAndToggle: (AppInfo) -> Unit,
     onToggleMindfulApp: (AppInfo, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     LazyColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -182,7 +159,7 @@ private fun MindfulAppsList(
                     text = "PAUSED APPS (${uiState.mindfulApps.size})",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Emerald400,
+                    color = c.accent,
                     letterSpacing = 1.sp,
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
@@ -191,13 +168,12 @@ private fun MindfulAppsList(
                 MindfulAppCard(
                     app = app,
                     isMindful = true,
-                    iconLoader = iconLoader,
                     onToggle = { onToggleMindfulApp(app, false) }
                 )
             }
             item {
                 Spacer(Modifier.height(8.dp))
-                HorizontalDivider(color = Color(0x1AFFFFFF))
+                HorizontalDivider(color = c.divider)
                 Spacer(Modifier.height(8.dp))
             }
         }
@@ -211,7 +187,7 @@ private fun MindfulAppsList(
                 ) {
                     Text(
                         text = if (uiState.searchQuery.isNotBlank()) "No apps found matching \"${uiState.searchQuery}\"" else "No apps available",
-                        color = TextMuted,
+                        color = c.textMuted,
                         fontSize = 13.sp
                     )
                 }
@@ -222,7 +198,7 @@ private fun MindfulAppsList(
                     text = "ADD TO MINDFUL PAUSE (${uiState.availableApps.size})",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextMuted,
+                    color = c.textMuted,
                     letterSpacing = 1.sp,
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
@@ -231,7 +207,6 @@ private fun MindfulAppsList(
                 MindfulAppCard(
                     app = app,
                     isMindful = false,
-                    iconLoader = iconLoader,
                     onToggle = { onCheckPermissionAndToggle(app) }
                 )
             }

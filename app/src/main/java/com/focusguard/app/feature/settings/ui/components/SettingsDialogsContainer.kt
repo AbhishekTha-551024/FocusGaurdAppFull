@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.settings.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import android.content.Context
 import android.content.Intent
@@ -7,8 +9,6 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -166,7 +166,7 @@ fun SettingsDialogsContainer(
             "youtube" -> "YouTube Shorts Block"
             "auto_block" -> "Auto-Block Newly Installed Apps"
             "unsupported_browsers" -> "Block Unsupported Browsers"
-            "adult_content" -> "Strict Adult Blocker & SafeSearch"
+            "adult_content" -> "Strict Adult Content & Search Shield"
             else -> "Distraction Feed Control"
         }
         FeedControlWarningDialog(
@@ -178,6 +178,7 @@ fun SettingsDialogsContainer(
 
     // ── DIRECT UNINSTALL CONFIRMATION DIALOG ──
     if (uiState.showUninstallConfirmDialog) {
+        val c = FocusTheme.colors
         AlertDialog(
             onDismissRequest = onDismissUninstallConfirmDialog,
             title = {
@@ -186,14 +187,14 @@ fun SettingsDialogsContainer(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Warning,
+                        painter = painterResource(id = FgIcons.Warning),
                         contentDescription = null,
-                        tint = Rose400,
+                        tint = c.danger,
                         modifier = Modifier.size(24.dp)
                     )
                     Text(
                         text = "Uninstall FocusGuard?",
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
                     )
@@ -202,7 +203,7 @@ fun SettingsDialogsContainer(
             text = {
                 Text(
                     text = "Uninstall Protection is currently inactive. You can proceed directly to the uninstaller.",
-                    color = White90,
+                    color = c.textSecondary,
                     fontSize = 13.5.sp,
                     lineHeight = 19.sp
                 )
@@ -217,25 +218,22 @@ fun SettingsDialogsContainer(
                         }
                     },
                     enabled = !isSubmitting,
-                    colors = ButtonDefaults.buttonColors(containerColor = Rose400)
+                    colors = ButtonDefaults.buttonColors(containerColor = c.dangerFill, contentColor = c.onDanger)
                 ) {
-                    Text("Proceed to Uninstall", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Proceed to Uninstall", color = c.onDanger, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = onDismissUninstallConfirmDialog) {
-                    Text("Cancel", color = White60)
+                    Text("Cancel", color = c.textSecondary)
                 }
             },
-            containerColor = Forest800,
+            containerColor = c.surface1,
             shape = RoundedCornerShape(18.dp)
         )
     }
 
     // ── UNINSTALL PROTECTION DURATION DIALOG ──
-    // Phase B: arming goes through the shared gate — notification rationale + runtime
-    // POST_NOTIFICATIONS request, then a fail-visible warning if both recovery channels
-    // (overlay + notifications) are missing. onArm is only called after the user passes it.
     if (uiState.showUninstallDurationDialog) {
         UninstallProtectionArmingGate(
             onArm = onConfirmEnableUninstallProtection,

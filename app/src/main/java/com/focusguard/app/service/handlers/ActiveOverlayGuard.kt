@@ -9,9 +9,11 @@ import com.focusguard.app.blockers.AntiClonerEngine
 import com.focusguard.app.blockers.SessionBlockManager
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.ClonerDetectionSource
+import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.overlay.manager.ActiveWindowProbe
 import com.focusguard.app.overlay.manager.BlockOverlayManager
-import com.focusguard.app.overlay.manager.OverlayBlockType
 import com.focusguard.app.overlay.manager.OverlayHoldPolicy
 import com.focusguard.app.service.GuardTimestamps
 import com.focusguard.app.service.utils.ClassNameMatchers
@@ -107,11 +109,10 @@ class ActiveOverlayGuard(
                 Log.d(TAG, "killBackgroundProcesses error: ${e.message}")
             }
             host.triggerBlock(
-                sourcePackage = pkg,
-                reason = "App Cloner Blocked",
-                blockType = OverlayBlockType.CLONER_BLOCK,
-                targetName = "App Cloner Blocked",
-                description = "App cloning is strictly prohibited."
+                BlockReason.AntiCloner(
+                    sourceApp = TriggerAppInfo(pkg, host.cachedAppLabel(pkg)),
+                    detectionSource = ClonerDetectionSource.CLONER_PACKAGE
+                )
             )
             return true
         }
@@ -130,11 +131,10 @@ class ActiveOverlayGuard(
                     host.sendGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
                     host.sendGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
                     host.triggerBlock(
-                        sourcePackage = pkg,
-                        reason = "Uninstall Attempt Blocked",
-                        blockType = OverlayBlockType.UNINSTALL_ATTEMPT,
-                        targetName = "FocusGuard Uninstall",
-                        description = "FocusGuard is protected from uninstallation."
+                        BlockReason.UninstallProtection.UninstallDialog(
+                            sourceApp = TriggerAppInfo(pkg, host.cachedAppLabel(pkg)),
+                            isPlayStore = pkg == "com.android.vending"
+                        )
                     )
                     return true
                 }

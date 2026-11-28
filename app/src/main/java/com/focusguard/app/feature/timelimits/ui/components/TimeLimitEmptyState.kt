@@ -1,27 +1,22 @@
 package com.focusguard.app.feature.timelimits.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private val Navy900   = Color(0xFF07140D)
-private val Purple400 = Color(0xFF22C55E)
-private val White60   = Color(0x99FFFFFF)
 
 /**
  * =====================================================================
@@ -43,6 +38,7 @@ fun TimeLimitEmptyState(
     onAddLimitClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -54,28 +50,28 @@ fun TimeLimitEmptyState(
             modifier = Modifier
                 .size(88.dp)
                 .clip(CircleShape)
-                .background(Purple400.copy(alpha = 0.15f))
-                .border(1.5.dp, Purple400.copy(alpha = 0.4f), CircleShape),
+                .background(c.accentSoft)
+                .border(1.5.dp, c.accentBorder, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.HourglassTop,
+                painter = painterResource(id = FgIcons.Hourglass),
                 contentDescription = null,
-                tint = Purple400,
+                tint = c.accent,
                 modifier = Modifier.size(44.dp)
             )
         }
         Spacer(Modifier.height(20.dp))
         Text(
             text = "No Daily Limits Configured",
-            color = Color.White,
+            color = c.textPrimary,
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(8.dp))
         Text(
             text = "Set daily caps (e.g. 30 min/day on YouTube or Instagram). Once exceeded, apps are locked until midnight.",
-            color = White60,
+            color = c.textSecondary,
             fontSize = 12.5.sp,
             textAlign = TextAlign.Center,
             lineHeight = 17.sp,
@@ -85,11 +81,11 @@ fun TimeLimitEmptyState(
         Button(
             onClick = onAddLimitClick,
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Purple400, contentColor = Navy900),
+            colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-            modifier = Modifier.height(44.dp)
+            modifier = Modifier.height(48.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(painter = painterResource(id = FgIcons.Add), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text("Set Daily Limit", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, maxLines = 1)
         }

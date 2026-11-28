@@ -16,7 +16,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Required to query installed packages for detection logic (API 30+) -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
 
     <!-- Receive boot completed to re-arm the service after reboot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -54,11 +56,10 @@
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
-    <!-- Wake lock to ensure boot receiver can complete recovery before CPU sleeps -->
+    <!-- Wake lock to ensure background workers and boot receiver work complete before CPU sleeps -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Internet access — required by AdultContentVpnService for upstream DNS forwarding
-         and live SafeSearch IP resolution (InetAddress.getAllByName). -->
+    <!-- Internet access for Firebase Auth / Firestore accountability sync -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -93,18 +94,7 @@
             android:name="com.focusguard.app.feature.session.ui.SessionLockActivity"
             android:exported="false"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.FocusGuard"
-            android:showWhenLocked="true"
-            android:turnScreenOn="true"
-            android:excludeFromRecents="true" />
-
-        <!-- ============================================================
-             ACCESSIBILITY RECOVERY FULL-SCREEN SHIELD ACTIVITY
-             ============================================================ -->
-        <activity
-            android:name=".ui.recovery.AccessibilityRecoveryActivity"
-            android:exported="false"
-            android:launchMode="singleTask"
+            android:taskAffinity="com.focusguard.app.deepfocus"
             android:theme="@style/Theme.FocusGuard"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
@@ -128,18 +118,6 @@
         </service>
 
         <!-- ============================================================
-             BOOT COVER SHIELD SERVICE (Temporary Post-Boot Intercept)
-             ============================================================ -->
-        <service
-            android:name=".service.BootCoverService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Temporary boot shield cover overlay while accessibility service connects" />
-        </service>
-
-        <!-- ============================================================
              DEEP FOCUS LOCKDOWN SESSION SERVICE
              ============================================================ -->
         <service
@@ -149,25 +127,6 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Deep focus session countdown and lock management" />
-        </service>
-
-        <!-- ============================================================
-             LAYER 1: ADULT CONTENT DNS VPN SERVICE
-             Captures only UDP port 53 (plain-text DNS). All other traffic
-             passes through the physical NIC unmodified (zero battery impact).
-             Requires VPN permission granted by the user via system dialog.
-             ============================================================ -->
-        <service
-            android:name=".service.AdultContentVpnService"
-            android:exported="false"
-            android:permission="android.permission.BIND_VPN_SERVICE"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="DNS-level adult content filter and SafeSearch enforcement" />
-            <intent-filter>
-                <action android:name="android.net.VpnService" />
-            </intent-filter>
         </service>
 
         <!-- ============================================================
@@ -215,23 +174,6 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
-            </intent-filter>
-        </receiver>
-
-        <!-- ============================================================
-             PACKAGE REMOVED RECEIVER (Anti-Clone-Uninstall Defense)
-             Fires when com.focusguard.app is removed or changed —
-             detects OEM Dual App clone removal which can disable the
-             primary user's Accessibility Service on some OEMs.
-             ============================================================ -->
-        <receiver
-            android:name=".receiver.PackageRemovedReceiver"
-            android:enabled="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.PACKAGE_REMOVED" />
-                <action android:name="android.intent.action.PACKAGE_CHANGED" />
-                <data android:scheme="package" />
             </intent-filter>
         </receiver>
 

@@ -1,14 +1,14 @@
 package com.focusguard.app.ui.protection.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
+
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,16 +19,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Navy800 = Color(0xFF0E2419)
-private val Navy900 = Color(0xFF07140D)
-private val Amber400 = Color(0xFFFBBF24)
-private val Success = Color(0xFF22C55E)
-private val White90 = Color(0xE6FFFFFF)
-private val White60 = Color(0x99FFFFFF)
-private val Rose400 = Color(0xFFFB7185)
-
 @Composable
 fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
+    val c = FocusTheme.colors
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -36,8 +29,8 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
         // Step 3: Recent Apps Lock Guidance
         Card(
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Navy800),
-            border = BorderStroke(1.dp, Color(0xFF818CF8).copy(alpha = 0.45f)),
+            colors = CardDefaults.cardColors(containerColor = c.surface1),
+            border = BorderStroke(1.dp, c.accentBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -52,35 +45,35 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF818CF8).copy(alpha = 0.15f)),
+                            .background(c.accentSoft),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Lock,
+                            painter = painterResource(id = FgIcons.Lock),
                             contentDescription = null,
-                            tint = Color(0xFF818CF8),
+                            tint = c.accent,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                     Text(
                         text = "Step 3: Lock FocusGuard in Recent Apps",
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
 
                 Text(
-                    text = "Most OEM skins (Xiaomi, Realme, Vivo, Samsung) close all background apps when you tap 'Clear All' in Recent Apps unless you lock the app card.",
-                    color = White60,
+                    text = "Many Android devices close background apps when you tap 'Clear All' in Recent Apps unless you lock or pin the app card.",
+                    color = c.textSecondary,
                     fontSize = 13.sp,
                     lineHeight = 18.sp
                 )
 
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = Navy900,
-                    border = BorderStroke(1.dp, Color(0x1AFFFFFF)),
+                    color = c.surface2,
+                    border = BorderStroke(1.dp, c.borderSubtle),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -92,14 +85,14 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.TouchApp,
+                                painter = painterResource(id = FgIcons.Touch),
                                 contentDescription = null,
-                                tint = Amber400,
+                                tint = c.warning,
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
                                 text = "How to Lock FocusGuard:",
-                                color = Amber400,
+                                color = c.warning,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -107,17 +100,17 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
 
                         Text(
                             text = "1. Swipe up / tap button to open Recent Apps overview.",
-                            color = White90,
+                            color = c.textPrimary,
                             fontSize = 12.sp
                         )
                         Text(
                             text = "2. Locate the FocusGuard app card.",
-                            color = White90,
+                            color = c.textPrimary,
                             fontSize = 12.sp
                         )
                         Text(
                             text = "3. Tap the 🔒 Lock or Pin icon at the top of the card (or long-press the card and select 'Lock').",
-                            color = Success,
+                            color = c.success,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -129,8 +122,8 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
         // Periodic Heartbeat info
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = Color(0x14FFFFFF),
-            border = BorderStroke(1.dp, Color(0x22FFFFFF)),
+            color = c.surface1,
+            border = BorderStroke(1.dp, c.borderSubtle),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -139,14 +132,14 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Favorite,
+                    painter = painterResource(id = FgIcons.Heart),
                     contentDescription = null,
-                    tint = Rose400,
+                    tint = c.danger,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
                     text = "FocusGuard includes a 15-minute background heartbeat self-check that alerts you with a notification if protection is ever disabled.",
-                    color = White60,
+                    color = c.textSecondary,
                     fontSize = 12.sp,
                     lineHeight = 16.sp
                 )

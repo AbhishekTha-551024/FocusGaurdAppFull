@@ -1,6 +1,9 @@
 package com.focusguard.app.ui.protection
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
-import android.os.Build
+import com.focusguard.app.core.designsystem.theme.FocusTheme
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,11 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,7 +30,7 @@ import com.focusguard.app.ui.protection.components.OemAutostartCard
 import com.focusguard.app.ui.protection.components.OemBatteryOptimizationCard
 import com.focusguard.app.ui.protection.components.OemRecentAppsLockCard
 import com.focusguard.app.ui.theme.*
-import com.focusguard.app.utils.BatteryOptimizationHelper
+import com.focusguard.app.utils.OemCompatibility
 
 @Composable
 fun OemProtectionDialog(
@@ -40,14 +38,11 @@ fun OemProtectionDialog(
     onAcknowledge: () -> Unit = onDismiss
 ) {
     val context = LocalContext.current
-    val brand = remember { BatteryOptimizationHelper.getOemBrand() }
-    val shortName = remember { BatteryOptimizationHelper.getOemShortName() }
-    val headline = remember { BatteryOptimizationHelper.getOemDialogHeadline() }
-    val whyNeeded = remember { BatteryOptimizationHelper.getOemWhyNeededText() }
-    val stepInstructions = remember { BatteryOptimizationHelper.getOemStepInstructions() }
+    val profile = remember { OemCompatibility.getGuidanceProfile(context) }
 
+    val c = FocusTheme.colors
     var isBatteryIgnored by remember {
-        mutableStateOf(BatteryOptimizationHelper.isBatteryOptimizationIgnored(context))
+        mutableStateOf(OemCompatibility.isBatteryOptimizationIgnored(context))
     }
 
     Dialog(
@@ -63,18 +58,14 @@ fun OemProtectionDialog(
                 .fillMaxWidth(0.94f)
                 .fillMaxHeight(0.90f)
                 .clip(RoundedCornerShape(26.dp)),
-            color = Forest950,
-            border = BorderStroke(1.5.dp, Color(0xFFF59E0B).copy(alpha = 0.6f)),
+            color = c.surface1,
+            border = BorderStroke(1.5.dp, c.warning.copy(alpha = 0.6f)),
             shadowElevation = 24.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Forest950, Forest900, Forest950)
-                        )
-                    )
+                    .background(c.surface1)
             ) {
                 // ── HEADER ────────────────────────────────────────────────────────
                 Box(
@@ -91,29 +82,29 @@ fun OemProtectionDialog(
                             modifier = Modifier
                                 .size(58.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFF59E0B).copy(alpha = 0.15f))
-                                .border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.4f), CircleShape),
+                                .background(c.warningSoft)
+                                .border(1.dp, c.warning.copy(alpha = 0.4f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.BatteryChargingFull,
+                                painter = painterResource(id = FgIcons.BatteryCharging),
                                 contentDescription = null,
-                                tint = Color(0xFFFBBF24),
+                                tint = c.warning,
                                 modifier = Modifier.size(30.dp)
                             )
                         }
 
                         Spacer(Modifier.height(10.dp))
 
-                        // Device Detection Badge
+                        // Permission Badge
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFFF59E0B).copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.3f))
+                            color = c.warningSoft,
+                            border = BorderStroke(1.dp, c.warning.copy(alpha = 0.3f))
                         ) {
                             Text(
-                                text = "📱 ${Build.MANUFACTURER.uppercase()} ${Build.MODEL.uppercase()} DETECTED",
-                                color = Color(0xFFFBBF24),
+                                text = "BACKGROUND BATTERY PERMISSION",
+                                color = c.warning,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.6.sp,
@@ -125,8 +116,8 @@ fun OemProtectionDialog(
 
                         // Dynamic Headline
                         Text(
-                            text = headline,
-                            color = Color.White,
+                            text = profile.dialogHeadline,
+                            color = c.textPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
@@ -142,15 +133,15 @@ fun OemProtectionDialog(
                             .size(32.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            painter = painterResource(id = FgIcons.Close),
                             contentDescription = "Close",
-                            tint = White60,
+                            tint = c.textSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                 }
 
-                HorizontalDivider(color = Forest700, thickness = 1.dp)
+                HorizontalDivider(color = c.borderSubtle, thickness = 1.dp)
 
                 // ── SCROLLABLE BODY ────────────────────────────────────────────────
                 Column(
@@ -163,8 +154,8 @@ fun OemProtectionDialog(
                     // Kyun Zaroori Hai Banner
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF1E293B).copy(alpha = 0.6f),
-                        border = BorderStroke(1.dp, Color(0x33F59E0B)),
+                        color = c.surface2,
+                        border = BorderStroke(1.dp, c.warning.copy(alpha = 0.25f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -173,24 +164,24 @@ fun OemProtectionDialog(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Info,
+                                painter = painterResource(id = FgIcons.Info),
                                 contentDescription = null,
-                                tint = Color(0xFFFBBF24),
+                                tint = c.warning,
                                 modifier = Modifier
                                     .size(20.dp)
                                     .padding(top = 2.dp)
                             )
                             Column {
                                 Text(
-                                    text = "Kyun Zaroori Hai?",
-                                    color = Color(0xFFFBBF24),
+                                    text = "Why Is This Needed?",
+                                    color = c.warning,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(Modifier.height(3.dp))
                                 Text(
-                                    text = whyNeeded,
-                                    color = White90,
+                                    text = profile.whyNeeded,
+                                    color = c.textPrimary,
                                     fontSize = 12.5.sp,
                                     lineHeight = 18.sp
                                 )
@@ -201,7 +192,7 @@ fun OemProtectionDialog(
                     // ── STEP 1: Battery Optimization Exemption ──────────────────────
                     OemBatteryOptimizationCard(
                         context = context,
-                        brand = brand,
+                        profile = profile,
                         isBatteryIgnored = isBatteryIgnored,
                         onBatteryStatusChanged = { isBatteryIgnored = it }
                     )
@@ -209,8 +200,7 @@ fun OemProtectionDialog(
                     // ── STEP 2: OEM Auto-Start & Background Launch ──────────────────
                     OemAutostartCard(
                         context = context,
-                        shortName = shortName,
-                        stepInstructions = stepInstructions
+                        profile = profile
                     )
 
                     // ── STEP 3: Recent Apps Lock (Collapsible) ─────────────────────
@@ -218,7 +208,7 @@ fun OemProtectionDialog(
                 }
 
                 // ── FOOTER ACTIONS ─────────────────────────────────────────────────
-                HorizontalDivider(color = Forest700, thickness = 1.dp)
+                HorizontalDivider(color = c.borderSubtle, thickness = 1.dp)
 
                 Row(
                     modifier = Modifier
@@ -232,8 +222,8 @@ fun OemProtectionDialog(
                             .weight(1f)
                             .height(46.dp),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Forest700),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = White60)
+                        border = BorderStroke(1.dp, c.borderSubtle),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textSecondary)
                     ) {
                         Text("Later", fontSize = 13.sp)
                     }
@@ -248,12 +238,12 @@ fun OemProtectionDialog(
                             .height(46.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Emerald500,
-                            contentColor = Forest950
+                            containerColor = c.success,
+                            contentColor = c.onSuccess
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Shield,
+                            painter = painterResource(id = FgIcons.Shield),
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )

@@ -1,4 +1,6 @@
 package com.focusguard.app.feature.session.ui
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -8,29 +10,32 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.components.HoldToLockButton
+import com.focusguard.app.core.designsystem.components.dial.FocusDial
+import com.focusguard.app.core.designsystem.components.dial.FocusDialFineTuneDialog
+import com.focusguard.app.core.designsystem.components.dial.FocusDialGeometry
+import com.focusguard.app.core.designsystem.feedback.LocalFocusFeedback
+import com.focusguard.app.core.designsystem.theme.FocusTheme
+import com.focusguard.app.core.designsystem.theme.FocusTimeMediumStyle
+import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.core.model.AppInfo
+import com.focusguard.app.domain.policy.AllowedAppPreset
 import com.focusguard.app.feature.session.ui.components.*
 import com.focusguard.app.ui.components.AccessibilityDisclosureDialog
 import com.focusguard.app.ui.components.FeaturePermissionsDialog
-import com.focusguard.app.ui.theme.*
+import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -43,75 +48,73 @@ fun DeepFocusScreen(
     onOpenPacking: () -> Unit,
     onClosePacking: () -> Unit,
     onStartSession: () -> Unit,
-    onRequestAbort: () -> Unit,
-    onConfirmAbort: () -> Unit,
-    onDismissAbort: () -> Unit,
     onTogglePackageInSuitcase: (String) -> Unit,
     onQuickPackUtilities: (List<AppInfo>) -> Unit,
     onSearchSuitcaseQueryChange: (String) -> Unit,
-    onBack: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onApplyPreset: (AllowedAppPreset) -> Unit = { preset ->
+        if (preset == AllowedAppPreset.STUDY) onQuickPackUtilities(availableApps)
+    },
+    onBack: () -> Unit = {}
 ) {
-    val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
-    val currentMins = sessionState.selectedDurationMinutes.coerceIn(1, 1440)
+    val feedback = LocalFocusFeedback.current
+    val currentMins = sessionState.selectedDurationMinutes.coerceIn(1, 720)
 
-    var isAccessibilityEnabled by remember { mutableStateOf(false) }
-    var isOverlayGranted by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        feedback?.warmup()
+    }
+
+    val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
-
-    fun refreshPermissions() {
-        isAccessibilityEnabled = com.focusguard.app.recovery.AccessibilityRecoveryHelper.isAccessibilityConfiguredInSettings(context)
-        isOverlayGranted = Settings.canDrawOverlays(context)
-    }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        refreshPermissions()
-        val observer = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) refreshPermissions() }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    var selectedHours by remember(currentMins) { mutableIntStateOf(currentMins / 60) }
-    var selectedMinutes by remember(currentMins) { mutableIntStateOf(currentMins % 60) }
-
-    fun updateDuration(h: Int, m: Int) {
-        selectedHours = h
-        selectedMinutes = m
-        onSelectDuration((h * 60 + m).coerceIn(1, 1440))
-    }
+    var showFineTuneDialog by remember { mutableStateOf(false) }
 
     val projectedEndTime = remember(currentMins) {
         val end = System.currentTimeMillis() + (currentMins * 60 * 1000L)
         SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(end))
     }
 
-    if (sessionState.showPackingDialog) {
+    if (showFineTuneDialog) {
+        FocusDialFineTuneDialog(
+            initialMinutes = currentMins,
+            onConfirm = { picked ->
+                onSelectDuration(picked)
+                showFineTuneDialog = false
+            },
+            onDismiss = { showFineTuneDialog = false }
+        )
+    }
+
+    if (sessionState.showPackingDialog && !sessionState.isActive) {
         SuitcasePackingDialog(
             availableApps = availableApps,
+            essentialApps = sessionState.essentialApps,
             packedPackages = sessionState.packedPackages,
             searchQuery = sessionState.searchQuery,
             onSearchQueryChange = onSearchSuitcaseQueryChange,
             onTogglePackage = onTogglePackageInSuitcase,
-            onQuickPackUtilities = onQuickPackUtilities,
+            onApplyPreset = onApplyPreset,
             onDismiss = onClosePacking
         )
     }
 
+    val c = FocusTheme.colors
+    val sp = FocusTheme.spacing
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp.dp
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Forest950)
+            .focusPageBackground()
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = sp.lg, vertical = sp.md),
+            verticalArrangement = Arrangement.spacedBy(sp.md),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             DeepFocusTopBar(
@@ -122,25 +125,29 @@ fun DeepFocusScreen(
             if (sessionState.isActive) {
                 ActiveSessionHudCard(
                     sessionState = sessionState,
-                    availableApps = availableApps,
-                    onOpenPacking = onOpenPacking,
-                    onRequestAbort = onRequestAbort,
-                    onConfirmAbort = onConfirmAbort,
-                    onDismissAbort = onDismissAbort
+                    availableApps = availableApps
                 )
             } else {
-                RadialClockDial(
-                    selectedMinutes = selectedMinutes,
-                    onMinutesChange = { updateDuration(selectedHours, it) },
-                    haptic = haptic,
-                    sizeDp = 180
-                )
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val targetByWidth = minOf(screenWidthDp * 0.90f, maxWidth, 420.dp)
+                    val maxByHeight = (maxHeight - 64.dp).coerceAtLeast(220.dp)
+                    val dialSize = minOf(targetByWidth, maxByHeight)
 
-                DeepFocusSteppersAndPresets(
-                    selectedHours = selectedHours,
-                    selectedMinutes = selectedMinutes,
-                    onHoursChange = { updateDuration(it, selectedMinutes) },
-                    onMinutesChange = { updateDuration(selectedHours, it) },
+                    FocusDial(
+                        totalMinutes = currentMins,
+                        onMinutesChange = { onSelectDuration(it) },
+                        presets = listOf(2, 15, 25, 45, 60, 90),
+                        dialSize = dialSize,
+                        onCenterTap = { showFineTuneDialog = true }
+                    )
+                }
+
+                FocusProjectionSummaryPill(
                     currentMins = currentMins,
                     projectedEndTime = projectedEndTime
                 )
@@ -153,28 +160,24 @@ fun DeepFocusScreen(
                 var isStarting by remember { mutableStateOf(false) }
                 LaunchedEffect(sessionState.isActive) { isStarting = false }
 
-                Button(
-                    onClick = {
+                HoldToLockButton(
+                    text = stringResource(R.string.deep_focus_hold_to_lock, FocusDialGeometry.formatDurationSummary(currentMins)),
+                    holdHintText = stringResource(R.string.deep_focus_hold_hint),
+                    icon = FgIcons.Lock,
+                    enabled = !isStarting,
+                    onConfirmed = {
                         if (!isStarting) {
                             isStarting = true
-                            refreshPermissions()
-                            if (!isAccessibilityEnabled || !isOverlayGranted) {
+                            permissionState.refresh()
+                            if (!permissionState.isAccessibilityEnabled || !permissionState.isOverlayGranted) {
                                 isStarting = false
                                 showPermissionsDialog = true
                             } else {
                                 onStartSession()
                             }
                         }
-                    },
-                    enabled = !isStarting,
-                    colors = ButtonDefaults.buttonColors(containerColor = Emerald500, contentColor = Color(0xFF031A0F)),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().height(52.dp)
-                ) {
-                    Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("START DEEP FOCUS ($currentMins MIN)", fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                }
+                    }
+                )
             }
         }
     }
@@ -182,8 +185,8 @@ fun DeepFocusScreen(
     if (showPermissionsDialog) {
         FeaturePermissionsDialog(
             featureName = "Deep Focus Kiosk",
-            isAccessibilityGranted = isAccessibilityEnabled,
-            isOverlayGranted = isOverlayGranted,
+            isAccessibilityGranted = permissionState.isAccessibilityEnabled,
+            isOverlayGranted = permissionState.isOverlayGranted,
             onEnableAccessibility = {
                 showPermissionsDialog = false
                 showDisclosureDialog = true
@@ -221,79 +224,67 @@ private fun DeepFocusTopBar(
     isActive: Boolean,
     onBack: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(
             onClick = onBack,
-            modifier = Modifier.size(36.dp).clip(CircleShape).background(Color(0x1AFFFFFF))
+            modifier = Modifier
+                .size(FocusTheme.sizes.touchTargetMin)
+                .clip(CircleShape)
+                .background(c.surface2)
         ) {
-            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+            Icon(
+                painter = painterResource(id = FgIcons.ArrowBack),
+                contentDescription = stringResource(R.string.deep_focus_back_cd),
+                tint = c.textPrimary
+            )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(FocusTheme.spacing.md))
         Column {
-            Text(text = "Deep Focus Lockdown", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text(
-                text = if (isActive) "Lockdown in progress" else "Strict single-tasking session",
-                color = if (isActive) Emerald400 else White60,
-                fontSize = 11.sp
+                text = stringResource(R.string.deep_focus_screen_title),
+                color = c.textPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = stringResource(if (isActive) R.string.deep_focus_status_active else R.string.deep_focus_status_idle),
+                color = if (isActive) c.accent else c.textSecondary,
+                fontSize = 12.sp
             )
         }
     }
 }
 
 @Composable
-private fun DeepFocusSteppersAndPresets(
-    selectedHours: Int,
-    selectedMinutes: Int,
-    onHoursChange: (Int) -> Unit,
-    onMinutesChange: (Int) -> Unit,
+private fun FocusProjectionSummaryPill(
     currentMins: Int,
     projectedEndTime: String
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    val c = FocusTheme.colors
+    Surface(
+        shape = RoundedCornerShape(FocusTheme.radii.tile),
+        color = c.accentSoft,
+        border = androidx.compose.foundation.BorderStroke(FocusTheme.sizes.borderHairline, c.accentBorder),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(horizontal = FocusTheme.spacing.lg, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            CompactStepper(
-                label = "HOURS",
-                value = selectedHours,
-                onDecrement = { onHoursChange((selectedHours - 1).coerceAtLeast(0)) },
-                onIncrement = { onHoursChange((selectedHours + 1).coerceAtMost(23)) },
-                modifier = Modifier.weight(1f)
+            Text(
+                text = stringResource(R.string.deep_focus_duration_chip, FocusDialGeometry.formatDurationSummary(currentMins)),
+                color = c.accent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                style = FocusTimeMediumStyle.copy(fontSize = 12.sp)
             )
-            CompactStepper(
-                label = "MINUTES",
-                value = selectedMinutes,
-                onDecrement = { onMinutesChange(if (selectedMinutes > 0) selectedMinutes - 1 else 59) },
-                onIncrement = { onMinutesChange(if (selectedMinutes < 59) selectedMinutes + 1 else 0) },
-                modifier = Modifier.weight(1f)
+            Text(
+                text = stringResource(R.string.deep_focus_unlocks_at, projectedEndTime),
+                color = c.textSecondary,
+                fontSize = 12.sp
             )
-        }
-
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = Color(0x1422C55E),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3322C55E)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Duration: $currentMins min",
-                    color = Emerald400,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
-                )
-                Text(text = "Unlocks ~$projectedEndTime", color = White60, fontSize = 11.sp)
-            }
         }
     }
 }

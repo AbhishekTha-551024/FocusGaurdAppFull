@@ -1,4 +1,6 @@
 package com.focusguard.app.ui.block
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import android.content.Context
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -7,21 +9,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.focusguard.app.core.database.entity.BlockedKeywordEntity
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.appblocker.ui.AppBlockerScreen
@@ -31,15 +28,10 @@ import com.focusguard.app.feature.keywordblocker.ui.KeywordBlockerScreen
 import com.focusguard.app.feature.keywordblocker.ui.KeywordBlockerUiState
 import com.focusguard.app.feature.mindful.ui.MindfulAppsScreen
 import com.focusguard.app.feature.mindful.ui.MindfulAppsUiState
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.ui.theme.FocusGuardTheme
-import com.focusguard.app.utils.AppIconLoader
-import androidx.compose.material.icons.filled.SelfImprovement
 import kotlinx.coroutines.launch
-
-private val Navy900   = Color(0xFF07140D)
-private val Indigo400 = Color(0xFF22C55E)
-private val White60   = Color(0x99FFFFFF)
 
 @Composable
 fun BlockParentScreen(
@@ -80,10 +72,9 @@ fun BlockParentScreen(
     }
     val coroutineScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    val context = LocalContext.current
-    val iconLoader = remember { AppIconLoader(context) }
 
     FocusGuardTheme {
+        val c = FocusTheme.colors
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -91,24 +82,24 @@ fun BlockParentScreen(
         ) {
             // Sub-tabs at top
             Surface(
-                color = Navy900,
+                color = c.surface1,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 TabRow(
                     selectedTabIndex = pagerState.currentPage,
-                    containerColor = Navy900,
-                    contentColor = Indigo400,
+                    containerColor = c.surface1,
+                    contentColor = c.accent,
                     indicator = { tabPositions ->
                         if (pagerState.currentPage < tabPositions.size) {
                             TabRowDefaults.SecondaryIndicator(
                                 modifier = Modifier.tabIndicatorOffset(tabPositions[pagerState.currentPage]),
-                                color = Indigo400,
+                                color = c.accent,
                                 height = 3.dp
                             )
                         }
                     },
                     divider = {
-                        HorizontalDivider(color = Color(0x1AFFFFFF))
+                        HorizontalDivider(color = c.divider)
                     }
                 ) {
                     Tab(
@@ -130,10 +121,10 @@ fun BlockParentScreen(
                             )
                         },
                         icon = {
-                            Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(painter = painterResource(id = FgIcons.Block), contentDescription = null, modifier = Modifier.size(16.dp))
                         },
-                        selectedContentColor = Indigo400,
-                        unselectedContentColor = White60
+                        selectedContentColor = c.accent,
+                        unselectedContentColor = c.textMuted
                     )
 
                     Tab(
@@ -155,10 +146,10 @@ fun BlockParentScreen(
                             )
                         },
                         icon = {
-                            Icon(Icons.Default.SelfImprovement, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(painter = painterResource(id = FgIcons.Mindful), contentDescription = null, modifier = Modifier.size(16.dp))
                         },
-                        selectedContentColor = Indigo400,
-                        unselectedContentColor = White60
+                        selectedContentColor = c.accent,
+                        unselectedContentColor = c.textMuted
                     )
 
                     Tab(
@@ -180,10 +171,10 @@ fun BlockParentScreen(
                             )
                         },
                         icon = {
-                            Icon(Icons.Default.Language, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(painter = painterResource(id = FgIcons.Language), contentDescription = null, modifier = Modifier.size(16.dp))
                         },
-                        selectedContentColor = Indigo400,
-                        unselectedContentColor = White60
+                        selectedContentColor = c.accent,
+                        unselectedContentColor = c.textMuted
                     )
                 }
             }
@@ -199,21 +190,17 @@ fun BlockParentScreen(
                     0 -> {
                         AppBlockerScreen(
                             uiState = appBlockerState,
-                            iconLoader = iconLoader,
                             onSearchQueryChange = onAppSearchQueryChange,
                             onToggleBlock = onToggleAppBlock,
                             onChallengeSuccess = onAppChallengeSuccess,
                             onCancelChallenge = onAppCancelChallenge,
-                            onCancelPendingChange = onAppCancelPendingChange,
                             onActivateChallenge = onAppActivateChallenge,
-                            onDismissAccountability = onAppDismissAccountability,
-                            onBack = null
+                            onDismissAccountability = onAppDismissAccountability
                         )
                     }
                     1 -> {
                         MindfulAppsScreen(
                             uiState = mindfulAppsState,
-                            iconLoader = iconLoader,
                             onSearchQueryChange = onMindfulSearchQueryChange,
                             onToggleMindfulApp = onToggleMindfulApp,
                             onConfirmAddMindfulApp = onConfirmAddMindfulApp,
@@ -233,10 +220,8 @@ fun BlockParentScreen(
                             onSearchQueryChange = onKeywordSearchQueryChange,
                             onChallengeSuccess = onKeywordChallengeSuccess,
                             onCancelChallenge = onKeywordCancelChallenge,
-                            onCancelPendingChange = onKeywordCancelPendingChange,
                             onActivateChallenge = onKeywordActivateChallenge,
-                            onDismissAccountability = onKeywordDismissAccountability,
-                            onBack = {}
+                            onDismissAccountability = onKeywordDismissAccountability
                         )
                     }
                 }

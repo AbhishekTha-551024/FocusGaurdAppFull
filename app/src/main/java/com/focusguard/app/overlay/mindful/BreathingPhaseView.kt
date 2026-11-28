@@ -33,6 +33,8 @@
 
 package com.focusguard.app.overlay.mindful
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,6 +64,7 @@ fun BreathingPhaseView(
     glowAlpha: Float,
     onSkipBreathing: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -72,23 +75,23 @@ fun BreathingPhaseView(
         // App header pill
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = Color(0x2222C55E),
-            border = BorderStroke(1.dp, Color(0x4422C55E))
+            color = c.accentSoft,
+            border = BorderStroke(1.dp, c.accentBorder)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "🌿 Mindful Pause",
-                    color = EMERALD_400,
+                    text = "Mindful Pause",
+                    color = c.accent,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "•  $appName",
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -112,7 +115,7 @@ fun BreathingPhaseView(
                         .background(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    MINT_GLOW.copy(alpha = glowAlpha * 0.4f),
+                                    c.accent.copy(alpha = glowAlpha * 0.35f),
                                     Color.Transparent
                                 )
                             ),
@@ -128,15 +131,15 @@ fun BreathingPhaseView(
                         .background(
                             brush = Brush.linearGradient(
                                 listOf(
-                                    Color(0x3322C55E),
-                                    Color(0x2210B981)
+                                    c.accentBorder,
+                                    c.accentSoft
                                 )
                             ),
                             shape = CircleShape
                         )
                         .border(
                             width = 2.dp,
-                            color = EMERALD_400.copy(alpha = glowAlpha),
+                            color = c.accent.copy(alpha = glowAlpha),
                             shape = CircleShape
                         )
                 )
@@ -148,20 +151,20 @@ fun BreathingPhaseView(
                         .background(
                             brush = Brush.linearGradient(
                                 listOf(
-                                    Color(0xFF0B291A),
-                                    Color(0xFF071B11)
+                                    c.surface1,
+                                    c.surface2
                                 )
                             ),
                             shape = CircleShape
                         )
-                        .border(1.dp, EMERALD_500.copy(alpha = 0.5f), CircleShape),
+                        .border(1.dp, c.accent.copy(alpha = 0.5f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "$countdownSeconds",
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = c.textPrimary
                     )
                 }
             }
@@ -172,7 +175,7 @@ fun BreathingPhaseView(
                 text = "Take a Deep Breath",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = c.textPrimary
             )
 
             Spacer(Modifier.height(8.dp))
@@ -180,7 +183,7 @@ fun BreathingPhaseView(
             Text(
                 text = breathInstruction,
                 fontSize = 15.sp,
-                color = EMERALD_400,
+                color = c.accent,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -188,7 +191,7 @@ fun BreathingPhaseView(
         // Skip prompt (subtle)
         TextButton(
             onClick = onSkipBreathing,
-            colors = ButtonDefaults.textButtonColors(contentColor = Color(0x66FFFFFF))
+            colors = ButtonDefaults.textButtonColors(contentColor = c.textMuted)
         ) {
             Text(
                 text = "Skip to Intent",

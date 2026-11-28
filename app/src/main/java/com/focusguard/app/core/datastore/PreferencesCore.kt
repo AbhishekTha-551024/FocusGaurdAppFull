@@ -57,6 +57,7 @@ object PreferenceKeys {
     val INCOGNITO_BLOCK_ENABLED = booleanPreferencesKey("incognito_block_enabled")
     val BLOCK_UNSUPPORTED_BROWSERS_ENABLED = booleanPreferencesKey("block_unsupported_browsers_enabled")
     val ADULT_CONTENT_BLOCK_ENABLED = booleanPreferencesKey("adult_content_block_enabled")
+    val SHOW_EXACT_MATCHED_WORD = booleanPreferencesKey("show_exact_matched_word")
     val ANTI_CLONING_SHIELD_ENABLED = booleanPreferencesKey("anti_cloning_shield_enabled")
 
     val CUSTOM_BLOCK_MESSAGE = stringPreferencesKey("custom_block_message")
@@ -139,59 +140,60 @@ class PreferencesCore @Inject constructor(
 
     private fun writeSnapshot(prefs: Preferences) {
         val editor = (DirectBootStorage.ceCacheOrNull(context) ?: return).edit()
-                    prefs[PreferenceKeys.CHALLENGE_TYPE]?.let { editor.putString("challenge_type", it) }
-                    prefs[PreferenceKeys.COMMITMENT_SENTENCE]?.let {
-                        val valid = if (it.trim().length >= 500) it.trim() else DEFAULT_COMMITMENT_SENTENCE
-                        editor.putString("commitment_sentence", valid)
-                    }
-                    prefs[PreferenceKeys.TIME_DELAY_HOURS]?.let { editor.putInt("time_delay_hours", it) }
-                    prefs[PreferenceKeys.IS_CHALLENGE_ACTIVE]?.let { editor.putBoolean("is_challenge_active", it) }
-                    prefs[PreferenceKeys.UNINSTALL_PROTECTION_ENABLED]?.let { editor.putBoolean("uninstall_protection_enabled", it) }
-                    prefs[PreferenceKeys.UNINSTALL_PROTECTION_EXPIRY_TIMESTAMP]?.let { editor.putLong("uninstall_protection_expiry_timestamp", it) }
-                    prefs[PreferenceKeys.UNINSTALL_PROTECTION_DAYS]?.let { editor.putInt("uninstall_protection_days", it) }
+        prefs[PreferenceKeys.CHALLENGE_TYPE]?.let { editor.putString("challenge_type", it) }
+        prefs[PreferenceKeys.COMMITMENT_SENTENCE]?.let {
+            val valid = if (it.trim().length >= 500) it.trim() else DEFAULT_COMMITMENT_SENTENCE
+            editor.putString("commitment_sentence", valid)
+        }
+        prefs[PreferenceKeys.TIME_DELAY_HOURS]?.let { editor.putInt("time_delay_hours", it) }
+        prefs[PreferenceKeys.IS_CHALLENGE_ACTIVE]?.let { editor.putBoolean("is_challenge_active", it) }
+        prefs[PreferenceKeys.UNINSTALL_PROTECTION_ENABLED]?.let { editor.putBoolean("uninstall_protection_enabled", it) }
+        prefs[PreferenceKeys.UNINSTALL_PROTECTION_EXPIRY_TIMESTAMP]?.let { editor.putLong("uninstall_protection_expiry_timestamp", it) }
+        prefs[PreferenceKeys.UNINSTALL_PROTECTION_DAYS]?.let { editor.putInt("uninstall_protection_days", it) }
 
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-                        try {
-                            val deEditor = DirectBootStorage.deCache(context).edit()
-                            prefs[PreferenceKeys.UNINSTALL_PROTECTION_ENABLED]?.let { deEditor.putBoolean("uninstall_protection_enabled", it) }
-                            prefs[PreferenceKeys.UNINSTALL_PROTECTION_EXPIRY_TIMESTAMP]?.let { deEditor.putLong("uninstall_protection_expiry_timestamp", it) }
-                            prefs[PreferenceKeys.UNINSTALL_PROTECTION_DAYS]?.let { deEditor.putInt("uninstall_protection_days", it) }
-                            deEditor.apply()
-                        } catch (e: Exception) {
-                            android.util.Log.d("PreferencesCore", "Failed to update DE cache: ${e.message}")
-                        }
-                    }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+            try {
+                val deEditor = DirectBootStorage.deCache(context).edit()
+                prefs[PreferenceKeys.UNINSTALL_PROTECTION_ENABLED]?.let { deEditor.putBoolean("uninstall_protection_enabled", it) }
+                prefs[PreferenceKeys.UNINSTALL_PROTECTION_EXPIRY_TIMESTAMP]?.let { deEditor.putLong("uninstall_protection_expiry_timestamp", it) }
+                prefs[PreferenceKeys.UNINSTALL_PROTECTION_DAYS]?.let { deEditor.putInt("uninstall_protection_days", it) }
+                deEditor.apply()
+            } catch (e: Exception) {
+                android.util.Log.d("PreferencesCore", "Failed to update DE cache: ${e.message}")
+            }
+        }
 
-                    prefs[PreferenceKeys.SHORTS_REELS_BLOCK_ENABLED]?.let { editor.putBoolean("shorts_reels_block_enabled", it) }
-                    prefs[PreferenceKeys.INSTAGRAM_REELS_BLOCK_ENABLED]?.let { editor.putBoolean("instagram_reels_block_enabled", it) }
-                    prefs[PreferenceKeys.FACEBOOK_REELS_BLOCK_ENABLED]?.let { editor.putBoolean("facebook_reels_block_enabled", it) }
-                    prefs[PreferenceKeys.YOUTUBE_SHORTS_BLOCK_ENABLED]?.let { editor.putBoolean("youtube_shorts_block_enabled", it) }
-                    prefs[PreferenceKeys.AUTO_BLOCK_NEW_APPS]?.let { editor.putBoolean("auto_block_new_apps", it) }
-                    prefs[PreferenceKeys.CUSTOM_BLOCK_MESSAGE]?.let { editor.putString("custom_block_message", it) }
-                    prefs[PreferenceKeys.BLOCK_COUNTDOWN_SECONDS]?.let { editor.putInt("block_countdown_seconds", it) }
-                    prefs[PreferenceKeys.OVERLAY_WALLPAPER_PATH]?.let { editor.putString("overlay_wallpaper_path", it) }
-                    prefs[PreferenceKeys.OVERLAY_PRESET_ID]?.let { editor.putInt("overlay_preset_id", it) }
-                    prefs[PreferenceKeys.OVERLAY_DIM_ALPHA]?.let { editor.putFloat("overlay_dim_alpha", it) }
-                    prefs[PreferenceKeys.REVIEWED_PACKAGES]?.let { editor.putStringSet("reviewed_packages", it) }
-                    prefs[PreferenceKeys.INCOGNITO_BLOCK_ENABLED]?.let { editor.putBoolean("incognito_block_enabled", it) }
-                    prefs[PreferenceKeys.BLOCK_UNSUPPORTED_BROWSERS_ENABLED]?.let { editor.putBoolean("block_unsupported_browsers_enabled", it) }
-                    prefs[PreferenceKeys.ADULT_CONTENT_BLOCK_ENABLED]?.let { editor.putBoolean("adult_content_block_enabled", it) }
-                    prefs[PreferenceKeys.ANTI_CLONING_SHIELD_ENABLED]?.let { editor.putBoolean("anti_cloning_shield_enabled", it) }
-                    prefs[PreferenceKeys.AUTH_USER_ID]?.let { editor.putString("auth_user_id", it) }
-                    prefs[PreferenceKeys.AUTH_USER_NAME]?.let { editor.putString("auth_user_name", it) }
-                    prefs[PreferenceKeys.AUTH_USER_EMAIL]?.let { editor.putString("auth_user_email", it) }
-                    prefs[PreferenceKeys.AUTH_USER_PHOTO_URL]?.let { editor.putString("auth_user_photo_url", it) }
-                    prefs[PreferenceKeys.AUTH_IS_LOGGED_IN]?.let { editor.putBoolean("auth_is_logged_in", it) }
-                    prefs[PreferenceKeys.OEM_GUIDANCE_ACKNOWLEDGED]?.let { editor.putBoolean("oem_guidance_acknowledged", it) }
-                    prefs[PreferenceKeys.SESSION_LOCK_ACTIVE]?.let { editor.putBoolean("session_lock_active", it) }
-                    prefs[PreferenceKeys.SESSION_END_TIME_MS]?.let { editor.putLong("session_end_time_ms", it) }
-                    prefs[PreferenceKeys.SESSION_TOTAL_MINUTES]?.let { editor.putInt("session_total_minutes", it) }
-                    prefs[PreferenceKeys.SESSION_SUITCASE_PACKAGES]?.let { editor.putStringSet("session_suitcase_packages", it) }
-                    prefs[PreferenceKeys.EMERGENCY_PARACHUTES_COUNT]?.let { editor.putInt("emergency_parachutes_count", it) }
-                    prefs[PreferenceKeys.LAST_PARACHUTE_REGEN_DATE]?.let { editor.putString("last_parachute_regen_date", it) }
-                    prefs[PreferenceKeys.TOTAL_FOCUS_SESSIONS_COMPLETED]?.let { editor.putInt("total_focus_sessions_completed", it) }
-                    prefs[PreferenceKeys.TOTAL_FOCUS_MINUTES_COMPLETED]?.let { editor.putLong("total_focus_minutes_completed", it) }
-                    editor.apply()
+        prefs[PreferenceKeys.SHORTS_REELS_BLOCK_ENABLED]?.let { editor.putBoolean("shorts_reels_block_enabled", it) }
+        prefs[PreferenceKeys.INSTAGRAM_REELS_BLOCK_ENABLED]?.let { editor.putBoolean("instagram_reels_block_enabled", it) }
+        prefs[PreferenceKeys.FACEBOOK_REELS_BLOCK_ENABLED]?.let { editor.putBoolean("facebook_reels_block_enabled", it) }
+        prefs[PreferenceKeys.YOUTUBE_SHORTS_BLOCK_ENABLED]?.let { editor.putBoolean("youtube_shorts_block_enabled", it) }
+        prefs[PreferenceKeys.AUTO_BLOCK_NEW_APPS]?.let { editor.putBoolean("auto_block_new_apps", it) }
+        prefs[PreferenceKeys.CUSTOM_BLOCK_MESSAGE]?.let { editor.putString("custom_block_message", it) }
+        prefs[PreferenceKeys.BLOCK_COUNTDOWN_SECONDS]?.let { editor.putInt("block_countdown_seconds", it) }
+        prefs[PreferenceKeys.OVERLAY_WALLPAPER_PATH]?.let { editor.putString("overlay_wallpaper_path", it) }
+        prefs[PreferenceKeys.OVERLAY_PRESET_ID]?.let { editor.putInt("overlay_preset_id", it) }
+        prefs[PreferenceKeys.OVERLAY_DIM_ALPHA]?.let { editor.putFloat("overlay_dim_alpha", it) }
+        prefs[PreferenceKeys.REVIEWED_PACKAGES]?.let { editor.putStringSet("reviewed_packages", it) }
+        prefs[PreferenceKeys.INCOGNITO_BLOCK_ENABLED]?.let { editor.putBoolean("incognito_block_enabled", it) }
+        prefs[PreferenceKeys.BLOCK_UNSUPPORTED_BROWSERS_ENABLED]?.let { editor.putBoolean("block_unsupported_browsers_enabled", it) }
+        prefs[PreferenceKeys.ADULT_CONTENT_BLOCK_ENABLED]?.let { editor.putBoolean("adult_content_block_enabled", it) }
+        prefs[PreferenceKeys.SHOW_EXACT_MATCHED_WORD]?.let { editor.putBoolean("show_exact_matched_word", it) }
+        prefs[PreferenceKeys.ANTI_CLONING_SHIELD_ENABLED]?.let { editor.putBoolean("anti_cloning_shield_enabled", it) }
+        prefs[PreferenceKeys.AUTH_USER_ID]?.let { editor.putString("auth_user_id", it) }
+        prefs[PreferenceKeys.AUTH_USER_NAME]?.let { editor.putString("auth_user_name", it) }
+        prefs[PreferenceKeys.AUTH_USER_EMAIL]?.let { editor.putString("auth_user_email", it) }
+        prefs[PreferenceKeys.AUTH_USER_PHOTO_URL]?.let { editor.putString("auth_user_photo_url", it) }
+        prefs[PreferenceKeys.AUTH_IS_LOGGED_IN]?.let { editor.putBoolean("auth_is_logged_in", it) }
+        prefs[PreferenceKeys.OEM_GUIDANCE_ACKNOWLEDGED]?.let { editor.putBoolean("oem_guidance_acknowledged", it) }
+        prefs[PreferenceKeys.SESSION_LOCK_ACTIVE]?.let { editor.putBoolean("session_lock_active", it) }
+        prefs[PreferenceKeys.SESSION_END_TIME_MS]?.let { editor.putLong("session_end_time_ms", it) }
+        prefs[PreferenceKeys.SESSION_TOTAL_MINUTES]?.let { editor.putInt("session_total_minutes", it) }
+        prefs[PreferenceKeys.SESSION_SUITCASE_PACKAGES]?.let { editor.putStringSet("session_suitcase_packages", it) }
+        prefs[PreferenceKeys.EMERGENCY_PARACHUTES_COUNT]?.let { editor.putInt("emergency_parachutes_count", it) }
+        prefs[PreferenceKeys.LAST_PARACHUTE_REGEN_DATE]?.let { editor.putString("last_parachute_regen_date", it) }
+        prefs[PreferenceKeys.TOTAL_FOCUS_SESSIONS_COMPLETED]?.let { editor.putInt("total_focus_sessions_completed", it) }
+        prefs[PreferenceKeys.TOTAL_FOCUS_MINUTES_COMPLETED]?.let { editor.putLong("total_focus_minutes_completed", it) }
+        editor.apply()
     }
 
     val settingsSnapshot: Flow<SettingsSnapshot> = dataStore.data.map { prefs ->
@@ -213,6 +215,7 @@ class PreferencesCore @Inject constructor(
             isIncognitoBlockEnabled = prefs[PreferenceKeys.INCOGNITO_BLOCK_ENABLED] ?: false,
             isBlockUnsupportedBrowsersEnabled = prefs[PreferenceKeys.BLOCK_UNSUPPORTED_BROWSERS_ENABLED] ?: false,
             isAdultContentBlockEnabled = prefs[PreferenceKeys.ADULT_CONTENT_BLOCK_ENABLED] ?: false,
+            showExactMatchedWord = prefs[PreferenceKeys.SHOW_EXACT_MATCHED_WORD] ?: false,
             isAntiCloningShieldEnabled = prefs[PreferenceKeys.ANTI_CLONING_SHIELD_ENABLED] ?: true,
             overlayWallpaperPath = prefs[PreferenceKeys.OVERLAY_WALLPAPER_PATH] ?: "",
             overlayPresetId = prefs[PreferenceKeys.OVERLAY_PRESET_ID] ?: 0,

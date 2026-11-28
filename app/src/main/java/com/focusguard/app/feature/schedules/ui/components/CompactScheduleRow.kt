@@ -1,13 +1,13 @@
 package com.focusguard.app.feature.schedules.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -23,19 +22,13 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.database.entity.ScheduleEntity
 import com.focusguard.app.feature.schedules.ui.ScheduleFormatters
 
-private val Navy800  = Color(0xFF0E2419)
-private val Navy700  = Color(0xFF163827)
-private val Amber400 = Color(0xFFFBBF24)
-private val Rose400  = Color(0xFFFB7185)
-private val White60  = Color(0x99FFFFFF)
-private val White40  = Color(0x66FFFFFF)
-
 @Composable
 fun CompactScheduleRow(
     schedule: ScheduleEntity,
     onToggle: (Boolean) -> Unit,
     onDelete: () -> Unit
 ) {
+    val c = FocusTheme.colors
     val formattedSentence = remember(schedule.daysOfWeekMask, schedule.startMinuteOfDay, schedule.endMinuteOfDay) {
         "${ScheduleFormatters.formatDaysOfWeek(schedule.daysOfWeekMask)} · ${ScheduleFormatters.formatMinutes(schedule.startMinuteOfDay)} - ${ScheduleFormatters.formatMinutes(schedule.endMinuteOfDay)}"
     }
@@ -54,11 +47,11 @@ fun CompactScheduleRow(
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (schedule.isEnabled) Color(0x22FBBF24) else Navy800
+            containerColor = if (schedule.isEnabled) c.warningSoft else c.surface1
         ),
         border = BorderStroke(
             1.dp,
-            if (schedule.isEnabled) Amber400.copy(alpha = 0.4f) else Color(0x14FFFFFF)
+            if (schedule.isEnabled) c.warning.copy(alpha = 0.4f) else c.borderSubtle
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -71,13 +64,13 @@ fun CompactScheduleRow(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(CircleShape)
-                    .background(if (schedule.isEnabled) Amber400.copy(alpha = 0.2f) else Navy700),
+                    .background(if (schedule.isEnabled) c.warning.copy(alpha = 0.2f) else c.surface2),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Schedule,
+                    painter = painterResource(id = FgIcons.Schedule),
                     contentDescription = null,
-                    tint = if (schedule.isEnabled) Amber400 else White40,
+                    tint = if (schedule.isEnabled) c.warning else c.textMuted,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -85,7 +78,7 @@ fun CompactScheduleRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "${schedule.title} ($appScopeLabel)",
-                    color = if (schedule.isEnabled) Color.White else White60,
+                    color = if (schedule.isEnabled) c.textPrimary else c.textSecondary,
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -93,7 +86,7 @@ fun CompactScheduleRow(
                 )
                 Text(
                     text = formattedSentence,
-                    color = if (schedule.isEnabled) Amber400 else White60,
+                    color = if (schedule.isEnabled) c.warning else c.textSecondary,
                     fontSize = 11.sp,
                     lineHeight = 14.sp
                 )
@@ -104,21 +97,21 @@ fun CompactScheduleRow(
                 onCheckedChange = onToggle,
                 modifier = Modifier.scale(0.75f),
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = Amber400,
-                    checkedTrackColor = Amber400.copy(alpha = 0.35f),
-                    uncheckedThumbColor = White40,
-                    uncheckedTrackColor = Navy700
+                    checkedThumbColor = c.onWarning,
+                    checkedTrackColor = c.warning,
+                    uncheckedThumbColor = c.switchThumb,
+                    uncheckedTrackColor = c.switchTrackOff
                 )
             )
 
             IconButton(
                 onClick = onDelete,
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.DeleteOutline,
+                    painter = painterResource(id = FgIcons.Delete),
                     contentDescription = "Delete Schedule",
-                    tint = Rose400,
+                    tint = c.danger,
                     modifier = Modifier.size(19.dp)
                 )
             }

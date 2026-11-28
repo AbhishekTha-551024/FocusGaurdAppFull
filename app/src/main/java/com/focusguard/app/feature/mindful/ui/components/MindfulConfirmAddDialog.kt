@@ -1,24 +1,19 @@
 package com.focusguard.app.feature.mindful.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.model.AppInfo
-
-private val Forest900 = Color(0xFF07140D)
-private val CardBg = Color(0xFF0D2117)
-private val Emerald400 = Color(0xFF4ADE80)
-private val TextMuted = Color(0x99FFFFFF)
 
 @Composable
 fun MindfulConfirmAddDialog(
@@ -26,6 +21,7 @@ fun MindfulConfirmAddDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -34,14 +30,14 @@ fun MindfulConfirmAddDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.SelfImprovement,
+                    painter = painterResource(id = FgIcons.Mindful),
                     contentDescription = null,
-                    tint = Emerald400,
+                    tint = c.accent,
                     modifier = Modifier.size(22.dp)
                 )
                 Text(
                     text = "Add to Mindful Apps?",
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
@@ -51,18 +47,18 @@ fun MindfulConfirmAddDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "When you open ${app.appName}, FocusGuard will introduce an intentional breathing pause, ask your conscious reason, and set a time allowance before granting access.",
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = c.textPrimary,
                     fontSize = 13.sp
                 )
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Color(0x1A22C55E),
-                    border = BorderStroke(0.8.dp, Emerald400.copy(alpha = 0.4f)),
+                    color = c.accentSoft,
+                    border = BorderStroke(0.8.dp, c.accentBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "💡 Mindful Intention: Helps you break dopamine loops and pause before opening habitually.",
-                        color = Emerald400,
+                        text = "Mindful Intention: Helps you break dopamine loops and pause before opening habitually.",
+                        color = c.accent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(10.dp)
@@ -70,7 +66,7 @@ fun MindfulConfirmAddDialog(
                 }
                 Text(
                     text = "Do you want to add ${app.appName} to Mindful Pause?",
-                    color = TextMuted,
+                    color = c.textMuted,
                     fontSize = 12.sp
                 )
             }
@@ -86,8 +82,8 @@ fun MindfulConfirmAddDialog(
                 },
                 enabled = !isSubmitting,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Emerald400,
-                    contentColor = Forest900
+                    containerColor = c.accent,
+                    contentColor = c.onAccent
                 )
             ) {
                 Text("Add to Mindful", fontWeight = FontWeight.Bold)
@@ -95,10 +91,10 @@ fun MindfulConfirmAddDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = TextMuted)
+                Text("Cancel", color = c.textMuted)
             }
         },
-        containerColor = CardBg,
+        containerColor = c.surface1,
         shape = RoundedCornerShape(18.dp)
     )
 }

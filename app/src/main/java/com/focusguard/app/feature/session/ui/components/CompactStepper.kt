@@ -1,13 +1,12 @@
 package com.focusguard.app.feature.session.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,6 +19,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import java.util.Locale
 
 @Composable
@@ -30,10 +30,11 @@ fun CompactStepper(
     onIncrement: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = Color(0x14FFFFFF),
-        border = BorderStroke(1.dp, Color(0x1AFFFFFF)),
+        color = c.surface2,
+        border = BorderStroke(1.dp, c.borderSubtle),
         modifier = modifier.height(42.dp)
     ) {
         Row(
@@ -45,7 +46,7 @@ fun CompactStepper(
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color(0x22FFFFFF),
+                color = c.surface3,
                 modifier = Modifier
                     .size(28.dp)
                     .clip(CircleShape)
@@ -53,9 +54,9 @@ fun CompactStepper(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Default.Remove,
+                        painter = painterResource(id = FgIcons.Remove),
                         contentDescription = "Decrease",
-                        tint = Color.White,
+                        tint = c.textPrimary,
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -64,14 +65,14 @@ fun CompactStepper(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = String.format(Locale.US, "%02d", value),
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
                 )
                 Text(
                     text = label,
-                    color = Color(0x66FFFFFF),
+                    color = c.textMuted,
                     fontSize = 8.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -79,7 +80,7 @@ fun CompactStepper(
 
             Surface(
                 shape = CircleShape,
-                color = Color(0x22FFFFFF),
+                color = c.surface3,
                 modifier = Modifier
                     .size(28.dp)
                     .clip(CircleShape)
@@ -87,9 +88,9 @@ fun CompactStepper(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Default.Add,
+                        painter = painterResource(id = FgIcons.Add),
                         contentDescription = "Increase",
-                        tint = Color.White,
+                        tint = c.textPrimary,
                         modifier = Modifier.size(14.dp)
                     )
                 }

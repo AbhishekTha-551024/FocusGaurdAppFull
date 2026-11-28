@@ -1,123 +1,221 @@
 package com.focusguard.app.overlay.standard
+import com.focusguard.app.core.designsystem.icons.FgIcons
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.annotation.DrawableRes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.theme.FocusTheme
+import com.focusguard.app.domain.model.BlockOverlayModel
 
 /**
- * Center stack of the standard block shield: accent badge, countdown ring, target name,
- * context tag and description. Split out of [BlockOverlayContent] to keep both files
- * within the project's 300-line rule.
+ * Center stack of the block overlay showing WHAT was blocked, WHERE/WHY, NEXT STEP,
+ * and an expandable "Why am I seeing this?" structured details card.
  */
 @Composable
 internal fun BlockOverlayCenter(
-    heading: OverlayHeading,
-    blockType: OverlayBlockType,
-    targetName: String,
-    resolvedDescription: String,
+    revision: Long,
+    model: BlockOverlayModel,
+    accentColor: Color,
+    @DrawableRes icon: Int,
     secondsLeft: Int,
     progressProvider: () -> Float,
     compact: Boolean
 ) {
-    val accentColor = heading.accentColor
+    var detailsExpanded by remember(revision) { mutableStateOf(false) }
+    val c = FocusTheme.colors
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 20.dp)
+        verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp)
     ) {
-        // Accent Badge
+        // Category Pill
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = accentColor.copy(alpha = 0.15f),
-            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f))
+            color = accentColor.copy(alpha = 0.16f),
+            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Icon(
-                    imageVector = heading.icon,
+                    painter = painterResource(id = icon),
                     contentDescription = null,
                     tint = accentColor,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = heading.headline,
+                    text = model.categoryLabel.resolve(),
                     color = accentColor,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
+                    fontSize = 12.sp,
+                    letterSpacing = 0.6.sp
                 )
             }
         }
 
-        // Countdown Ring
         CountdownRing(
             secondsLeft = secondsLeft,
             progressProvider = progressProvider,
             accentColor = accentColor
         )
 
-        // Target name + description
+        // WHAT + WHERE/WHY
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 8.dp)
         ) {
-            if (blockType == OverlayBlockType.KEYWORD_BLOCK ||
-                blockType == OverlayBlockType.INCOGNITO_BLOCK ||
-                blockType == OverlayBlockType.CLONER_BLOCK ||
-                blockType == OverlayBlockType.SESSION_LOCK_BLOCK
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = accentColor.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f))
-                ) {
-                    Text(
-                        text = when (blockType) {
-                            OverlayBlockType.INCOGNITO_BLOCK -> "PRIVATE BROWSING"
-                            OverlayBlockType.CLONER_BLOCK -> "CLONED APP DETECTED"
-                            OverlayBlockType.SESSION_LOCK_BLOCK -> "PHONE LOCKED DOWN"
-                            else -> "BLOCKED KEYWORD"
-                        },
-                        color = accentColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-            }
+            Text(
+                text = model.title.resolve(),
+                color = c.textPrimary,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                lineHeight = 27.sp
+            )
 
             Text(
-                text = if (blockType == OverlayBlockType.KEYWORD_BLOCK) "“$targetName”" else targetName,
-                color = Color.White,
-                fontSize = if (compact) 20.sp else 24.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = resolvedDescription,
-                color = White90,
-                fontSize = if (compact) 13.sp else 14.sp,
+                text = model.summary.resolve(),
+                color = c.textSecondary,
+                fontSize = 14.sp,
                 textAlign = TextAlign.Center,
-                lineHeight = if (compact) 18.sp else 20.sp
+                lineHeight = 20.sp
             )
+        }
+
+        // NEXT STEP Callout
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = c.surface2,
+            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "${stringResource(R.string.block_next_prefix)} ${model.nextStep.resolve()}",
+                    color = c.textPrimary,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        // Expandable "Why am I seeing this?"
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .clickable { detailsExpanded = !detailsExpanded }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = stringResource(
+                        if (detailsExpanded) R.string.block_hide_details
+                        else R.string.block_why_seeing_this
+                    ),
+                    color = c.textMuted,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Icon(
+                    painter = painterResource(id = if (detailsExpanded) FgIcons.ChevronUp else FgIcons.ChevronDown),
+                    contentDescription = null,
+                    tint = c.textMuted,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+
+            AnimatedVisibility(
+                visible = detailsExpanded,
+                enter = expandVertically(),
+                exit = shrinkVertically()
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = c.surface1,
+                    border = BorderStroke(1.dp, c.borderSubtle),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        model.detailLines.forEachIndexed { index, line ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    color = c.divider,
+                                    thickness = 0.5.dp
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Text(
+                                    text = line.label.resolve(),
+                                    color = c.textMuted,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.padding(end = 12.dp)
+                                )
+                                Text(
+                                    text = line.value.resolve(),
+                                    color = c.textPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

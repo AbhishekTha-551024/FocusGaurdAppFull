@@ -24,4 +24,5 @@ recovered_*.txt
 scratch/
 node_modules/
 dist/
+design/reference/
 

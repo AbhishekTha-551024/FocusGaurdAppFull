@@ -1,5 +1,7 @@
 package com.focusguard.app.feature.session.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -29,11 +31,6 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val DialBg    = Color(0xFF0D2117)
-private val Emerald500 = Color(0xFF22C55E)
-private val Emerald400 = Color(0xFF4ADE80)
-private val DialTrack = Color(0xFF163826)
-
 @Composable
 fun RadialClockDial(
     selectedMinutes: Int,
@@ -42,11 +39,12 @@ fun RadialClockDial(
     modifier: Modifier = Modifier,
     sizeDp: Int = 180
 ) {
+    val c = FocusTheme.colors
     Box(
         modifier = modifier
             .size(sizeDp.dp)
             .clip(CircleShape)
-            .background(DialBg),
+            .background(c.surface1),
         contentAlignment = Alignment.Center
     ) {
         Canvas(
@@ -81,7 +79,7 @@ fun RadialClockDial(
             val radius = size.minDimension / 2f - 10.dp.toPx()
 
             drawCircle(
-                color = DialTrack,
+                color = c.surface2,
                 radius = radius,
                 center = center,
                 style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
@@ -94,7 +92,7 @@ fun RadialClockDial(
                 val start = Offset(center.x + innerR * cos(tickAngle), center.y + innerR * sin(tickAngle))
                 val end = Offset(center.x + outerR * cos(tickAngle), center.y + outerR * sin(tickAngle))
                 drawLine(
-                    color = Color(0x554ADE80),
+                    color = c.accentBorder,
                     start = start,
                     end = end,
                     strokeWidth = 2.dp.toPx(),
@@ -106,7 +104,7 @@ fun RadialClockDial(
             if (sweepAngle > 0f) {
                 drawArc(
                     brush = Brush.sweepGradient(
-                        colors = listOf(Emerald500, Emerald400, Color(0xFF86EFAC)),
+                        colors = listOf(c.accent, c.success, c.accent),
                         center = center
                     ),
                     startAngle = -90f,
@@ -120,12 +118,12 @@ fun RadialClockDial(
                 val thumbY = center.y + radius * sin(thumbAngle)
 
                 drawCircle(
-                    color = Color.White,
+                    color = c.textPrimary,
                     radius = 8.dp.toPx(),
                     center = Offset(thumbX, thumbY)
                 )
                 drawCircle(
-                    color = Emerald400,
+                    color = c.accent,
                     radius = 4.dp.toPx(),
                     center = Offset(thumbX, thumbY)
                 )
@@ -135,14 +133,14 @@ fun RadialClockDial(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = "$selectedMinutes",
-                color = Color.White,
+                color = c.textPrimary,
                 fontSize = if (sizeDp > 160) 32.sp else 26.sp,
                 fontWeight = FontWeight.ExtraBold,
                 fontFamily = FontFamily.Monospace
             )
             Text(
                 text = "MINUTES",
-                color = Emerald400,
+                color = c.accent,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp

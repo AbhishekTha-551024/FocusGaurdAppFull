@@ -24,9 +24,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -45,9 +44,7 @@ class TimeLimitRepositoryImpl @Inject constructor(
     // ── Single Owner of In-Memory Time Limit Caches ──
     private val cachedTimeLimits = ConcurrentHashMap<String, AppTimeLimitEntity>()
     private val cachedExceededTimeLimits = ConcurrentHashMap.newKeySet<String>()
-    private val cachedExceededDateCode = AtomicInteger(
-        Calendar.getInstance().let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) }
-    )
+    private val cachedExceededDayKey = AtomicReference(timeLimitEvaluator.currentDayKey())
     private val repoScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     init {
@@ -75,19 +72,13 @@ class TimeLimitRepositoryImpl @Inject constructor(
     fun getFastTimeLimits(): Map<String, AppTimeLimitEntity> = cachedTimeLimits
     fun hasFastTimeLimit(packageName: String): Boolean = cachedTimeLimits.containsKey(packageName.lowercase())
 
-    private fun getTodayDateCode(): Int {
-        val cal = Calendar.getInstance()
-        return cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR)
-    }
-
     fun isFastTimeLimitExceeded(packageName: String): Boolean {
-        val todayCode = getTodayDateCode()
-        if (cachedExceededDateCode.get() != todayCode) {
-            if (cachedExceededDateCode.getAndSet(todayCode) != todayCode) {
+        val todayKey = timeLimitEvaluator.currentDayKey()
+        if (cachedExceededDayKey.get() != todayKey) {
+            if (cachedExceededDayKey.getAndSet(todayKey) != todayKey) {
                 cachedExceededTimeLimits.clear()
                 refreshExceededTimeLimits()
             }
-            return false
         }
         return cachedExceededTimeLimits.contains(packageName.lowercase())
     }

@@ -46,17 +46,13 @@ internal class AccessibilityServiceLifecycle(
             )
         }
         runtime.timestamps.lastAliveTimestamp = now
-        // Vivo can leave us listed and "bound" while never delivering another event. Probe the
-        // binder in-process and force a real rebind when it goes inert (protection ON only).
-        deps.livenessWatchdog.start(service) { runtime.timestamps.lastAliveTimestamp }
         deps.overlayManager.setServiceContext(service)
-        com.focusguard.app.worker.AccessibilityHealthWorker.cancelReactivationNotification(service)
         // ── SETTINGS COOLDOWN: ONLY FOR CONNECTS THAT CAN BE MID-SCAN ───────
         // On an OEM-forced connect (or a manual re-enable while the user is still on the
         // Accessibility screen) the service reconnects while that Settings window is still up.
         // The very first accessibility event (arrives in < 100ms) is from that same
         // Settings screen. Without a cooldown, GUARD 4.1 fires handleSecurityTamper
-        // immediately, sends HOME, and triggers Vivo's anti-tapjacking watchdog.
+        // immediately, sends HOME, and may trip an OEM anti-tapjacking watchdog.
         //
         // The window only changes WHICH response runs (see TamperResponsePolicy): an attempt on
         // our own accessibility toggle is still detected and still contested, just without a
@@ -82,7 +78,7 @@ internal class AccessibilityServiceLifecycle(
 
         // Pre-populate device admin cache and start 30s background refresh (AGENTS Rule 5)
         deps.deviceAdminManager.startPeriodicRefresh(runtime.scope)
-        val isDirectBoot = com.focusguard.app.recovery.AccessibilityRecoveryHelper.isDirectBootLocked(service)
+        val isDirectBoot = com.focusguard.app.utils.AccessibilityStatusChecker.isDirectBootLocked(service)
         if (isDirectBoot) {
             Log.i(TAG, "Direct Boot detected during onServiceConnected -- loading caches from DE storage.")
             loadDirectBootDeCaches()
@@ -154,8 +150,7 @@ internal class AccessibilityServiceLifecycle(
 
 
         // The Settings toggle detector lives in FocusGuardApplication (process-level) so it
-        // survives this service being unbound — the exact state it exists to detect. Registering
-        // a second copy here made every disable trigger two recovery paths at once.
+        // survives this service being unbound.
 
         // Reactively observe Room blocked apps to keep memory cache synchronized
         runtime.scope.launch {
@@ -246,25 +241,7 @@ internal class AccessibilityServiceLifecycle(
         runtime.foregroundSessionTracker.cancelForegroundPolling()
         deps.overlayManager.clearServiceContext()
         deps.serviceReceiverManager.unregisterOnUnbind(service)
-        // Shared gate: reads the device-protected mirror when the repository cache is still cold
-        // (first unbind right after a reboot). A plain fast-cache read reported "OFF" there and
-        // skipped the heal entirely.
-        val isProtectionActive = com.focusguard.app.recovery.AccessibilityRecoveryHelper
-            .isProtectionActive(service.applicationContext, deps.repository)
-        if (isProtectionActive) {
-            try {
-                com.focusguard.app.recovery.AccessibilityRecoveryHelper.restoreProtectionFast(
-                    context = service.applicationContext,
-                    source = "AccessibilityService:onUnbind",
-                    repository = deps.repository
-                )
-            } catch (e: Exception) {
-                Log.e(TAG, "Error triggering recovery on unbind: ${e.message}")
-            }
-        } else {
-            Log.i(TAG, "AccessibilityService: onUnbind called while uninstall protection is disabled. Allowing service to stop cleanly.")
-            com.focusguard.app.worker.AccessibilityHealthWorker.cancelReactivationNotification(service.applicationContext)
-        }
+        Log.i(TAG, "AccessibilityService: onUnbind completed.")
     }
 
     fun onDestroySideEffects() {
@@ -280,6 +257,5 @@ internal class AccessibilityServiceLifecycle(
         deps.mindfulPauseHandler.cancelAll()
         deps.autoBlockHandler.clearCache()
         deps.deviceAdminManager.stopPeriodicRefresh()
-        deps.livenessWatchdog.stop()
     }
 }

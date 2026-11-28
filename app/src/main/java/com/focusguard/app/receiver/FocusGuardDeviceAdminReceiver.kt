@@ -4,11 +4,11 @@ import android.app.admin.DeviceAdminReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.focusguard.app.R
 import com.focusguard.app.core.database.dao.SecurityEventDao
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.core.database.entity.SecurityEvent
 import com.focusguard.app.data.repository.FocusGuardRepository
-import com.focusguard.app.recovery.AdminLossResponder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -26,9 +26,6 @@ class FocusGuardDeviceAdminReceiver : DeviceAdminReceiver() {
     lateinit var eventDao: SecurityEventDao
     @Inject
     lateinit var repository: FocusGuardRepository
-
-    @Inject
-    lateinit var adminLossResponder: AdminLossResponder
 
     private val adminExceptionHandler = CoroutineExceptionHandler { _, throwable ->
         Log.e(TAG, "Uncaught error in FocusGuardDeviceAdminReceiver scope: ${throwable.message}", throwable)
@@ -68,53 +65,18 @@ class FocusGuardDeviceAdminReceiver : DeviceAdminReceiver() {
 
     override fun onDisableRequested(context: Context, intent: Intent): CharSequence {
         val isProtected = storedUninstallProtectionEnabled(context)
-        if (isProtected) {
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                android.widget.Toast.makeText(
-                    context,
-                    "Android may allow FocusGuard Device Admin to be removed. Removing it disables the uninstall-protection layer.",
-                    android.widget.Toast.LENGTH_LONG
-                ).show()
-            }
-
-            // 🛡️ LOCKOUT SHIELD: Instantly cover Settings screen with full-screen recovery overlay and lock screen
-            try {
-                val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? android.app.admin.DevicePolicyManager
-                dpm?.lockNow()
-                Log.w(TAG, "LOCK_NOW executed while contesting Device Admin deactivation; Android still controls whether removal proceeds.")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to execute lockNow on disable requested: ${e.message}", e)
-            }
-
-            try {
-                com.focusguard.app.service.BootCoverService.start(context)
-                com.focusguard.app.ui.recovery.AccessibilityRecoveryActivity.start(
-                    context,
-                    "Admin Deactivation Blocked: FocusGuard Uninstall Protection is active!"
-                )
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to launch recovery shield on disable requested: ${e.message}", e)
-            }
-
-            return "Android may still allow Device Admin removal. FocusGuard cannot veto this system action. " +
-                    "Removing Device Admin disables uninstall protection; re-enable it to restore protection."
+        return if (isProtected) {
+            Log.w(TAG, "Device Admin deactivation requested while Uninstall Protection is active.")
+            context.getString(R.string.device_admin_disable_warning_protected)
+        } else {
+            context.getString(R.string.device_admin_disable_warning_unprotected)
         }
-
-        return "FocusGuard uses administrator access to protect against unauthorized removal. " +
-                "Deactivating will remove this protection. Are you sure?"
     }
 
     override fun onDisabled(context: Context, intent: Intent) {
         super.onDisabled(context, intent)
         Log.w(TAG, "Device Admin was deactivated! Protection layer is down.")
         com.focusguard.app.service.FocusGuardAccessibilityService.updateDeviceAdminCache(false)
-
-        // Contest it synchronously: every recovery gate checks this admin first, so an absent admin
-        // silently disarms Accessibility auto-recovery while a timed lock is still being served.
-        adminLossResponder.respond(
-            adminComponent = android.content.ComponentName(context, FocusGuardDeviceAdminReceiver::class.java),
-            protectionEnabled = storedUninstallProtectionEnabled(context)
-        )
 
         scope.launch {
             // Do NOT clear Uninstall Protection here. Removing Device Admin already makes the
@@ -161,15 +123,16 @@ class FocusGuardDeviceAdminReceiver : DeviceAdminReceiver() {
             val adminComponent = android.content.ComponentName(context, FocusGuardDeviceAdminReceiver::class.java)
             return if (dpm.isDeviceOwnerApp(context.packageName)) {
                 try {
-                    // 1. Network & Private DNS bypass protection
-                    dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_CONFIG_VPN)
+                    // 1. Network reset protection
                     dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_NETWORK_RESET)
 
                     // 2. Safe Mode reboot bypass protection
                     dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_SAFE_BOOT)
 
                     // 3. System Date & Time tamper bypass protection (Anti-Time Travel Guard)
-                    dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_CONFIG_DATE_TIME)
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                        dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_CONFIG_DATE_TIME)
+                    }
                     try {
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                             dpm.setAutoTimeEnabled(adminComponent, true)
@@ -228,7 +191,7 @@ class FocusGuardDeviceAdminReceiver : DeviceAdminReceiver() {
                         Log.w(TAG, "Failed to apply Chrome managed policy", e)
                     }
 
-                    Log.i(TAG, "Device Owner active: All DPC security policies enforced (SafeBoot, DateTime, Guest, VPN, Chrome).")
+                    Log.i(TAG, "Device Owner active: All DPC security policies enforced (SafeBoot, DateTime, Guest, Chrome).")
                     true
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to apply DPC security restrictions: ${e.message}", e)
@@ -253,6 +216,7 @@ class FocusGuardDeviceAdminReceiver : DeviceAdminReceiver() {
          * Safely deactivates Device Admin privileges so Android OS allows uninstallation.
          */
         fun deactivateDeviceAdmin(context: Context): Boolean {
+            com.focusguard.app.service.FocusGuardAccessibilityService.allowAuthorizedAdminTeardown()
             return try {
                 val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? android.app.admin.DevicePolicyManager
                 val adminComponent = android.content.ComponentName(context, FocusGuardDeviceAdminReceiver::class.java)

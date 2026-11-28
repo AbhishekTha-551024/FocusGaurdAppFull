@@ -97,12 +97,12 @@ class BrowserPackageRegistry @Inject constructor() {
         )
 
         val KNOWN_UNSUPPORTED_BROWSERS = setOf(
-            // ── Tor / Onion Browsers (bypass DNS via encrypted relay — auto-block entirely) ──
+            // ── Tor / Onion Browsers (encrypted relay — auto-block entirely) ──
             "org.torproject.torbrowser",        // Tor Browser (stable)
             "org.torproject.torbrowser_alpha",  // Tor Browser (alpha)
             "org.torproject.android",           // Orbot / legacy Tor
             "onion.torsearch",                  // Onion Search
-            // ── Puffin (cloud-proxy, bypasses local DNS) ──
+            // ── Puffin (cloud-proxy renders pages remotely — auto-block entirely) ──
             "com.cloudmosa.puffinfree",
             "com.cloudmosa.puffin",
             // ── Firefox Focus (no URL-bar accessibility node exposure) ──
@@ -152,10 +152,10 @@ class BrowserPackageRegistry @Inject constructor() {
     fun isSupportedBrowser(pkg: String): Boolean {
         val lower = pkg.lowercase()
         if (VERIFIED_SUPPORTED_BROWSERS.contains(lower)) return true
-        if (browserResourceIdMap.containsKey(lower)) return true
-        return lower.contains("browser") ||
-                lower.contains("chrome") ||
-                lower.contains("firefox")
+        return lower in setOf(
+            "com.google.android.apps.chrome",
+            "com.sec.android.app.sbrowser.beta"
+        )
     }
 
     /**

@@ -1,29 +1,21 @@
 package com.focusguard.app.feature.keywordblocker.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-
-private val Navy800 = Color(0xFF0E2419)
-private val Navy700 = Color(0xFF163827)
-private val Indigo400 = Color(0xFF22C55E)
-private val Rose400 = Color(0xFFFB7185)
-private val White60 = Color(0x99FFFFFF)
-private val White40 = Color(0x66FFFFFF)
 
 /**
  * AddWebsiteModalDialog.kt - Add Website / Keyword Input Modal Dialog
@@ -38,14 +30,15 @@ fun AddWebsiteModalDialog(
     onAdd: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     val suggestions = listOf("reddit.com", "twitter.com", "instagram.com", "facebook.com", "twitch.tv", "netflix.com", "discord.com")
     var showConfirmDialog by remember { mutableStateOf(false) }
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Navy800),
-            border = androidx.compose.foundation.BorderStroke(1.5.dp, Indigo400.copy(alpha = 0.5f)),
+            colors = CardDefaults.cardColors(containerColor = c.surface1),
+            border = androidx.compose.foundation.BorderStroke(1.5.dp, c.accentBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -58,7 +51,7 @@ fun AddWebsiteModalDialog(
 
                 Text(
                     text = "Enter a website domain or search query to block it across Chrome, Firefox, Brave, and Samsung Internet.",
-                    color = White60,
+                    color = c.textSecondary,
                     fontSize = 12.sp,
                     lineHeight = 16.sp
                 )
@@ -66,16 +59,16 @@ fun AddWebsiteModalDialog(
                 OutlinedTextField(
                     value = input,
                     onValueChange = onInputChange,
-                    placeholder = { Text("e.g. reddit.com or reels", color = White40, fontSize = 13.sp) },
+                    placeholder = { Text("e.g. reddit.com or reels", color = c.textMuted, fontSize = 13.sp) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Navy700,
-                        unfocusedContainerColor = Navy700,
-                        focusedBorderColor = Indigo400,
-                        unfocusedBorderColor = Color(0x33818CF8),
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White
+                        focusedContainerColor = c.surface2,
+                        unfocusedContainerColor = c.surface2,
+                        focusedBorderColor = c.accent,
+                        unfocusedBorderColor = c.borderSubtle,
+                        focusedTextColor = c.textPrimary,
+                        unfocusedTextColor = c.textPrimary
                     ),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -85,7 +78,7 @@ fun AddWebsiteModalDialog(
                 )
 
                 if (errorMessage != null) {
-                    Text(text = errorMessage, color = Rose400, fontSize = 12.sp)
+                    Text(text = errorMessage, color = c.danger, fontSize = 12.sp)
                 }
 
                 SuggestionsSection(
@@ -116,6 +109,7 @@ fun AddWebsiteModalDialog(
 
 @Composable
 private fun DialogHeader(onDismiss: () -> Unit) {
+    val c = FocusTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -123,12 +117,12 @@ private fun DialogHeader(onDismiss: () -> Unit) {
     ) {
         Text(
             text = "Block Website / Keyword",
-            color = Color.White,
+            color = c.textPrimary,
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp
         )
         IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
-            Icon(Icons.Default.Close, contentDescription = "Close", tint = White60)
+            Icon(painter = painterResource(id = FgIcons.Close), contentDescription = "Close", tint = c.textSecondary)
         }
     }
 }
@@ -138,9 +132,10 @@ private fun SuggestionsSection(
     suggestions: List<String>,
     onSelect: (String) -> Unit
 ) {
+    val c = FocusTheme.colors
     Text(
         text = "QUICK SUGGESTIONS",
-        color = White40,
+        color = c.textMuted,
         fontSize = 10.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.sp
@@ -152,11 +147,11 @@ private fun SuggestionsSection(
         suggestions.take(3).forEach { domain ->
             SuggestionChip(
                 onClick = { onSelect(domain) },
-                label = { Text(domain, fontSize = 11.sp, color = Indigo400) },
-                colors = SuggestionChipDefaults.suggestionChipColors(containerColor = Navy700),
+                label = { Text(domain, fontSize = 11.sp, color = c.accent) },
+                colors = SuggestionChipDefaults.suggestionChipColors(containerColor = c.surface2),
                 border = SuggestionChipDefaults.suggestionChipBorder(
                     enabled = true,
-                    borderColor = Indigo400.copy(alpha = 0.4f)
+                    borderColor = c.accentBorder
                 )
             )
         }
@@ -169,6 +164,7 @@ private fun ActionButtons(
     onDismiss: () -> Unit,
     onConfirmed: () -> Unit
 ) {
+    val c = FocusTheme.colors
     val isValid = input.trim().length >= 2
     var isSubmitting by remember { mutableStateOf(false) }
     LaunchedEffect(input) { isSubmitting = false }
@@ -182,7 +178,7 @@ private fun ActionButtons(
             modifier = Modifier.weight(1f).height(44.dp),
             shape = RoundedCornerShape(10.dp)
         ) {
-            Text("Cancel", color = White60)
+            Text("Cancel", color = c.textSecondary)
         }
 
         Button(
@@ -195,7 +191,7 @@ private fun ActionButtons(
             enabled = isValid && !isSubmitting,
             modifier = Modifier.weight(1f).height(44.dp),
             shape = RoundedCornerShape(10.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Indigo400, contentColor = Color(0xFF07140D)),
+            colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
         ) {
             Text("Block", fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, softWrap = false)
@@ -209,6 +205,7 @@ private fun ConfirmBlockKeywordDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     var isSubmitting by remember { mutableStateOf(false) }
     LaunchedEffect(keyword) { isSubmitting = false }
 
@@ -220,30 +217,30 @@ private fun ConfirmBlockKeywordDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Lock,
+                    painter = painterResource(id = FgIcons.Lock),
                     contentDescription = null,
-                    tint = Indigo400,
+                    tint = c.accent,
                     modifier = Modifier.size(22.dp)
                 )
-                Text("Block Keyword?", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("Block Keyword?", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "Any webpage, website URL, or browser search containing \"$keyword\" will be blocked immediately across all browsers.",
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = c.textPrimary,
                     fontSize = 13.sp
                 )
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Color(0x1F22C55E),
-                    border = androidx.compose.foundation.BorderStroke(0.8.dp, Indigo400.copy(alpha = 0.4f)),
+                    color = c.accentSoft,
+                    border = androidx.compose.foundation.BorderStroke(0.8.dp, c.accentBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "🔒 Friction Protection: Removing or unblocking this keyword later will require completing your Accountability Challenge.",
-                        color = Indigo400,
+                        text = "Friction Protection: Removing or unblocking this keyword later will require completing your Accountability Challenge.",
+                        color = c.accent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(10.dp)
@@ -251,7 +248,7 @@ private fun ConfirmBlockKeywordDialog(
                 }
                 Text(
                     text = "Do you want to confirm blocking \"$keyword\"?",
-                    color = White60,
+                    color = c.textSecondary,
                     fontSize = 12.sp
                 )
             }
@@ -265,17 +262,17 @@ private fun ConfirmBlockKeywordDialog(
                     }
                 },
                 enabled = !isSubmitting,
-                colors = ButtonDefaults.buttonColors(containerColor = Indigo400, contentColor = Color(0xFF07140D))
+                colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
             ) {
                 Text("Confirm Block", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = White60)
+                Text("Cancel", color = c.textSecondary)
             }
         },
-        containerColor = Navy800,
+        containerColor = c.surface1,
         shape = RoundedCornerShape(18.dp)
     )
 }

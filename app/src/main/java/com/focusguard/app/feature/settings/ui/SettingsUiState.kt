@@ -26,6 +26,7 @@ data class SettingsUiState(
     val isIncognitoBlockEnabled: Boolean = false,
     val isBlockUnsupportedBrowsersEnabled: Boolean = false,
     val isAdultContentBlockEnabled: Boolean = false,
+    val showExactMatchedWord: Boolean = false,
     val isAntiCloningShieldEnabled: Boolean = true,
     val activeChallenge: ActiveChallengeState? = null,
     val showUninstallDurationDialog: Boolean = false,

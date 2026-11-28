@@ -62,14 +62,8 @@ internal class ServiceRuntime(
                 val isSessionActive = deps.sessionBlockManager.isSessionCurrentlyActive()
                 PackageClassifier.isSystemOrLauncherPackage(pkg, deps.launcherDetector, isProtectionActive, isSessionActive)
             },
-            onTriggerBlock = { sourcePkg, reason, blockType, targetName, description ->
-                service.triggerBlock(
-                    sourcePackage = sourcePkg,
-                    reason = reason,
-                    blockType = blockType,
-                    targetName = targetName,
-                    description = description
-                )
+            onTriggerBlock = { reason ->
+                service.triggerBlock(reason)
             },
             onStopBrowserHeartbeat = {
                 deps.browserHeartbeatTracker.stopHeartbeat()
@@ -95,6 +89,10 @@ internal class ServiceRuntime(
             onUpdateLastOverlayDismiss = { timestamp, pkg ->
                 timestamps.lastOverlayDismissTimestamp = timestamp
                 timestamps.lastDismissedPackage = pkg
+                // Clear the transient block debounce once an overlay actually dismissed so a rapid
+                // retry in the same app (e.g., reopening Reels right after dismissal) is evaluated
+                // immediately instead of waiting out the start-of-block window.
+                timestamps.lastBlockTimestamp = 0L
             }
         )
     }
@@ -112,7 +110,6 @@ internal class ServiceRuntime(
             keywordDetectionHandler = deps.keywordDetectionHandler,
             heartbeatCoordinator = deps.heartbeatCoordinator,
             repository = deps.repository,
-            overlayManager = deps.overlayManager,
             foregroundSessionTracker = foregroundSessionTracker,
             timestamps = timestamps,
             blockedPackages = blockedPackages,

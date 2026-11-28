@@ -1,36 +1,28 @@
 package com.focusguard.app.feature.schedules.ui
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import android.content.Context
-import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.database.entity.ScheduleEntity
 import com.focusguard.app.feature.schedules.ui.components.*
+import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
-
-private val Navy900  = Color(0xFF07140D)
-private val Amber400 = Color(0xFFFBBF24)
-private val White60  = Color(0x99FFFFFF)
-private val White40  = Color(0x66FFFFFF)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,14 +35,10 @@ fun ScheduleScreen(
     onToggleSchedule: (ScheduleEntity, Boolean) -> Unit,
     onChallengeSuccess: (Context) -> Unit = {},
     onCancelChallenge: () -> Unit = {},
-    onCancelPendingChange: (Long) -> Unit = {},
     onActivateChallenge: (ChallengeType, String) -> Unit = { _, _ -> },
-    onDismissAccountability: () -> Unit = {},
-    onBack: () -> Unit = {}
+    onDismissAccountability: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    var isAccessibilityEnabled by remember { mutableStateOf(false) }
-    var isOverlayGranted by remember { mutableStateOf(false) }
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -58,51 +46,40 @@ fun ScheduleScreen(
         uiState.errorMessage?.let { snackbarHostState.showSnackbar(it) }
     }
 
-    fun refreshPermissions() {
-        isAccessibilityEnabled = com.focusguard.app.recovery.AccessibilityRecoveryHelper.isAccessibilityConfiguredInSettings(context)
-        isOverlayGranted = Settings.canDrawOverlays(context)
-    }
-
-    LaunchedEffect(Unit) { refreshPermissions() }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshPermissions()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
+    val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
+    val isOverlayGranted = permissionState.isOverlayGranted
 
     FocusGuardTheme {
+        val c = FocusTheme.colors
         Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = { ScheduleTopBar(count = uiState.schedules.size) },
             floatingActionButton = {
                 FloatingActionButton(
                     onClick = {
-                        refreshPermissions()
+                        permissionState.refresh()
                         if (!isAccessibilityEnabled || !isOverlayGranted) {
                             showPermissionsDialog = true
                         } else {
                             onOpenAddDialog()
                         }
                     },
-                    containerColor = Amber400,
-                    contentColor = Navy900,
+                    containerColor = c.warning,
+                    contentColor = c.onWarning,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.size(56.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Schedule", modifier = Modifier.size(28.dp))
+                    Icon(painter = painterResource(id = FgIcons.Add), contentDescription = "Add Schedule", modifier = Modifier.size(28.dp))
                 }
             },
-            containerColor = Navy900
+            containerColor = c.background
         ) { paddingValues ->
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .background(Brush.verticalGradient(listOf(Navy900, Color(0xFF0F172A), Navy900)))
+                    .background(Brush.verticalGradient(listOf(c.background, c.surface1, c.background)))
             ) {
                 if (uiState.isLoading) {
                     Box(
@@ -113,13 +90,13 @@ fun ScheduleScreen(
                             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            CircularProgressIndicator(color = Amber400)
-                            Text("Loading schedules...", color = White60, fontSize = 13.sp)
+                            CircularProgressIndicator(color = c.warning)
+                            Text("Loading schedules...", color = c.textSecondary, fontSize = 13.sp)
                         }
                     }
                 } else if (uiState.schedules.isEmpty()) {
                     ScheduleEmptyState(onOpenAddDialog = {
-                        refreshPermissions()
+                        permissionState.refresh()
                         if (!isAccessibilityEnabled || !isOverlayGranted) showPermissionsDialog = true else onOpenAddDialog()
                     })
                 } else {
@@ -158,19 +135,20 @@ fun ScheduleScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ScheduleTopBar(count: Int) {
+    val c = FocusTheme.colors
     TopAppBar(
         title = {
             Column {
-                Text(text = "Focus Schedules", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(text = "Focus Schedules", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text(
                     text = if (count == 0) "No schedules active" else "$count schedule${if (count > 1) "s" else ""} configured",
-                    color = if (count > 0) Amber400 else White60,
+                    color = if (count > 0) c.warning else c.textSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Navy900)
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = c.background)
     )
 }
 
@@ -180,6 +158,7 @@ private fun ScheduleList(
     onToggleSchedule: (ScheduleEntity, Boolean) -> Unit,
     onDeleteSchedule: (Long, String) -> Unit
 ) {
+    val c = FocusTheme.colors
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -188,7 +167,7 @@ private fun ScheduleList(
         item {
             Text(
                 text = "ACTIVE SCHEDULES (${schedules.size})",
-                color = White40,
+                color = c.textMuted,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,

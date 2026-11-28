@@ -1,4 +1,5 @@
 package com.focusguard.app.feature.home.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
 
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,10 +11,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryAlert
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -22,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.focusguard.app.feature.home.ui.HomeUiState
 import com.focusguard.app.utils.BatteryOptimizationHelper
+import com.focusguard.app.utils.OemCompatibility
 
 /**
  * =========================================================================================
@@ -56,8 +54,7 @@ fun MissingPermissionsCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val isProblematicOem = remember { BatteryOptimizationHelper.isProblematicOem() }
-    val oemActionSummary = remember { BatteryOptimizationHelper.getOemActionSummary() }
+    val oemProfile = remember { OemCompatibility.getGuidanceProfile(context) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -76,7 +73,7 @@ fun MissingPermissionsCard(
             exit = shrinkVertically(tween(200)) + fadeOut(tween(200))
         ) {
             SmallPermissionAlertCard(
-                icon = Icons.Default.Layers,
+                icon = FgIcons.Layers,
                 accentColor = Color(0xFFF59E0B),
                 title = "Display Over Other Apps OFF",
                 subtitle = "Block screen cannot appear over apps",
@@ -127,15 +124,15 @@ fun MissingPermissionsCard(
             )
         }
 
-        // ── 2.5 USAGE ACCESS (AMBER) ──
+        // ── 2.5 USAGE ACCESS (AMBER - Just-In-Time: only warn when Time Limits are configured) ──
         val isUsageGranted = uiState.isUsageAccessGranted || uiState.permissionStatus.isUsageAccessGranted
         AnimatedVisibility(
-            visible = !isUsageGranted,
+            visible = !isUsageGranted && uiState.activeTimeLimitsCount > 0,
             enter = expandVertically(tween(250)) + fadeIn(tween(250)),
             exit = shrinkVertically(tween(200)) + fadeOut(tween(200))
         ) {
             SmallPermissionAlertCard(
-                icon = Icons.Default.Timer,
+                icon = FgIcons.Timer,
                 accentColor = Color(0xFFF59E0B),
                 title = "Usage Access is OFF",
                 subtitle = "Required to accurately track daily app time limits",
@@ -162,7 +159,7 @@ fun MissingPermissionsCard(
         // ── 3. OEM AUTO-START & BATTERY RESTRICTION SHIELD ──
         val isBatteryExempt = uiState.isBatteryOptimizationIgnored ||
                 uiState.permissionStatus.isBatteryOptimizationIgnored ||
-                BatteryOptimizationHelper.isBatteryOptimizationIgnored(context)
+                OemCompatibility.isBatteryOptimizationIgnored(context)
 
         val isOemShieldNeeded = !isBatteryExempt
 
@@ -172,10 +169,14 @@ fun MissingPermissionsCard(
             exit = shrinkVertically(tween(200)) + fadeOut(tween(200))
         ) {
             SmallPermissionAlertCard(
-                icon = Icons.Default.BatteryAlert,
+                icon = FgIcons.BatteryAlert,
                 accentColor = Color(0xFFF59E0B),
-                title = BatteryOptimizationHelper.getOemProtectionTitle(),
-                subtitle = if (isProblematicOem) oemActionSummary else "Allow unrestricted background power so blocking stays active",
+                title = oemProfile.protectionTitle,
+                subtitle = if (oemProfile.requiresSpecialBackgroundConfig) {
+                    oemProfile.actionSummary
+                } else {
+                    "Allow unrestricted background power so blocking stays active"
+                },
                 buttonText = "Settings",
                 onClick = {
                     BatteryOptimizationHelper.openDirectBatterySettings(context)

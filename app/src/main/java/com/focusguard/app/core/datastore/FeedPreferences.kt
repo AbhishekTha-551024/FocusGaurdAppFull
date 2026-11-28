@@ -53,6 +53,10 @@ class FeedPreferences @Inject constructor(
         it[PreferenceKeys.ADULT_CONTENT_BLOCK_ENABLED] ?: false
     }
 
+    val showExactMatchedWord: Flow<Boolean> = dataStore.data.map {
+        it[PreferenceKeys.SHOW_EXACT_MATCHED_WORD] ?: false
+    }
+
     // ── Synchronous 0ms RAM Snapshot Getters ──
     val syncShortsReelsBlockEnabled: Boolean
         get() = syncPrefs.getBoolean("shorts_reels_block_enabled", false)
@@ -80,6 +84,9 @@ class FeedPreferences @Inject constructor(
 
     val syncAdultContentBlockEnabled: Boolean
         get() = syncPrefs.getBoolean("adult_content_block_enabled", false)
+
+    val syncShowExactMatchedWord: Boolean
+        get() = syncPrefs.getBoolean("show_exact_matched_word", false)
 
     suspend fun setShortsReelsBlockEnabled(enabled: Boolean) {
         syncPrefs.edit()
@@ -158,6 +165,11 @@ class FeedPreferences @Inject constructor(
     suspend fun setAdultContentBlockEnabled(enabled: Boolean) {
         syncPrefs.edit().putBoolean("adult_content_block_enabled", enabled).apply()
         dataStore.edit { it[PreferenceKeys.ADULT_CONTENT_BLOCK_ENABLED] = enabled }
+    }
+
+    suspend fun setShowExactMatchedWord(enabled: Boolean) {
+        syncPrefs.edit().putBoolean("show_exact_matched_word", enabled).apply()
+        dataStore.edit { it[PreferenceKeys.SHOW_EXACT_MATCHED_WORD] = enabled }
     }
 }
 

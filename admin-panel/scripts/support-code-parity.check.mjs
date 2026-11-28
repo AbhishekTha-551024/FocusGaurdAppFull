@@ -1,6 +1,6 @@
 // Temporary Kotlin<->JS parity harness for the support-code scheme.
 // Golden values were produced with node crypto under the same test secret the Kotlin unit test uses.
-import { generateSupportCode, normalizeDeviceId, isWellFormedDeviceId, isDateWithinGraceWindow, getAcceptableDates } from './src/crypto/codeGenerator.js';
+import { generateSupportCode, normalizeDeviceId, isWellFormedDeviceId, isDateWithinGraceWindow, getAcceptableDates } from '../src/crypto/codeGenerator.js';
 
 const SECRET = 'SupportCodeEngineTest#LocalSecret#0000';
 const DEV = 'FG-8821-4902';

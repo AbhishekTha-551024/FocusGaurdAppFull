@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0B0F1A</color>
-    <color name="app_background">#07140D</color>
-    <color name="splash_background">#07140D</color>
+    <color name="ic_launcher_background">#08080A</color>
+    <color name="app_background">#F3F5F8</color>
+    <color name="splash_background">#F3F5F8</color>
+    <color name="splash_disc_fill">#FFFFFF</color>
+    <color name="splash_accent">#076A85</color>
+    <color name="splash_shield_fill">#E0F3F9</color>
+    <color name="splash_check">#0D141C</color>
 </resources>

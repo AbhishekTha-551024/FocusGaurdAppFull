@@ -6,7 +6,8 @@ import com.focusguard.app.core.engine.RulesSnapshotHolder
 import com.focusguard.app.core.model.BlockDecision
 import com.focusguard.app.core.model.EventContext
 import com.focusguard.app.data.repository.FocusGuardRepository
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.usage.ScheduleEvaluator
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,16 +16,12 @@ sealed interface HardBlockResult {
     data object CallSurfaceAllowed : HardBlockResult
 
     data class Block(
-        val blockType: OverlayBlockType,
-        val reason: String,
-        val targetName: String,
-        val description: String,
+        val blockReason: BlockReason,
         val isLimit: Boolean,
         val isSched: Boolean
     ) : HardBlockResult
 
     data object Clear : HardBlockResult
-    data object HardBlockedButAllowed : HardBlockResult
 }
 
 @Singleton
@@ -67,37 +64,36 @@ class HardBlockHandler @Inject constructor(
 
         if (isHardBlocked || isTimeLimitExceeded || scheduleBlock != null) {
             val appLabel = getCachedAppLabel(pkg)
+            val appInfo = TriggerAppInfo(pkg, appLabel)
             val isLimit = !isHardBlocked && isTimeLimitExceeded && scheduleBlock == null
             val isSched = scheduleBlock != null && !isHardBlocked
-            val limitEntity = if (isLimit) repository.getFastTimeLimits()[pkg.lowercase()] else null
-            val limitMins = limitEntity?.dailyLimitMinutes ?: 0
+            val limitMins = if (isLimit) {
+                repository.getFastTimeLimits()[pkg.lowercase()]?.dailyLimitMinutes ?: 0
+            } else 0
 
-            val blockType = when {
-                isSched -> OverlayBlockType.SCHEDULE_BLOCK
-                isLimit -> OverlayBlockType.TIME_LIMIT_BLOCK
-                else -> OverlayBlockType.APP_BLOCK
-            }
-            val reason = when {
-                isSched -> "Focus Schedule Active: ${scheduleBlock?.scheduleTitle ?: "Scheduled"}"
-                isLimit -> "Daily Time Limit Exceeded: $appLabel"
-                else -> "App Blocked: $appLabel"
-            }
-            val description = when {
-                isSched -> "Blocked by Focus Schedule '${scheduleBlock?.scheduleTitle}' until ${scheduleBlock?.endTimeFormatted}."
-                isLimit -> "Daily cap of $limitMins min reached. Resets at midnight."
-                else -> "This app is in your FocusGuard blocklist. Take a breath and stay on track!"
+            val reason: BlockReason = when {
+                scheduleBlock != null && !isHardBlocked -> BlockReason.ScheduleBlock(
+                    sourceApp = appInfo,
+                    scheduleName = scheduleBlock.scheduleTitle,
+                    endsAtHour24 = scheduleBlock.endMinute / 60,
+                    endsAtMinute = scheduleBlock.endMinute % 60
+                )
+                isLimit -> BlockReason.TimeLimitReached(
+                    sourceApp = appInfo,
+                    limitMinutes = limitMins,
+                    usedMinutes = null,
+                    resetsAtEpochMs = 0L
+                )
+                else -> BlockReason.HardBlockedApp(sourceApp = appInfo)
             }
 
             return HardBlockResult.Block(
-                blockType = blockType,
-                reason = reason,
-                targetName = appLabel,
-                description = description,
+                blockReason = reason,
                 isLimit = isLimit,
                 isSched = isSched
             )
         }
 
-        return if (isHardBlocked) HardBlockResult.HardBlockedButAllowed else HardBlockResult.Clear
+        return HardBlockResult.Clear
     }
 }

@@ -32,6 +32,8 @@
 
 package com.focusguard.app.overlay.mindful
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
+
 import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
@@ -48,8 +50,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -66,14 +66,6 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.security.IntentValidationEngine
 import com.focusguard.app.security.IntentValidationResult
 import kotlinx.coroutines.delay
-
-internal val OLED_BG = Color(0xFF040D08)
-internal val CARD_BG = Color(0xEE0B1F15)
-internal val EMERALD_500 = Color(0xFF22C55E)
-internal val EMERALD_400 = Color(0xFF4ADE80)
-internal val MINT_GLOW = Color(0xFF10B981)
-internal val AMBER_400 = Color(0xFFFBBF24)
-internal val ROSE_400 = Color(0xFFFB7185)
 
 enum class MindfulPhase {
     BREATHING,
@@ -92,6 +84,7 @@ fun MindfulBreathingContent(
     onWalkAway: () -> Unit
 ) {
     val context = LocalContext.current
+    val c = FocusTheme.colors
     var currentPhase by remember { mutableStateOf(MindfulPhase.BREATHING) }
     var countdownSeconds by remember { mutableIntStateOf(breathingDurationSeconds) }
 
@@ -147,7 +140,7 @@ fun MindfulBreathingContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OLED_BG),
+            .background(c.background),
         contentAlignment = Alignment.Center
     ) {
         AnimatedContent(

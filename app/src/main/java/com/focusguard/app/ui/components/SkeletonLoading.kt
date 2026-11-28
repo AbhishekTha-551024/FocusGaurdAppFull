@@ -1,5 +1,6 @@
-﻿package com.focusguard.app.ui.components
+package com.focusguard.app.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -12,13 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-
-private val SkeletonBase      = Color(0xFF0E2419)
-private val SkeletonHighlight = Color(0xFF163827)
-private val SkeletonShimmer   = Color(0xFF1E4A32)
 
 /**
  * FocusGuard Shimmer Skeleton System
@@ -31,6 +27,7 @@ private val SkeletonShimmer   = Color(0xFF1E4A32)
 /** Animated shimmer brush — use as background for any placeholder shape. */
 @Composable
 fun shimmerBrush(): Brush {
+    val c = FocusTheme.colors
     val transition = rememberInfiniteTransition(label = "shimmer")
     val translateAnim by transition.animateFloat(
         initialValue = 0f,
@@ -42,9 +39,9 @@ fun shimmerBrush(): Brush {
         label = "shimmer_translate"
     )
     return Brush.linearGradient(
-        colors = listOf(SkeletonBase, SkeletonHighlight, SkeletonShimmer, SkeletonHighlight, SkeletonBase),
+        colors = listOf(c.surface1, c.surface2, c.surface3, c.surface2, c.surface1),
         start = Offset(translateAnim - 200f, 0f),
-        end   = Offset(translateAnim + 200f, 0f)
+        end = Offset(translateAnim + 200f, 0f)
     )
 }
 
@@ -63,11 +60,12 @@ fun SkeletonBox(modifier: Modifier = Modifier, height: Dp = 16.dp, width: Dp? = 
 /** Skeleton for a single app list row: [Icon] [Name/Package] [Toggle] */
 @Composable
 fun AppListSkeletonItem(modifier: Modifier = Modifier) {
+    val c = FocusTheme.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(SkeletonBase)
+            .background(c.surface1)
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -83,29 +81,12 @@ fun AppListSkeletonItem(modifier: Modifier = Modifier) {
 
 /** Full skeleton list with [count] rows. Use on AppBlocker/TimeLimits/Schedules during load. */
 @Composable
-fun AppListSkeleton(count: Int = 8, modifier: Modifier = Modifier) {
+fun AppListSkeleton(modifier: Modifier = Modifier, count: Int = 8) {
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         SkeletonBox(height = 12.dp, width = 90.dp, cornerRadius = 6.dp)
         repeat(count) { AppListSkeletonItem() }
-    }
-}
-
-/** Skeleton for a home screen card. */
-@Composable
-fun HomeCardSkeleton(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(SkeletonBase).padding(20.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(36.dp).clip(CircleShape).background(shimmerBrush()))
-                SkeletonBox(height = 16.dp, width = 140.dp)
-            }
-            SkeletonBox(height = 32.dp, width = 60.dp, cornerRadius = 10.dp)
-            SkeletonBox(height = 12.dp, width = 200.dp)
-        }
     }
 }

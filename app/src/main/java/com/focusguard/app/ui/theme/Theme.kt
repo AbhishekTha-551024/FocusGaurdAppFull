@@ -3,6 +3,7 @@ package com.focusguard.app.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.focusguard.app.domain.model.ThemeMode
 
 val Forest950 = com.focusguard.app.core.designsystem.theme.Forest950
 val Forest900 = com.focusguard.app.core.designsystem.theme.Forest900
@@ -30,10 +31,20 @@ val Indigo300 = Emerald400
 val FocusGuardDarkColors get() = com.focusguard.app.core.designsystem.theme.FocusGuardDarkColors
 val InterFontFamily get() = com.focusguard.app.core.designsystem.theme.InterFontFamily
 val FocusGuardTypography get() = com.focusguard.app.core.designsystem.theme.FocusGuardTypography
+val FocusTheme get() = com.focusguard.app.core.designsystem.theme.FocusTheme
+val FocusTimeDisplayStyle get() = com.focusguard.app.core.designsystem.theme.FocusTimeDisplayStyle
+
+val FocusTimeMediumStyle get() = com.focusguard.app.core.designsystem.theme.FocusTimeMediumStyle
 
 @Composable
-fun FocusGuardTheme(content: @Composable () -> Unit) {
-    com.focusguard.app.core.designsystem.theme.FocusGuardTheme(content = content)
+fun FocusGuardTheme(
+    themeMode: ThemeMode? = null,
+    content: @Composable () -> Unit
+) {
+    com.focusguard.app.core.designsystem.theme.FocusGuardTheme(
+        themeMode = themeMode,
+        content = content
+    )
 }
 
 val MaterialTheme.successColor: Color

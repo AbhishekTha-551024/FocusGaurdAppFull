@@ -1,18 +1,17 @@
 package com.focusguard.app.feature.schedules.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import android.app.TimePickerDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,23 +23,13 @@ import com.focusguard.app.core.common.validator.ValidationResult
 import com.focusguard.app.core.model.AppInfo
 import java.util.Calendar
 
-private val Navy900    = Color(0xFF07140D)
-private val Navy800    = Color(0xFF0E2419)
-private val Navy700    = Color(0xFF163827)
-private val Emerald400 = Color(0xFF4ADE80)
-private val Amber400   = Color(0xFFFBBF24)
-private val Rose400    = Color(0xFFFB7185)
-private val Success    = Color(0xFF34D399)
-private val White90    = Color(0xE6FFFFFF)
-private val White60    = Color(0x99FFFFFF)
-private val White40    = Color(0x66FFFFFF)
-
 @Composable
 fun AddCustomScheduleDialog(
     installedApps: List<AppInfo>,
     onDismiss: () -> Unit,
     onConfirm: (title: String, targetPackage: String?, appLabel: String?, daysMask: Int, startMin: Int, endMin: Int) -> Unit
 ) {
+    val c = FocusTheme.colors
     val context = LocalContext.current
     val currentCal = remember { Calendar.getInstance() }
     val currentHour = currentCal.get(Calendar.HOUR_OF_DAY)
@@ -66,8 +55,8 @@ fun AddCustomScheduleDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Navy800),
-            border = BorderStroke(1.5.dp, Amber400.copy(alpha = 0.5f)),
+            colors = CardDefaults.cardColors(containerColor = c.surface1),
+            border = BorderStroke(1.5.dp, c.warning.copy(alpha = 0.5f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -81,8 +70,8 @@ fun AddCustomScheduleDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Create Focus Schedule", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Icon(imageVector = Icons.Default.Schedule, contentDescription = null, tint = Emerald400, modifier = Modifier.size(22.dp))
+                    Text("Create Focus Schedule", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Icon(painter = painterResource(id = FgIcons.Schedule), contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
                 }
 
                 SchedulePresetsRow(
@@ -97,21 +86,21 @@ fun AddCustomScheduleDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    placeholder = { Text("Schedule name (e.g. Work Focus)", color = White40, fontSize = 13.sp) },
+                    placeholder = { Text("Schedule name (e.g. Work Focus)", color = c.textMuted, fontSize = 13.sp) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     isError = isTitleError,
                     supportingText = if (isTitleError && titleErrorMessage != null) {
-                        { Text(titleErrorMessage, color = Rose400, fontSize = 11.5.sp) }
+                        { Text(titleErrorMessage, color = c.danger, fontSize = 11.5.sp) }
                     } else null,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Navy700,
-                        unfocusedContainerColor = Navy700,
-                        focusedBorderColor = Emerald400,
-                        unfocusedBorderColor = if (title.isBlank()) Color(0x664ADE80) else Color(0x334ADE80),
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        errorBorderColor = Rose400
+                        focusedContainerColor = c.surface2,
+                        unfocusedContainerColor = c.surface2,
+                        focusedBorderColor = c.accent,
+                        unfocusedBorderColor = if (title.isBlank()) c.accentBorder else c.borderStrong,
+                        focusedTextColor = c.textPrimary,
+                        unfocusedTextColor = c.textPrimary,
+                        errorBorderColor = c.danger
                     ),
                     singleLine = true
                 )
@@ -141,7 +130,7 @@ fun AddCustomScheduleDialog(
                 if (!hasValidWindow) {
                     Text(
                         "Start and end times must be different.",
-                        color = Rose400,
+                        color = c.danger,
                         fontSize = 11.5.sp
                     )
                 }
@@ -155,14 +144,14 @@ fun AddCustomScheduleDialog(
                         modifier = Modifier.weight(1f).height(42.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Cancel", color = White60, fontSize = 13.sp)
+                        Text("Cancel", color = c.textSecondary, fontSize = 13.sp)
                     }
                     Button(
                         onClick = { if (title.trim().isNotBlank()) showConfirmScheduleDialog = true },
                         enabled = isValid,
                         modifier = Modifier.weight(1f).height(42.dp),
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Amber400, contentColor = Navy900)
+                        colors = ButtonDefaults.buttonColors(containerColor = c.warning, contentColor = c.onWarning)
                     ) {
                         Text("Save", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
@@ -201,12 +190,13 @@ private fun ScheduleAllowedAppsTrigger(
     allowedCount: Int,
     onClick: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Apps Allowed (whitelist):", color = White90, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text("Apps Allowed (whitelist):", color = c.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         androidx.compose.material3.Surface(
             shape = RoundedCornerShape(10.dp),
-            color = Navy700,
-            border = BorderStroke(1.dp, Success.copy(alpha = 0.4f)),
+            color = c.surface2,
+            border = BorderStroke(1.dp, c.success.copy(alpha = 0.4f)),
             modifier = Modifier.fillMaxWidth().clickable { onClick() }
         ) {
             Row(
@@ -214,17 +204,17 @@ private fun ScheduleAllowedAppsTrigger(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Success, modifier = Modifier.size(16.dp))
+                Icon(painter = painterResource(id = FgIcons.CheckCircle), contentDescription = null, tint = c.success, modifier = Modifier.size(16.dp))
                 Text(
                     text = if (allowedCount == 0) "Block all apps · Tap to allow exceptions" else "$allowedCount apps allowed",
-                    color = if (allowedCount == 0) Color.White else Success,
+                    color = if (allowedCount == 0) c.textPrimary else c.success,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Text("Select ▾", color = Success, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                Text("Select ▾", color = c.success, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -236,26 +226,27 @@ private fun ScheduleConfirmDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
+    val c = FocusTheme.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(imageVector = Icons.Default.Schedule, contentDescription = null, tint = Amber400, modifier = Modifier.size(22.dp))
-                Text("Activate Focus Schedule?", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Icon(painter = painterResource(id = FgIcons.Schedule), contentDescription = null, tint = c.warning, modifier = Modifier.size(22.dp))
+                Text("Activate Focus Schedule?", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(text = "Schedule \"$title\" will automatically lock distracting apps during the selected hours.", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
+                Text(text = "Schedule \"$title\" will automatically lock distracting apps during the selected hours.", color = c.textPrimary, fontSize = 13.sp)
                 androidx.compose.material3.Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Amber400.copy(alpha = 0.15f),
-                    border = BorderStroke(0.8.dp, Amber400.copy(alpha = 0.4f)),
+                    color = c.warningSoft,
+                    border = BorderStroke(0.8.dp, c.warning.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(text = "🔒 Protected Schedule: Modifying, disabling, or deleting this schedule during active hours will require completing your Accountability Challenge.", color = Amber400, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(10.dp))
+                    Text(text = "Protected Schedule: Modifying, disabling, or deleting this schedule during active hours will require completing your Accountability Challenge.", color = c.warning, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(10.dp))
                 }
-                Text("Do you want to confirm activating this schedule?", color = White60, fontSize = 12.sp)
+                Text("Do you want to confirm activating this schedule?", color = c.textSecondary, fontSize = 12.sp)
             }
         },
         confirmButton = {
@@ -269,15 +260,15 @@ private fun ScheduleConfirmDialog(
                     }
                 },
                 enabled = !isSubmitting,
-                colors = ButtonDefaults.buttonColors(containerColor = Amber400, contentColor = Navy900)
+                colors = ButtonDefaults.buttonColors(containerColor = c.warning, contentColor = c.onWarning)
             ) {
                 Text("Confirm & Activate", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = White60) }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = c.textSecondary) }
         },
-        containerColor = Navy800,
+        containerColor = c.surface1,
         shape = RoundedCornerShape(18.dp)
     )
 }

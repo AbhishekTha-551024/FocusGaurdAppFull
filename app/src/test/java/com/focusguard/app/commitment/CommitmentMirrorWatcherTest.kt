@@ -102,7 +102,7 @@ class CommitmentMirrorWatcherTest {
 
         local.armLocally(days = 14, expiresInMs = 14 * dayMs())
         advanceUntilIdle()
-        local.armLocally(days = 14, expiresInMs = 14 * dayMs())
+        local.replayIdentical()
         advanceUntilIdle()
 
         assertEquals(1, locks.writes.size)

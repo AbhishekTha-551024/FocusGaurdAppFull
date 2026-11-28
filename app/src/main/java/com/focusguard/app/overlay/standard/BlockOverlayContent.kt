@@ -1,30 +1,9 @@
-/**
- * =====================================================================
- * FILE: BlockOverlayContent.kt
- * PACKAGE: com.focusguard.app.overlay.standard
- * =====================================================================
- * 
- * 📌 OVERVIEW (YE FILE KYA KARTI HAI?):
- * Ye file Standard Full-Screen Blocking Overlay ka primary Composable Screen hai.
- * Jab bhi koi app, keyword, schedule, time limit, reel, ya uninstall tamper
- * detect hota hai, ye screen background wallpaper/preset, countdown timer,
- * context messages, aur Close button render karti hai.
- *
- * 🏗️ UI ARCHITECTURE (3 LAYERS):
- * - Layer 1: Background image (custom user photo) ya preset vertical gradient.
- * - Layer 2: Glassmorphism scrim with custom dim alpha overlay.
- * - Layer 3: Central Countdown ring, violation context badges, Close button,
- *   aur calming motivational breathing line.
- *
- * Text/heading resolution lives in BlockOverlayText.kt, the center stack in
- * BlockOverlayCenter.kt and the exit button in BlockOverlayWidgets.kt.
- * =====================================================================
- */
-
 package com.focusguard.app.overlay.standard
 
 import android.graphics.Bitmap
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -39,52 +18,44 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
+import com.focusguard.app.core.designsystem.theme.FocusTheme
+import com.focusguard.app.core.designsystem.theme.LocalFocusColors
+import com.focusguard.app.domain.model.BlockPrimaryAction
+import com.focusguard.app.domain.model.BlockSecondaryAction
+import com.focusguard.app.overlay.manager.ActiveBlockOverlayState
 
-/**
- * Screens shorter than this (landscape phones, foldables in side-by-side) get the compact
- * shield: tighter spacing and no breathing-dots footer, so the exit button stays on screen.
- */
 private val COMPACT_SHIELD_HEIGHT: Dp = 520.dp
 
 @Composable
 fun BlockOverlayContent(
-    durationSeconds: Int,
-    blockType: OverlayBlockType,
-    targetName: String,
-    contextLine: String? = null,
-    customMessage: String? = null,
+    activeState: ActiveBlockOverlayState,
     wallpaperBitmap: Bitmap? = null,
     presetId: Int = 0,
     dimAlpha: Float = 0.55f,
-    /**
-     * When true the shield does NOT auto-dismiss at the end of the countdown. It stays over
-     * the blocked app until the service sees the user leave it (or taps "Leave this app").
-     * This is what keeps a blocked app unusable instead of usable again after 5 seconds.
-     */
-    holdUntilForegroundChanges: Boolean = false,
-    onDismiss: () -> Unit = {}
+    onDismiss: () -> Unit = {},
+    onGoBack: () -> Unit = onDismiss
 ) {
-    val heading = remember(blockType, targetName) { resolveHeading(blockType, targetName) }
-    val accentColor = heading.accentColor
-    val resolvedDescription = remember(blockType, contextLine, targetName) {
-        resolveDescription(blockType, contextLine, targetName)
-    }
-    val preset = OVERLAY_PRESETS.getOrElse(presetId) { OVERLAY_PRESETS[0] }
+    val request = activeState.request
+    val model = activeState.model
+    val durationSeconds = request.durationSeconds
+    val holdUntilForegroundChanges = request.holdUntilForegroundChanges
+    val customMessage = request.customMessage
 
-    // Countdown and animation state
-    val secondsLeft = remember(durationSeconds) { mutableIntStateOf(durationSeconds) }
-    val isTimeUp = remember(durationSeconds) { mutableStateOf(durationSeconds <= 0) }
-    val animatedProgress = remember(durationSeconds) { Animatable(1.0f) }
+    val secondsLeft = remember(activeState.revision) { mutableIntStateOf(durationSeconds) }
+    val isTimeUp = remember(activeState.revision) { mutableStateOf(durationSeconds <= 0) }
+    val animatedProgress = remember(activeState.revision) { Animatable(1.0f) }
 
-    // 1. Arc smooth 120 FPS animation (runs only in Draw phase for maximum hardware acceleration)
-    LaunchedEffect(durationSeconds) {
+    LaunchedEffect(activeState.revision, durationSeconds) {
         if (durationSeconds > 0) {
+            animatedProgress.snapTo(1.0f)
             animatedProgress.animateTo(
                 targetValue = 0f,
                 animationSpec = tween(
@@ -97,8 +68,7 @@ fun BlockOverlayContent(
         }
     }
 
-    // 2. Reliable 1-second countdown loop (updates secondsLeft and enables the exit button)
-    LaunchedEffect(durationSeconds) {
+    LaunchedEffect(activeState.revision, durationSeconds, holdUntilForegroundChanges) {
         if (durationSeconds > 0) {
             for (sec in durationSeconds downTo 1) {
                 secondsLeft.intValue = sec
@@ -107,128 +77,135 @@ fun BlockOverlayContent(
         }
         secondsLeft.intValue = 0
         isTimeUp.value = true
-        // Auto-dismiss after 600ms grace period for transient blocks (reels, keyword, tamper).
-        // Held block shields stay mounted while the blocked app is still in the foreground.
         if (!holdUntilForegroundChanges) {
             kotlinx.coroutines.delay(600L)
             onDismiss()
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        event.changes.forEach { it.consume() }
-                    }
-                }
-            }
-    ) {
+    val useDarkPhotoSurface = (wallpaperBitmap != null && !wallpaperBitmap.isRecycled) || presetId != 0
+    val overlayColors = if (useDarkPhotoSurface) FocusObsidianColors else FocusTheme.colors
 
-        // ── LAYER 1: Background (custom image OR preset gradient) ──────────────
-        if (wallpaperBitmap != null && !wallpaperBitmap.isRecycled) {
-            Image(
-                bitmap = wallpaperBitmap.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(preset.gradient)
-                    )
-            )
-        }
+    CompositionLocalProvider(LocalFocusColors provides overlayColors) {
+        val c = FocusTheme.colors
+        val accentColor = resolveAccentColor(model.severity)
+        val icon = resolveSeverityIcon(request.reason)
+        val preset = OVERLAY_PRESETS.getOrElse(presetId) { OVERLAY_PRESETS[0] }
 
-        // ── LAYER 2: Glassmorphism scrim ──────────────────────────────────────
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.Black.copy(alpha = dimAlpha * 0.7f),
-                            Color.Black.copy(alpha = dimAlpha),
-                            Color.Black.copy(alpha = dimAlpha * 0.9f)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            event.changes.forEach { it.consume() }
+                        }
+                    }
+                }
+        ) {
+            if (wallpaperBitmap != null && !wallpaperBitmap.isRecycled) {
+                Image(
+                    bitmap = wallpaperBitmap.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else if (presetId == 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(listOf(c.background, c.surface1, c.background)))
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(preset.gradient))
+                )
+            }
+
+            if (useDarkPhotoSurface) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Black.copy(alpha = dimAlpha * 0.7f),
+                                    Color.Black.copy(alpha = dimAlpha),
+                                    Color.Black.copy(alpha = dimAlpha * 0.9f)
+                                )
+                            )
                         )
+                )
+            }
+
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val compact = maxHeight < COMPACT_SHIELD_HEIGHT
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(
+                            horizontal = if (compact) 20.dp else 28.dp,
+                            vertical = if (compact) 16.dp else 40.dp
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    BlockOverlayCenter(
+                        revision = activeState.revision,
+                        model = model,
+                        accentColor = accentColor,
+                        icon = icon,
+                        secondsLeft = secondsLeft.intValue,
+                        progressProvider = { animatedProgress.value },
+                        compact = compact
                     )
-                )
-        )
 
-        // ── LAYER 3: Content ──────────────────────────────────────────────────
-        // heightIn(min = maxHeight) keeps the stack centered whenever it fits, while the
-        // scroll keeps the exit button reachable on short/landscape screens and at large
-        // font scales instead of clipping it off the bottom of the shield.
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val compact = maxHeight < COMPACT_SHIELD_HEIGHT
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight)
-                    .padding(
-                        horizontal = if (compact) 24.dp else 32.dp,
-                        vertical = if (compact) 16.dp else 48.dp
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
+                    Spacer(Modifier.height(if (compact) 14.dp else 24.dp))
 
-                BlockOverlayCenter(
-                    heading = heading,
-                    blockType = blockType,
-                    targetName = targetName,
-                    resolvedDescription = resolvedDescription,
-                    secondsLeft = secondsLeft.intValue,
-                    progressProvider = { animatedProgress.value },
-                    compact = compact
-                )
+                    val primaryLabel = when {
+                        !isTimeUp.value -> stringResource(R.string.block_action_wait_seconds, secondsLeft.intValue)
+                        holdUntilForegroundChanges || model.primaryAction == BlockPrimaryAction.LEAVE_APP ->
+                            stringResource(R.string.block_action_leave_app)
+                        else -> stringResource(R.string.block_action_close_overlay)
+                    }
 
-                Spacer(Modifier.height(if (compact) 14.dp else 28.dp))
+                    BlockExitButton(
+                        enabled = isTimeUp.value,
+                        label = primaryLabel,
+                        accentColor = accentColor,
+                        onClick = onDismiss
+                    )
 
-                // Exit / Close Overlay Button
-                // Locked while countdown is active; enabled as soon as time is up!
-                BlockExitButton(
-                    enabled = isTimeUp.value,
-                    label = when {
-                        !isTimeUp.value -> "Wait (${secondsLeft.intValue}s)"
-                        holdUntilForegroundChanges -> "Leave this app"
-                        else -> "Close Overlay"
-                    },
-                    accentColor = accentColor,
-                    onClick = onDismiss
-                )
-
-                if (!compact) {
-                    Spacer(Modifier.height(20.dp))
-
-                    // BOTTOM: Motivational breathing line or user custom message
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(horizontal = 24.dp)
-                    ) {
-                        BreathingDots(accentColor = accentColor)
-                        Text(
-                            text = when {
-                                !customMessage.isNullOrBlank() -> customMessage
-                                isTimeUp.value && holdUntilForegroundChanges ->
-                                    "Blocked while this app is open. Tap 'Leave this app' when you're ready."
-                                isTimeUp.value -> "Time complete. Tap 'Close Overlay' to return."
-                                else -> "Take a breath. Resetting your focus..."
-                            },
-                            color = if (!customMessage.isNullOrBlank() || isTimeUp.value) Color.White.copy(alpha = 0.85f) else White40,
-                            fontSize = if (!customMessage.isNullOrBlank() || isTimeUp.value) 13.sp else 12.sp,
-                            fontWeight = if (!customMessage.isNullOrBlank() || isTimeUp.value) FontWeight.Medium else FontWeight.Normal,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 20.sp
+                    if (isTimeUp.value && model.secondaryAction == BlockSecondaryAction.GO_BACK) {
+                        Spacer(Modifier.height(10.dp))
+                        BlockSecondaryActionButton(
+                            label = stringResource(R.string.block_action_go_back),
+                            onClick = onGoBack
                         )
+                    }
+
+                    if (!compact && !customMessage.isNullOrBlank()) {
+                        Spacer(Modifier.height(16.dp))
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        ) {
+                            BreathingDots(accentColor = accentColor)
+                            Text(
+                                text = customMessage,
+                                color = c.textPrimary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = TextAlign.Center,
+                                lineHeight = 19.sp
+                            )
+                        }
                     }
                 }
             }

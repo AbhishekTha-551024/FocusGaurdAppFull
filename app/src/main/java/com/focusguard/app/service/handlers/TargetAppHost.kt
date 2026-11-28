@@ -1,7 +1,7 @@
 package com.focusguard.app.service.handlers
 
 import android.view.accessibility.AccessibilityNodeInfo
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.domain.model.BlockReason
 
 /**
  * Host interface providing service-bound capabilities to [TargetAppPipeline].
@@ -10,13 +10,7 @@ import com.focusguard.app.overlay.manager.OverlayBlockType
 interface TargetAppHost {
     fun currentRoot(): AccessibilityNodeInfo?
     fun cachedAppLabel(pkg: String): String
-    fun triggerBlock(
-        sourcePackage: String,
-        reason: String,
-        blockType: OverlayBlockType = OverlayBlockType.UNINSTALL_ATTEMPT,
-        targetName: String = "FocusGuard Protection",
-        description: String = "Action is protected by friction delay."
-    )
+    fun triggerBlock(reason: BlockReason)
     fun forceCloseApp(pkg: String)
     fun isOverlayShowing(): Boolean
 }

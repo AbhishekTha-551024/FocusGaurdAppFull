@@ -1,18 +1,18 @@
 package com.focusguard.app.feature.session.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LockClock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -24,17 +24,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Forest900 = Color(0xFF07140D)
-private val Emerald500 = Color(0xFF22C55E)
-private val Emerald400 = Color(0xFF4ADE80)
-private val TextMuted = Color(0x99FFFFFF)
-
 @Composable
 fun CustomFocusClockDialog(
     initialMinutes: Int,
     onConfirmDuration: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     val haptic = LocalHapticFeedback.current
     val safeInitial = initialMinutes.coerceIn(1, 1440)
     var selectedHours by remember { mutableIntStateOf(safeInitial / 60) }
@@ -52,8 +48,8 @@ fun CustomFocusClockDialog(
     ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = Forest900,
-            border = BorderStroke(1.dp, Brush.linearGradient(listOf(Color(0x5522C55E), Color(0x22FBBF24)))),
+            color = c.surface1,
+            border = BorderStroke(1.dp, Brush.linearGradient(listOf(c.accentBorder, c.warning.copy(alpha = 0.25f)))),
             modifier = Modifier
                 .fillMaxWidth(0.94f)
                 .wrapContentHeight()
@@ -112,17 +108,18 @@ fun CustomFocusClockDialog(
 
 @Composable
 private fun ClockHeader() {
+    val c = FocusTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.LockClock, contentDescription = null, tint = Emerald400, modifier = Modifier.size(24.dp))
+            Icon(painter = painterResource(id = FgIcons.LockClock), contentDescription = null, tint = c.accent, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("Custom Focus Clock", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text("Precision dial from 1m to 24h", color = TextMuted, fontSize = 11.sp)
+                Text("Custom Focus Clock", color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("Precision dial from 1m to 24h", color = c.textMuted, fontSize = 11.sp)
             }
         }
     }
@@ -149,19 +146,20 @@ private fun ClockSteppersRow(
         CompactStepper(
             label = "MINUTES",
             value = selectedMinutes,
-            onDecrement = { onMinutesChange(if (selectedMinutes > 0) selectedMinutes - 1 else 59) },
-            onIncrement = { onMinutesChange(if (selectedMinutes < 59) selectedMinutes + 1 else 0) },
+            onDecrement = { onMinutesChange(com.focusguard.app.domain.model.DeepFocusDurationPicker.decrementMinutes(selectedMinutes)) },
+            onIncrement = { onMinutesChange(com.focusguard.app.domain.model.DeepFocusDurationPicker.incrementMinutes(selectedMinutes)) },
             modifier = Modifier.weight(1f)
         )
     }
 }
 
 @Composable
-private fun DurationPresetsRow(
+internal fun DurationPresetsRow(
     selectedTotal: Int,
     onSelect: (Int, Int) -> Unit
 ) {
-    val presets = listOf(15, 25, 45, 60, 90, 120, 180)
+    val c = FocusTheme.colors
+    val presets = com.focusguard.app.domain.model.DeepFocusDurationPicker.PRESET_MINUTES
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.fillMaxWidth()
@@ -170,13 +168,17 @@ private fun DurationPresetsRow(
             val isSelected = selectedTotal == mins
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (isSelected) Emerald500 else Color(0x18FFFFFF),
-                border = BorderStroke(1.dp, if (isSelected) Emerald400 else Color(0x22FFFFFF)),
+                color = if (isSelected) c.accent else c.surface2,
+                border = BorderStroke(1.dp, if (isSelected) c.accent else c.borderSubtle),
                 onClick = { onSelect(mins / 60, mins % 60) }
             ) {
                 Text(
-                    text = if (mins >= 60) "${mins / 60}h" else "${mins}m",
-                    color = if (isSelected) Forest900 else Color.White,
+                    text = when {
+                        mins % 60 == 0 -> "${mins / 60}h"
+                        mins > 60 -> "${mins / 60}.${(mins % 60) * 10 / 60}h"
+                        else -> "${mins}m"
+                    },
+                    color = if (isSelected) c.onAccent else c.textPrimary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -188,10 +190,11 @@ private fun DurationPresetsRow(
 
 @Composable
 private fun ProjectionPill(totalMinutes: Int, projectedEndTime: String) {
+    val c = FocusTheme.colors
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = Color(0x1422C55E),
-        border = BorderStroke(1.dp, Color(0x3322C55E)),
+        color = c.accentSoft,
+        border = BorderStroke(1.dp, c.accentBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -199,8 +202,8 @@ private fun ProjectionPill(totalMinutes: Int, projectedEndTime: String) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Total: $totalMinutes min", color = Emerald400, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-            Text("Ends ~$projectedEndTime", color = TextMuted, fontSize = 11.sp)
+            Text("Total: $totalMinutes min", color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+            Text("Ends ~$projectedEndTime", color = c.textMuted, fontSize = 11.sp)
         }
     }
 }
@@ -211,6 +214,7 @@ private fun ClockActionsRow(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -220,11 +224,11 @@ private fun ClockActionsRow(
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.weight(1f).height(44.dp)
         ) {
-            Text("Cancel", color = TextMuted)
+            Text("Cancel", color = c.textMuted)
         }
         Button(
             onClick = onConfirm,
-            colors = ButtonDefaults.buttonColors(containerColor = Emerald500, contentColor = Forest900),
+            colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.weight(1f).height(44.dp)
         ) {

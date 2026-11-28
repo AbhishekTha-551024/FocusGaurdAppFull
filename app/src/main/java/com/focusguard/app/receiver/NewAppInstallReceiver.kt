@@ -7,6 +7,7 @@ import android.util.Log
 import com.focusguard.app.data.repository.AppBlockingRepository
 import com.focusguard.app.data.repository.DataStoreRepository
 import com.focusguard.app.domain.usecase.GetInstalledAppsUseCase
+import com.focusguard.app.tracker.BrowserDiscoveryManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,9 @@ class NewAppInstallReceiver : BroadcastReceiver() {
     @Inject
     lateinit var getInstalledAppsUseCase: GetInstalledAppsUseCase
 
+    @Inject
+    lateinit var browserDiscoveryManager: BrowserDiscoveryManager
+
     private val coroutineExceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
         Log.e(TAG, "Unhandled coroutine exception in NewAppInstallReceiver", throwable)
     }
@@ -35,6 +39,9 @@ class NewAppInstallReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
         Log.i(TAG, "onReceive triggered: action=${intent?.action}, data=${intent?.data}")
+        if (intent?.action in setOf(Intent.ACTION_PACKAGE_ADDED, Intent.ACTION_PACKAGE_REMOVED, Intent.ACTION_PACKAGE_REPLACED)) {
+            browserDiscoveryManager.refreshInstalledBrowsers()
+        }
         if (intent?.action != Intent.ACTION_PACKAGE_ADDED) return
         val isReplacing = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
         if (isReplacing) {

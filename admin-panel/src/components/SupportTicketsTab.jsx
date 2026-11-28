@@ -16,7 +16,7 @@ import confetti from 'canvas-confetti';
 import { subscribeToSupportTickets, updateSupportTicket, getAdminEmail, cacheTicketCodeLocally, getCachedTicketCode } from '../firebase';
 import { generateSupportCode, ACTION_DEFINITIONS } from '../crypto/codeGenerator';
 
-export default function SupportTicketsTab({ onGenerateForDevice }) {
+export default function SupportTicketsTab() {
   const [tickets, setTickets] = useState([]);
   const [filterStatus, setFilterStatus] = useState('pending');
   const [resolvingTicketId, setResolvingTicketId] = useState(null);

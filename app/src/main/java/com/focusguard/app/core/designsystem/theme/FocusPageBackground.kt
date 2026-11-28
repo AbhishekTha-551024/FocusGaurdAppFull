@@ -1,12 +1,10 @@
 package com.focusguard.app.core.designsystem.theme
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.composed
 
-private val FocusPageGradient = Brush.verticalGradient(
-    colors = listOf(Forest950, Color(0xFF0F172A), Forest950)
-)
-
-fun Modifier.focusPageBackground(): Modifier = background(FocusPageGradient)
+fun Modifier.focusPageBackground(): Modifier = composed {
+    background(FocusTheme.colors.background)
+}

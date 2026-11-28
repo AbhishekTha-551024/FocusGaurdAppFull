@@ -4,8 +4,9 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.focusguard.app.data.repository.MindfulRepository
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.overlay.manager.BlockOverlayManager
-import com.focusguard.app.overlay.manager.OverlayBlockType
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -53,7 +54,7 @@ class MindfulPauseHandler @Inject constructor(
         pkg: String,
         appLabel: String,
         isForegroundPackage: () -> Boolean,
-        onTriggerBlock: (sourcePackage: String, reason: String, blockType: OverlayBlockType, targetName: String, description: String) -> Unit,
+        onTriggerBlock: (BlockReason) -> Unit,
         onForceClose: (String) -> Unit,
         nowWall: Long = System.currentTimeMillis()
     ) {
@@ -98,7 +99,7 @@ class MindfulPauseHandler @Inject constructor(
         durationMinutes: Int,
         isForegroundPackage: () -> Boolean,
         isOverlayShowing: () -> Boolean,
-        onTriggerBlock: (sourcePackage: String, reason: String, blockType: OverlayBlockType, targetName: String, description: String) -> Unit
+        onTriggerBlock: (BlockReason) -> Unit
     ) {
         val prevRunnable = mindfulExpiryRunnables[pkg]
         if (prevRunnable != null) {
@@ -110,11 +111,10 @@ class MindfulPauseHandler @Inject constructor(
             if (isForegroundPackage() && !isOverlayShowing()) {
                 Log.i(TAG, "Mindful allowance expired for $pkg -> Triggering conscious re-block and closing app!")
                 onTriggerBlock(
-                    pkg,
-                    "Conscious Allowance Ended ($durationMinutes min)",
-                    OverlayBlockType.APP_BLOCK,
-                    appLabel,
-                    "Your conscious allowance of $durationMinutes minutes for $appLabel has ended. Closing app to protect your focus."
+                    BlockReason.MindfulAllowanceEnded(
+                        sourceApp = TriggerAppInfo(pkg, appLabel),
+                        allowanceMinutes = durationMinutes
+                    )
                 )
             }
             mindfulExpiryRunnables.remove(pkg)

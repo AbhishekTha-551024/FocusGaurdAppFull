@@ -1,16 +1,16 @@
 package com.focusguard.app.feature.settings.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -18,11 +18,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.security.SupportVerificationResult
 import kotlinx.coroutines.launch
-
-private val AccentGreen = Color(0xFF10B981)
-private val AccentRose = Color(0xFFF43F5E)
-private val TextMuted = Color(0xFF94A3B8)
-private val TextSoft = Color(0xFFCBD5E1)
 
 @Composable
 internal fun SupportCodeApplyCard(
@@ -33,20 +28,21 @@ internal fun SupportCodeApplyCard(
     onDismiss: () -> Unit,
     onFailure: (String) -> Unit
 ) {
+    val c = FocusTheme.colors
     val scope = rememberCoroutineScope()
     var isSubmitting by remember(success.codeFingerprint) { mutableStateOf(false) }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = AccentGreen.copy(alpha = 0.12f)),
+        colors = CardDefaults.cardColors(containerColor = c.successSoft),
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Default.CheckCircle,
+                    painter = painterResource(id = FgIcons.CheckCircle),
                     contentDescription = null,
-                    tint = AccentGreen,
+                    tint = c.success,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -54,7 +50,7 @@ internal fun SupportCodeApplyCard(
                     text = "Verified Support Code!",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = AccentGreen
+                    color = c.success
                 )
             }
 
@@ -64,7 +60,7 @@ internal fun SupportCodeApplyCard(
                 text = "Action: ${success.actionName}",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White
+                color = c.textPrimary
             )
 
             if (success.targetPayload.isNotBlank()) {
@@ -72,21 +68,21 @@ internal fun SupportCodeApplyCard(
                     text = "Target: ${success.targetPayload}",
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
-                    color = TextMuted
+                    color = c.textMuted
                 )
             }
 
             Text(
                 text = success.description,
                 fontSize = 12.sp,
-                color = TextSoft,
+                color = c.textSecondary,
                 modifier = Modifier.padding(top = 4.dp)
             )
 
             Text(
                 text = "This code can be applied once. Reusing it requires a new code from support.",
                 fontSize = 11.sp,
-                color = TextMuted,
+                color = c.textMuted,
                 modifier = Modifier.padding(top = 6.dp)
             )
         }
@@ -94,7 +90,7 @@ internal fun SupportCodeApplyCard(
 
     errorMessage?.let { error ->
         Spacer(modifier = Modifier.height(10.dp))
-        Text(text = error, fontSize = 12.sp, color = AccentRose, textAlign = TextAlign.Center)
+        Text(text = error, fontSize = 12.sp, color = c.danger, textAlign = TextAlign.Center)
     }
 
     Spacer(modifier = Modifier.height(16.dp))
@@ -124,14 +120,14 @@ internal fun SupportCodeApplyCard(
             }
         },
         enabled = !isSubmitting,
-        colors = ButtonDefaults.buttonColors(containerColor = AccentGreen),
+        colors = ButtonDefaults.buttonColors(containerColor = c.success, contentColor = c.onSuccess),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
             text = if (isSubmitting) "Applying…" else "Confirm & Apply Unlock",
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = c.onSuccess
         )
     }
 }

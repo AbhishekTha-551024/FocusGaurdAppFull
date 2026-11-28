@@ -1,10 +1,10 @@
 package com.focusguard.app.feature.settings.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -43,7 +43,7 @@ fun SupportCodeDialog(
 ) {
     val context = LocalContext.current
     var verificationResult by remember { mutableStateOf<SupportVerificationResult?>(null) }
-    var liveCooldownSeconds by remember { mutableStateOf(cooldownRemainingSeconds) }
+    var liveCooldownSeconds by remember { mutableLongStateOf(cooldownRemainingSeconds) }
 
     LaunchedEffect(cooldownRemainingSeconds) {
         if (cooldownRemainingSeconds > liveCooldownSeconds) {
@@ -65,6 +65,7 @@ fun SupportCodeDialog(
         }
     }
 
+    val c = FocusTheme.colors
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -75,7 +76,7 @@ fun SupportCodeDialog(
                 .wrapContentHeight()
                 .padding(16.dp),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = RecoverySurface)
+            colors = CardDefaults.cardColors(containerColor = c.surface1)
         ) {
             Column(
                 modifier = Modifier
@@ -90,7 +91,7 @@ fun SupportCodeDialog(
                 Text(
                     text = supportCodeGuidance(userEmail),
                     fontSize = 13.sp,
-                    color = White60,
+                    color = c.textSecondary,
                     textAlign = TextAlign.Center,
                     lineHeight = 18.sp
                 )
@@ -119,7 +120,7 @@ fun SupportCodeDialog(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(text = "Close", color = White60)
+                    Text(text = "Close", color = c.textSecondary)
                 }
             }
         }
@@ -128,17 +129,18 @@ fun SupportCodeDialog(
 
 @Composable
 private fun SupportCodeHeader() {
+    val c = FocusTheme.colors
     Box(
         modifier = Modifier
             .size(56.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Emerald500.copy(alpha = 0.15f)),
+            .background(c.accentSoft),
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Outlined.Key,
+            painter = painterResource(id = FgIcons.Key),
             contentDescription = null,
-            tint = Emerald500,
+            tint = c.accent,
             modifier = Modifier.size(28.dp)
         )
     }
@@ -147,7 +149,7 @@ private fun SupportCodeHeader() {
         text = "Emergency Support Passcode",
         fontSize = 20.sp,
         fontWeight = FontWeight.Bold,
-        color = Color.White,
+        color = c.textPrimary,
         textAlign = TextAlign.Center
     )
 }

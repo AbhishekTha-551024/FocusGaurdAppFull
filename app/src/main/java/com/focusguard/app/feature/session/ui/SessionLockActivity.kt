@@ -1,5 +1,6 @@
 package com.focusguard.app.feature.session.ui
 
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -22,6 +23,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import com.focusguard.app.blockers.SessionBlockManager
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.overlay.deepfocus.DeepFocusLockOverlayContent
 import com.focusguard.app.service.FocusSessionService
 import com.focusguard.app.ui.theme.FocusGuardTheme
@@ -108,6 +110,10 @@ class SessionLockActivity : ComponentActivity() {
 
         setContent {
             FocusGuardTheme {
+                val isDarkTheme = FocusTheme.colors.isDark
+                LaunchedEffect(isDarkTheme) {
+                    SessionLockWindowHelper.applyBarAppearance(window, isDarkTheme)
+                }
                 val sessionState by sessionBlockManager.sessionStateFlow.collectAsState()
 
                 LaunchedEffect(sessionState.isActive) {
@@ -156,6 +162,7 @@ class SessionLockActivity : ComponentActivity() {
         }
     }
 
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_BACK ||
             event.keyCode == KeyEvent.KEYCODE_APP_SWITCH ||
@@ -218,6 +225,8 @@ class SessionLockActivity : ComponentActivity() {
         if (hasFocus) {
             SessionLockWindowHelper.hideSystemBars(window)
         } else if (!isLaunchingAllowedTool && sessionBlockManager.isSessionCurrentlyActive() && !sessionBlockManager.isInPhoneCall()) {
+            // Collapse transient notification shade if pulled, but never steal focus away from
+            // allowlisted surfaces (Dialer, Clock, In-Call, Suitcase apps) which AccessibilityService permits.
             try {
                 @Suppress("WrongConstant")
                 val statusBarService = getSystemService("statusbar")
@@ -227,7 +236,6 @@ class SessionLockActivity : ComponentActivity() {
             } catch (e: Exception) {
                 android.util.Log.d("SessionLockActivity", "StatusBar collapse reflection error: ${e.message}")
             }
-            SessionLockActivity.start(this)
         }
     }
 

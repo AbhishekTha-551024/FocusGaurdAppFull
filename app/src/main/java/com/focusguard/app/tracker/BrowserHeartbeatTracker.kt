@@ -4,8 +4,13 @@ import android.content.Context
 import android.os.PowerManager
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
-import com.focusguard.app.blockers.KeywordBlocker
+import com.focusguard.app.blockers.ReelBlocker
+import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.data.repository.isShortFormContentBlocked
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.TriggerAppInfo
+import com.focusguard.app.service.handlers.ContentViolationEvaluator
+import com.focusguard.app.service.handlers.ReelDetectionHandler
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.*
 import javax.inject.Inject
@@ -14,40 +19,28 @@ import javax.inject.Singleton
 private const val TAG = "BrowserHeartbeat"
 
 /**
- * BrowserHeartbeatTracker
- * =======================
- * High-performance, active 1-second background scanner for supported mobile browsers and YouTube.
- * Eliminates "event dropping" in privacy browsers (Brave, Firefox, DuckDuckGo) where
- * TYPE_WINDOW_CONTENT_CHANGED events are suppressed or delayed during tab transitions.
- *
- * Energy-efficient: Checks [PowerManager.isInteractive] to immediately skip and conserve battery
- * whenever the screen is locked or turned off.
- *
- * Runs strictly on Dispatchers.Default and automatically terminates when the user exits the browser.
+ * Active background scanner (500ms for short-video targets, 1000ms for browsers)
+ * emitting typed [BlockReason] events with zero persistent/log leak of matched text.
  */
 @Singleton
 class BrowserHeartbeatTracker @Inject constructor(
     @ApplicationContext private val context: Context,
     private val browserUrlTracker: BrowserUrlTracker,
-    private val keywordBlocker: KeywordBlocker,
-    private val repository: com.focusguard.app.data.repository.FocusGuardRepository,
-    private val reelBlocker: com.focusguard.app.blockers.ReelBlocker,
-    private val adultContentShield: com.focusguard.app.blockers.AdultContentShield
+    private val repository: FocusGuardRepository,
+    private val reelBlocker: ReelBlocker,
+    private val contentEvaluator: ContentViolationEvaluator
 ) {
-
     private val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
     private var heartbeatJob: Job? = null
     private var activePackage: String? = null
 
-    /**
-     * Starts continuous sweep (500ms for YouTube, 1000ms for browsers) for [packageName] while it remains in foreground.
-     */
     fun startHeartbeat(
         scope: CoroutineScope,
         packageName: String,
+        appLabelProvider: (String) -> String,
         isOverlayShowing: () -> Boolean,
         rootProvider: () -> AccessibilityNodeInfo?,
-        onViolation: (sourcePackage: String, matchedKeyword: String, urlOrQuery: String) -> Unit
+        onViolation: (BlockReason) -> Unit
     ) {
         if (heartbeatJob?.isActive == true && activePackage == packageName) {
             return
@@ -64,117 +57,57 @@ class BrowserHeartbeatTracker @Inject constructor(
             while (isActive && activePackage == packageName) {
                 delay(sweepInterval)
 
-                // Battery optimization: If screen is off/locked or overlay is visible, pause scan
                 if (powerManager?.isInteractive == false || isOverlayShowing()) {
                     continue
                 }
 
-                // CRITICAL FIX for Vivo FuntouchOS SELinux AVC denial:
-                // rootInActiveWindow MUST be called from the Main thread only.
-                // Calling it from Dispatchers.Default triggers /proc/fas/render ioctl
-                // (Vivo FAS kernel driver) which is SELinux-denied → continuous binder
-                // thread crashes → AccessibilityService unbind after ~30s.
+                // Vivo SELinux requires rootInActiveWindow calls on the Main thread.
                 val rootNode = try {
                     withContext(Dispatchers.Main) { rootProvider() }
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     null
                 } ?: continue
 
                 try {
-                    // 0. Instant YouTube Shorts & Reels Detection during active playback
+                    val appLabel = appLabelProvider(packageName)
                     val isPlatformBlocked = repository.isShortFormContentBlocked(packageName)
                     if (reelBlocker.isTargetPackage(packageName) && isPlatformBlocked) {
-                        val isShortsOrReels = reelBlocker.isReelsOrShortsDetected(
+                        val surface = reelBlocker.detectShortVideoSurface(
                             e = null,
                             rootNode = rootNode,
                             targetPackage = packageName
                         )
-
-                        if (isShortsOrReels) {
-                            val violationLabel = when (packageName) {
-                                com.focusguard.app.blockers.ReelBlocker.INSTAGRAM_PACKAGE -> "Instagram Reels"
-                                com.focusguard.app.blockers.ReelBlocker.FACEBOOK_PACKAGE,
-                                com.focusguard.app.blockers.ReelBlocker.FACEBOOK_LITE_PACKAGE -> "Facebook Reels"
-                                else -> "YouTube Shorts"
-                            }
-                            Log.i(TAG, "Heartbeat caught active $violationLabel during playback in $packageName!")
-                            withContext(Dispatchers.Main) {
-                                onViolation(packageName, violationLabel, violationLabel)
-                            }
+                        if (surface != null) {
+                            val reason = BlockReason.ReelsOrShortsBlocked(
+                                sourceApp = TriggerAppInfo(packageName, appLabel),
+                                platform = ReelDetectionHandler.platformForPackage(packageName),
+                                surface = surface
+                            )
+                            Log.i(TAG, "Heartbeat caught short-form surface: ${reason.safeAuditSummary()}")
+                            withContext(Dispatchers.Main) { onViolation(reason) }
                             return@launch
                         }
                     }
 
-                    if (browserUrlTracker.isYouTubePackage(packageName)) {
-                        val ytItems = browserUrlTracker.extractYouTubeMetadata(rootNode, null)
-                        for (item in ytItems) {
-                            if (item.text.length >= 2) {
-                                if (repository.isFastAdultContentBlockEnabled()) {
-                                    val adultViolation = adultContentShield.checkViolation(item.text)
-                                    if (adultViolation != null) {
-                                        Log.i(TAG, "Heartbeat caught adult content violation in YouTube ($packageName)")
-                                        withContext(Dispatchers.Main) {
-                                            onViolation(packageName, "Adult Content", item.text)
-                                        }
-                                        return@launch
-                                    }
-                                }
-                                val matched = keywordBlocker.isViolationDetectedSync(item.text)
-                                if (matched != null) {
-                                    Log.i(TAG, "Heartbeat caught keyword violation in YouTube ($packageName)")
-                                    withContext(Dispatchers.Main) {
-                                        onViolation(packageName, matched, item.text)
-                                    }
-                                    return@launch
-                                }
-                            }
+                    val contentReason = when {
+                        browserUrlTracker.isYouTubePackage(packageName) -> {
+                            val ytItems = browserUrlTracker.extractYouTubeMetadata(rootNode, null)
+                            contentEvaluator.evaluateYouTubeItems(packageName, appLabel, ytItems)
                         }
-                    } else if (browserUrlTracker.isSupportedBrowser(packageName)) {
-                        val browserStrings = browserUrlTracker.extractBrowserStrings(rootNode, null, packageName)
-                        for (str in browserStrings) {
-                            if (str.length >= 2) {
-                                if (repository.isFastAdultContentBlockEnabled()) {
-                                    val adultViolation = adultContentShield.checkViolation(str)
-                                    if (adultViolation != null) {
-                                        Log.i(TAG, "Heartbeat caught adult content violation in browser ($packageName)")
-                                        withContext(Dispatchers.Main) {
-                                            onViolation(packageName, "Adult Content", str)
-                                        }
-                                        return@launch
-                                    }
-                                }
-                                val matched = keywordBlocker.isViolationDetectedSync(str)
-                                if (matched != null) {
-                                    Log.i(TAG, "Heartbeat caught keyword violation in browser ($packageName)")
-                                    withContext(Dispatchers.Main) {
-                                        onViolation(packageName, matched, str)
-                                    }
-                                    return@launch
-                                }
-                            }
+                        browserUrlTracker.isSupportedBrowser(packageName) -> {
+                            val signals = browserUrlTracker.extractTypedBrowserSignals(rootNode, null, packageName)
+                            contentEvaluator.evaluateBrowserSignals(packageName, appLabel, signals)
                         }
-                    } else {
-                        val extracted = browserUrlTracker.extractUniversalSearchOrInputQuery(rootNode, null)
-                        if (!extracted.isNullOrBlank() && extracted.length >= 2) {
-                            if (repository.isFastAdultContentBlockEnabled()) {
-                                val adultViolation = adultContentShield.checkViolation(extracted)
-                                if (adultViolation != null) {
-                                    Log.i(TAG, "Heartbeat caught universal adult content violation in $packageName")
-                                    withContext(Dispatchers.Main) {
-                                        onViolation(packageName, "Adult Content", extracted)
-                                    }
-                                    return@launch
-                                }
-                            }
-                            val matched = keywordBlocker.isViolationDetectedSync(extracted)
-                            if (matched != null) {
-                                Log.i(TAG, "Heartbeat caught universal keyword violation in $packageName")
-                                withContext(Dispatchers.Main) {
-                                    onViolation(packageName, matched, extracted)
-                                }
-                                return@launch
-                            }
+                        else -> {
+                            val query = browserUrlTracker.extractUniversalSearchOrInputQuery(rootNode, null)
+                            contentEvaluator.evaluateUniversalQuery(packageName, appLabel, query)
                         }
+                    }
+
+                    if (contentReason != null) {
+                        Log.i(TAG, "Heartbeat caught content violation: ${contentReason.safeAuditSummary()}")
+                        withContext(Dispatchers.Main) { onViolation(contentReason) }
+                        return@launch
                     }
                 } finally {
                     com.focusguard.app.utils.SafeNodeUtils.safeRecycle(rootNode)
@@ -183,9 +116,6 @@ class BrowserHeartbeatTracker @Inject constructor(
         }
     }
 
-    /**
-     * Stops the running heartbeat sweep immediately.
-     */
     fun stopHeartbeat() {
         heartbeatJob?.cancel()
         heartbeatJob = null

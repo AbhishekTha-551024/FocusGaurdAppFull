@@ -1,5 +1,6 @@
 package com.focusguard.app.feature.timelimits.ui.components
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -9,7 +10,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -22,13 +22,6 @@ import com.focusguard.app.ui.components.AppIconView
 import com.focusguard.app.core.common.validator.InputValidator
 import com.focusguard.app.core.common.validator.ValidationError
 import com.focusguard.app.core.common.validator.ValidationResult
-
-private val Navy800   = Color(0xFF0E2419)
-private val Navy700   = Color(0xFF163827)
-private val Purple400 = Color(0xFF22C55E)
-private val Navy900   = Color(0xFF07140D)
-private val White60   = Color(0x99FFFFFF)
-private val Rose400   = Color(0xFFFB7185)
 
 /**
  * =====================================================================
@@ -59,6 +52,7 @@ fun LimitMinutesPickerSubDialog(
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     var isCustomInput by remember { mutableStateOf(false) }
     var customMinutesText by remember { mutableStateOf(chosenMinutes.toString()) }
 
@@ -85,8 +79,8 @@ fun LimitMinutesPickerSubDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Navy800),
-            border = BorderStroke(1.5.dp, Purple400.copy(alpha = 0.5f)),
+            colors = CardDefaults.cardColors(containerColor = c.surface1),
+            border = BorderStroke(1.5.dp, c.accentBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -97,13 +91,13 @@ fun LimitMinutesPickerSubDialog(
                 AppIconView(packageName = app.packageName, size = 48.dp)
                 Text(
                     text = "Daily Limit for ${app.appName}",
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
                 Text(
                     text = "$chosenMinutes Minutes / Day",
-                    color = Purple400,
+                    color = c.accent,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 24.sp
                 )
@@ -115,7 +109,7 @@ fun LimitMinutesPickerSubDialog(
                         val isSelected = !isCustomInput && chosenMinutes == mins
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = if (isSelected) Purple400 else Navy700,
+                            color = if (isSelected) c.accent else c.surface2,
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable {
@@ -126,7 +120,7 @@ fun LimitMinutesPickerSubDialog(
                         ) {
                             Text(
                                 text = "${mins}m",
-                                color = if (isSelected) Navy900 else Color.White,
+                                color = if (isSelected) c.onAccent else c.textPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
                                 textAlign = TextAlign.Center,
@@ -136,14 +130,14 @@ fun LimitMinutesPickerSubDialog(
                     }
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (isCustomInput) Purple400 else Navy700,
+                        color = if (isCustomInput) c.accent else c.surface2,
                         modifier = Modifier
                             .weight(1f)
                             .clickable { isCustomInput = true }
                     ) {
                         Text(
                             text = "Custom",
-                            color = if (isCustomInput) Navy900 else Color.White,
+                            color = if (isCustomInput) c.onAccent else c.textPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
                             textAlign = TextAlign.Center,
@@ -162,19 +156,19 @@ fun LimitMinutesPickerSubDialog(
                                 if (it in 1..1440) onMinutesChange(it)
                             }
                         },
-                        label = { Text("Enter minutes (1–1440)", color = White60, fontSize = 12.sp) },
+                        label = { Text("Enter minutes (1–1440)", color = c.textSecondary, fontSize = 12.sp) },
                         singleLine = true,
                         isError = isCustomError,
                         supportingText = if (isCustomError && customErrorMessage != null) {
-                            { Text(customErrorMessage, color = Rose400, fontSize = 11.sp) }
+                            { Text(customErrorMessage, color = c.danger, fontSize = 11.sp) }
                         } else null,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = Purple400,
-                            unfocusedBorderColor = Color(0x33FFFFFF),
-                            errorBorderColor = Rose400
+                            focusedTextColor = c.textPrimary,
+                            unfocusedTextColor = c.textPrimary,
+                            focusedBorderColor = c.accent,
+                            unfocusedBorderColor = c.borderStrong,
+                            errorBorderColor = c.danger
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -189,9 +183,9 @@ fun LimitMinutesPickerSubDialog(
                         valueRange = 5f..180f,
                         steps = 34,
                         colors = SliderDefaults.colors(
-                            thumbColor = Purple400,
-                            activeTrackColor = Purple400,
-                            inactiveTrackColor = Navy700
+                            thumbColor = c.accent,
+                            activeTrackColor = c.accent,
+                            inactiveTrackColor = c.surface2
                         )
                     )
                 }
@@ -207,7 +201,7 @@ fun LimitMinutesPickerSubDialog(
                             .height(44.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Cancel", color = White60)
+                        Text("Cancel", color = c.textSecondary)
                     }
                     var isSubmitting by remember { mutableStateOf(false) }
                     LaunchedEffect(customMinutesText, chosenMinutes) { isSubmitting = false }
@@ -224,7 +218,7 @@ fun LimitMinutesPickerSubDialog(
                             .weight(1f)
                             .height(44.dp),
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Purple400, contentColor = Navy900)
+                        colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
                     ) {
                         Text("Save", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }

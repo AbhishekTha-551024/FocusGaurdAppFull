@@ -5,6 +5,6 @@ enum class ProtectionState {
     PROTECTED,
     DEGRADED,
     RECOVERING,
-    RECOVERY_REQUIRED,
+    ATTENTION_REQUIRED,
     DISABLED
 }

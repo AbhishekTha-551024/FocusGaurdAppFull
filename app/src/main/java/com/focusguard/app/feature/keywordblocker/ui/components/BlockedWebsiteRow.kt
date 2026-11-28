@@ -1,26 +1,21 @@
 package com.focusguard.app.feature.keywordblocker.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.feature.keywordblocker.domain.model.BlockedKeyword
-
-private val Navy800 = Color(0xFF0E2419)
-private val Indigo400 = Color(0xFF22C55E)
-private val Rose400 = Color(0xFFFB7185)
 
 /**
  * =====================================================================
@@ -51,10 +46,11 @@ fun BlockedWebsiteRow(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Navy800),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Indigo400.copy(alpha = 0.35f)),
+        colors = CardDefaults.cardColors(containerColor = c.surface1),
+        border = androidx.compose.foundation.BorderStroke(1.dp, c.accentBorder),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
@@ -66,13 +62,13 @@ fun BlockedWebsiteRow(
                 modifier = Modifier
                     .size(42.dp)
                     .clip(CircleShape)
-                    .background(Indigo400.copy(alpha = 0.15f)),
+                    .background(c.accentSoft),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Language,
+                    painter = painterResource(id = FgIcons.Language),
                     contentDescription = null,
-                    tint = Indigo400,
+                    tint = c.accent,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -80,13 +76,13 @@ fun BlockedWebsiteRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = keyword.keyword,
-                    color = Color.White,
+                    color = c.textPrimary,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 )
                 Text(
                     text = "Blocked in 7 browsers · 10s shield",
-                    color = Indigo400,
+                    color = c.accent,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -94,12 +90,12 @@ fun BlockedWebsiteRow(
 
             IconButton(
                 onClick = onDelete,
-                modifier = Modifier.size(38.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.DeleteOutline,
+                    painter = painterResource(id = FgIcons.Delete),
                     contentDescription = "Delete keyword",
-                    tint = Rose400,
+                    tint = c.danger,
                     modifier = Modifier.size(20.dp)
                 )
             }

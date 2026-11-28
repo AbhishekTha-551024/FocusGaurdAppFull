@@ -32,7 +32,7 @@
 
 ### 3. Security Event Monitoring
 - **Tamper Alarms:** View reported clock rollback attempts, multi-window split bypasses, and package uninstallation attempts.
-- **Watchdog Health:** View client heartbeat records and whether the accessibility service reported itself active. (The on-device `ProtectionWatchdogService` is retired; recovery is handled by `AccessibilityHealthWorker` and the a11y self-heal path.)
+- **Watchdog Health:** View client heartbeat records and whether the accessibility service reported itself active. (Periodic battery-optimization monitoring is handled on-device by `BatteryHealthWorker`.)
 
 ---
 

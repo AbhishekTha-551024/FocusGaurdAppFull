@@ -7,9 +7,12 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.util.Log
+import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.receiver.FocusGuardDeviceAdminReceiver
 import com.focusguard.app.service.FocusGuardAccessibilityService
+import com.focusguard.app.utils.AccessibilityStatusChecker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -20,11 +23,9 @@ import kotlinx.coroutines.launch
 private const val TAG = "AccessibilityObserver"
 
 /**
- * AccessibilityStateObserver
- * ==========================
- * Observes Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES via ContentObserver.
- * Detects the exact instant the accessibility toggle is flipped off at the system level,
- * faster than UI-event node tree traversals.
+ * Observes [Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES] to arm the transient OEM security-scan
+ * suppression window (preventing anti-tapjacking watchdogs on global actions) and log confirmed
+ * accessibility deactivations.
  */
 class AccessibilityStateObserver(
     private val context: Context,
@@ -32,59 +33,42 @@ class AccessibilityStateObserver(
     private val scope: CoroutineScope
 ) : ContentObserver(Handler(Looper.getMainLooper())) {
 
-    private val targetComponent = "${context.packageName}/${FocusGuardAccessibilityService::class.java.name}"
     private var verificationJob: Job? = null
 
     override fun onChange(selfChange: Boolean, uri: Uri?) {
         super.onChange(selfChange, uri)
 
-        val isStillEnabled = com.focusguard.app.recovery.AccessibilityRecoveryHelper.isAccessibilityActive(context)
+        val isStillEnabled = AccessibilityStatusChecker.isAccessibilityActive(context)
 
         if (!isStillEnabled) {
-            // OEM platforms (Vivo FuntouchOS / OriginOS via com.vivo.imanager) temporarily blank
-            // ENABLED_ACCESSIBILITY_SERVICES for 2-5 seconds when Settings opens for security scanning,
-            // then automatically restore it. Debounce 7 seconds to avoid false-alarm notifications!
-            //
-            // CRITICAL FIX: Arm the OEM scan suppression window IMMEDIATELY (before the debounce
-            // coroutine starts). This prevents handleSecurityTamper() from being called while the
-            // OEM scanner is active — that call sends GLOBAL_ACTION_HOME which triggers Vivo's
-            // anti-tapjacking watchdog and causes the service to be force-unbound.
-            com.focusguard.app.service.FocusGuardAccessibilityService.markOemScanActive(windowMs = com.focusguard.app.core.common.constants.Timings.A11Y_OBSERVER_COOLDOWN_MS)
-            Log.d(TAG, "ContentObserver: OEM scan window armed. Starting 7s debounce check...")
+            // Some OEM security managers transiently blank ENABLED_ACCESSIBILITY_SERVICES for 2-5s
+            // when Settings opens. Arm the suppression window immediately so global actions do not
+            // trip an OEM anti-tapjacking watchdog.
+            FocusGuardAccessibilityService.markOemScanActive(windowMs = Timings.A11Y_OBSERVER_COOLDOWN_MS)
+            Log.d(TAG, "ContentObserver: OEM scan window armed.")
 
             if (verificationJob == null || verificationJob?.isActive == false) {
                 verificationJob = scope.launch(Dispatchers.IO) {
                     delay(1200L)
-                    val stillOff = !com.focusguard.app.recovery.AccessibilityRecoveryHelper.isAccessibilityActive(context)
+                    val stillOff = !AccessibilityStatusChecker.isAccessibilityActive(context)
                     if (stillOff) {
-                        val isProtected = com.focusguard.app.recovery.AccessibilityRecoveryHelper.isProtectionActive(context, repository)
-                        if (isProtected) {
-                            Log.w(TAG, "ContentObserver: FocusGuard Accessibility Service confirmed OFF after debounce while protected! Triggering recovery.")
-                            com.focusguard.app.recovery.AccessibilityRecoveryHelper.restoreProtectionFast(
-                                context = context,
-                                source = "AccessibilityObserver:ConfirmedOff",
-                                repository = repository
+                        val isProtected =
+                            repository.isFastUninstallProtectionEnabled() &&
+                                FocusGuardDeviceAdminReceiver.isDeviceAdminActive(context)
+                        if (isProtected && repository.isOnboardingComplete.first()) {
+                            repository.logEvent(
+                                EventType.ADMIN_DISABLED,
+                                "Accessibility Service disabled while protection enabled [ContentObserver]"
                             )
-                            val isOnboardingComplete = repository.isOnboardingComplete.first()
-                            if (isOnboardingComplete) {
-                                repository.logEvent(
-                                    EventType.ADMIN_DISABLED,
-                                    "Accessibility Service disabled by user in Settings [ContentObserver]"
-                                )
-                            }
-                        } else {
-                            Log.i(TAG, "ContentObserver: Accessibility Service confirmed OFF, but uninstall protection is inactive. Allowing service to remain OFF.")
-                            com.focusguard.app.worker.AccessibilityHealthWorker.cancelReactivationNotification(context)
                         }
                     } else {
-                        Log.i(TAG, "ContentObserver: Accessibility Service restored within debounce window (OEM temporary check). No alert.")
+                        Log.i(TAG, "ContentObserver: Accessibility Service restored within transient OEM scan window.")
                     }
                 }
             }
         } else {
             verificationJob?.cancel()
             verificationJob = null
-            com.focusguard.app.worker.AccessibilityHealthWorker.cancelReactivationNotification(context)
         }
     }
 

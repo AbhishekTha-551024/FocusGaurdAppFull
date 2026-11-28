@@ -15,7 +15,7 @@ object ProtectionStatePolicy {
     fun resolve(readiness: ProtectionReadiness): ProtectionState = when {
         !readiness.isOnboardingComplete -> ProtectionState.UNINITIALIZED
         !readiness.hasConfiguredProtection -> ProtectionState.DISABLED
-        !readiness.isAccessibilityEnabled -> ProtectionState.RECOVERY_REQUIRED
+        !readiness.isAccessibilityEnabled -> ProtectionState.ATTENTION_REQUIRED
         !readiness.isAccessibilityServiceConnected -> ProtectionState.RECOVERING
         readiness.uninstallProtectionEnabled && !readiness.isDeviceAdminActive ->
             ProtectionState.DEGRADED

@@ -1,14 +1,12 @@
 package com.focusguard.app.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Accessibility
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,13 +21,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.focusguard.app.core.designsystem.theme.*
 
-private val CardBg = Forest800
-
-/**
- * FeaturePermissionsDialog
- * Prompts user to enable Accessibility Service and/or Display Over Other Apps
- * when trying to enable a feature (e.g. block apps, reels, mindful apps, keywords).
- */
 @Composable
 fun FeaturePermissionsDialog(
     featureName: String = "Blocking Protection",
@@ -41,6 +32,7 @@ fun FeaturePermissionsDialog(
     onDisableBatteryOptimization: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -48,14 +40,14 @@ fun FeaturePermissionsDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.8f))
+                .background(Color.Black.copy(alpha = 0.7f))
                 .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
             Card(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardBg),
-                border = androidx.compose.foundation.BorderStroke(1.2.dp, Amber400.copy(alpha = 0.5f)),
+                colors = CardDefaults.cardColors(containerColor = c.surface1),
+                border = androidx.compose.foundation.BorderStroke(1.2.dp, c.warning.copy(alpha = 0.5f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -69,14 +61,14 @@ fun FeaturePermissionsDialog(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(Amber400.copy(alpha = 0.12f))
-                            .border(1.dp, Amber400.copy(alpha = 0.35f), CircleShape),
+                            .background(c.warningSoft)
+                            .border(1.dp, c.warning.copy(alpha = 0.35f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Shield,
+                            painter = painterResource(id = FgIcons.Shield),
                             contentDescription = null,
-                            tint = Amber400,
+                            tint = c.warning,
                             modifier = Modifier.size(30.dp)
                         )
                     }
@@ -87,26 +79,25 @@ fun FeaturePermissionsDialog(
                     ) {
                         Text(
                             text = "Permissions Required",
-                            color = Color.White,
+                            color = c.textPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 19.sp,
                             textAlign = TextAlign.Center
                         )
                         Text(
                             text = "To use $featureName, FocusGuard needs active permissions to detect and display the focus block screen.",
-                            color = White60,
+                            color = c.textSecondary,
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center,
                             lineHeight = 18.sp
                         )
                     }
 
-                    // 1. Accessibility Service Card
                     if (!isAccessibilityGranted) {
                         Card(
                             shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Forest900),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.4f)),
+                            colors = CardDefaults.cardColors(containerColor = c.surface2),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, c.danger.copy(alpha = 0.4f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -118,21 +109,21 @@ fun FeaturePermissionsDialog(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Accessibility,
+                                        painter = painterResource(id = FgIcons.Accessibility),
                                         contentDescription = null,
-                                        tint = Color(0xFFEF4444),
+                                        tint = c.danger,
                                         modifier = Modifier.size(22.dp)
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = "Accessibility Service",
-                                            color = Color.White,
+                                            color = c.textPrimary,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp
                                         )
                                         Text(
                                             text = "Detects when blocked apps or feeds are opened",
-                                            color = White60,
+                                            color = c.textSecondary,
                                             fontSize = 12.sp
                                         )
                                     }
@@ -140,26 +131,25 @@ fun FeaturePermissionsDialog(
                                 Button(
                                     onClick = onEnableAccessibility,
                                     shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                                    modifier = Modifier.fillMaxWidth().height(38.dp)
+                                    colors = ButtonDefaults.buttonColors(containerColor = c.dangerFill, contentColor = c.onDanger),
+                                    modifier = Modifier.fillMaxWidth().height(40.dp)
                                 ) {
                                     Text(
                                         text = "Turn ON Accessibility",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = Color.White
+                                        color = c.onDanger
                                     )
                                 }
                             }
                         }
                     }
 
-                    // 2. Display Over Other Apps Card
                     if (!isOverlayGranted) {
                         Card(
                             shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Forest900),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Amber400.copy(alpha = 0.4f)),
+                            colors = CardDefaults.cardColors(containerColor = c.surface2),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, c.warning.copy(alpha = 0.4f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -171,21 +161,21 @@ fun FeaturePermissionsDialog(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Info,
+                                        painter = painterResource(id = FgIcons.Info),
                                         contentDescription = null,
-                                        tint = Amber400,
+                                        tint = c.warning,
                                         modifier = Modifier.size(22.dp)
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = "Display Over Other Apps",
-                                            color = Color.White,
+                                            color = c.textPrimary,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp
                                         )
                                         Text(
                                             text = "Shows the block overlay over target apps",
-                                            color = White60,
+                                            color = c.textSecondary,
                                             fontSize = 12.sp
                                         )
                                     }
@@ -193,26 +183,25 @@ fun FeaturePermissionsDialog(
                                 Button(
                                     onClick = onEnableOverlay,
                                     shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Amber400),
-                                    modifier = Modifier.fillMaxWidth().height(38.dp)
+                                    colors = ButtonDefaults.buttonColors(containerColor = c.warning, contentColor = c.onWarning),
+                                    modifier = Modifier.fillMaxWidth().height(40.dp)
                                 ) {
                                     Text(
                                         text = "Allow Overlay",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = Color.Black
+                                        color = c.onWarning
                                     )
                                 }
                             }
                         }
                     }
 
-                    // 3. Battery Optimization / OEM Shield Card
                     if (!isBatteryOptimizationIgnored) {
                         Card(
                             shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Forest900),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Emerald400.copy(alpha = 0.4f)),
+                            colors = CardDefaults.cardColors(containerColor = c.surface2),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, c.accentBorder),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -224,21 +213,21 @@ fun FeaturePermissionsDialog(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Shield,
+                                        painter = painterResource(id = FgIcons.Shield),
                                         contentDescription = null,
-                                        tint = Emerald400,
+                                        tint = c.accent,
                                         modifier = Modifier.size(22.dp)
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Unrestricted Background (OEM Shield)",
-                                            color = Color.White,
+                                            text = "Unrestricted Background Battery",
+                                            color = c.textPrimary,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp
                                         )
                                         Text(
-                                            text = "Prevents system task killers (Vivo, Oppo, Xiaomi) from killing protection",
-                                            color = White60,
+                                            text = "Prevents Android battery savers from stopping FocusGuard in the background",
+                                            color = c.textSecondary,
                                             fontSize = 12.sp
                                         )
                                     }
@@ -246,14 +235,14 @@ fun FeaturePermissionsDialog(
                                 Button(
                                     onClick = onDisableBatteryOptimization,
                                     shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Emerald400),
-                                    modifier = Modifier.fillMaxWidth().height(38.dp)
+                                    colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
+                                    modifier = Modifier.fillMaxWidth().height(40.dp)
                                 ) {
                                     Text(
                                         text = "Set Unrestricted Background",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = Color.Black
+                                        color = c.onAccent
                                     )
                                 }
                             }
@@ -264,7 +253,7 @@ fun FeaturePermissionsDialog(
                         onClick = onDismiss,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Cancel", color = White60, fontSize = 13.sp)
+                        Text("Cancel", color = c.textSecondary, fontSize = 13.sp)
                     }
                 }
             }

@@ -5,7 +5,8 @@ import android.util.Log
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.data.repository.MindfulRepository
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.usage.ScheduleEvaluator
 import com.focusguard.app.usage.TimeLimitEvaluator
 import kotlinx.coroutines.CoroutineScope
@@ -55,7 +56,7 @@ class ForegroundSessionTracker(
     private val mindfulRepository: MindfulRepository,
     private val scope: CoroutineScope,
     private val isSystemOrLauncherPackage: (String) -> Boolean,
-    private val onTriggerBlock: (sourcePackage: String, reason: String, blockType: OverlayBlockType, targetName: String, description: String) -> Unit,
+    private val onTriggerBlock: (BlockReason) -> Unit,
     private val onStopBrowserHeartbeat: () -> Unit,
     private val isCriticalCallSurface: (String) -> Boolean = { false },
     private val isPermanentCallSurface: (String) -> Boolean = { false }
@@ -158,11 +159,12 @@ class ForegroundSessionTracker(
                         Log.i(TAG, "In-foreground real-time monitoring caught time limit reached for $pkg: $totalUsedMs ms >= $limitMs ms")
                         val usedMinutes = (totalUsedMs / 60_000L).toInt().coerceAtLeast(limitEntity.dailyLimitMinutes)
                         onTriggerBlock(
-                            pkg,
-                            "Daily Time Limit Exceeded (In-Foreground): $appLabel",
-                            OverlayBlockType.TIME_LIMIT_BLOCK,
-                            appLabel,
-                            "Daily cap of ${limitEntity.dailyLimitMinutes} min reached ($usedMinutes min used). Resets at midnight."
+                            BlockReason.TimeLimitReached(
+                                sourceApp = TriggerAppInfo(pkg, appLabel),
+                                limitMinutes = limitEntity.dailyLimitMinutes,
+                                usedMinutes = usedMinutes,
+                                resetsAtEpochMs = 0L
+                            )
                         )
                         break
                     }
@@ -177,11 +179,12 @@ class ForegroundSessionTracker(
                     if (scheduleBlock != null) {
                         Log.i(TAG, "In-foreground real-time monitoring caught schedule boundary for $pkg")
                         onTriggerBlock(
-                            pkg,
-                            "Focus Schedule Active (In-Foreground): $appLabel",
-                            OverlayBlockType.SCHEDULE_BLOCK,
-                            appLabel,
-                            "Blocked by Focus Schedule '${scheduleBlock.scheduleTitle}' until ${scheduleBlock.endTimeFormatted}."
+                            BlockReason.ScheduleBlock(
+                                sourceApp = TriggerAppInfo(pkg, appLabel),
+                                scheduleName = scheduleBlock.scheduleTitle,
+                                endsAtHour24 = scheduleBlock.endMinute / 60,
+                                endsAtMinute = scheduleBlock.endMinute % 60
+                            )
                         )
                         break
                     }

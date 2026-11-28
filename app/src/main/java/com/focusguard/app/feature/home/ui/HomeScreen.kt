@@ -100,7 +100,8 @@ fun HomeScreen(
     onRequireSignIn: (String, () -> Unit) -> Unit = { _, _ -> },
     onProceedToSetupChallenge: () -> Unit = {},
     onCancelChallengeSetup: () -> Unit = {},
-    onToggleAdultContentBlock: (Boolean) -> Unit = {}
+    onToggleAdultContentBlock: (Boolean) -> Unit = {},
+    onToggleShowExactMatchedWord: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
@@ -154,16 +155,6 @@ fun HomeScreen(
         if (uri != null) onPickWallpaper(uri)
     }
 
-    var currentTimeMs by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(settingsUiState.isUninstallProtectionEnabled, settingsUiState.uninstallProtectionExpiryTimestamp) {
-        if (settingsUiState.isUninstallProtectionEnabled && settingsUiState.uninstallProtectionExpiryTimestamp > 0L) {
-            while (true) {
-                currentTimeMs = System.currentTimeMillis()
-                kotlinx.coroutines.delay(1000L)
-            }
-        }
-    }
-
     FocusGuardTheme {
         Column(
             modifier = Modifier
@@ -204,7 +195,9 @@ fun HomeScreen(
                 isBlockUnsupportedBrowsers = settingsUiState.isBlockUnsupportedBrowsersEnabled,
                 onToggleBlockUnsupportedBrowsers = onToggleBlockUnsupportedBrowsers,
                 isAdultContentBlocked = settingsUiState.isAdultContentBlockEnabled,
-                onToggleAdultContent = onToggleAdultContentBlock
+                onToggleAdultContent = onToggleAdultContentBlock,
+                showExactMatchedWord = settingsUiState.showExactMatchedWord,
+                onToggleShowExactMatchedWord = onToggleShowExactMatchedWord
             )
 
             // Accountability Challenge Card
@@ -222,14 +215,7 @@ fun HomeScreen(
                 isUninstallProtectionEnabled = settingsUiState.isUninstallProtectionEnabled,
                 uninstallProtectionExpiryTimestamp = settingsUiState.uninstallProtectionExpiryTimestamp,
                 uninstallProtectionDays = settingsUiState.uninstallProtectionDays,
-                currentTimeMs = currentTimeMs,
                 onRequestToggleUninstallProtection = onRequestToggleUninstallProtection
-            )
-
-            // Recovery visibility: notification permission is the channel that survives a
-            // background activity-launch block, so ask for it when protection is armed.
-            RecoveryAlertsGuard(
-                isProtectionActive = settingsUiState.isUninstallProtectionEnabled && uiState.isDeviceAdminActive
             )
 
             // Block Overlay & Behavior

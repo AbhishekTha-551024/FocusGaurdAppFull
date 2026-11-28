@@ -10,21 +10,15 @@ import javax.inject.Singleton
 private const val TAG = "FocusGuardService"
 
 /**
- * Detects OEM security scan windows (e.g. Vivo iManager / SafeCenter, OnePlus, MIUI, Huawei)
- * where the system transiently clears ENABLED_ACCESSIBILITY_SERVICES while performing a scan.
+ * Detects OEM security scan windows across device manufacturers where the system may
+ * transiently clear ENABLED_ACCESSIBILITY_SERVICES while performing a background scan.
  */
 @Singleton
 class OemScanDetector @Inject constructor() {
 
     fun isOemSecurityPackage(pkg: String): Boolean {
-        return pkg == OemPackages.VIVO_IMANAGER ||
-                pkg == OemPackages.VIVO_SAFE_CENTER ||
-                pkg == OemPackages.VIVO_PERMISSION_MANAGER ||
-                pkg == OemPackages.VIVO_ABE ||
-                pkg == OemPackages.IQOO_SECURE ||
-                pkg == "com.oneplus.security" ||
-                pkg == "com.miui.securityadd" ||
-                pkg == "com.huawei.systemmanager"
+        val lower = pkg.lowercase()
+        return OemPackages.OEM_SECURITY_PACKAGES.contains(lower)
     }
 
     fun isAccessibilityTransientlyOff(contentResolver: ContentResolver, ownPackageName: String): Boolean {

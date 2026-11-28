@@ -1,14 +1,15 @@
 package com.focusguard.app.feature.auth.ui
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Shield
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,16 +27,18 @@ import com.focusguard.app.core.designsystem.theme.*
 /**
  * LoginScreen
  * ===========
- * Full-screen mandatory Google Sign-In wall.
- * Shown as the very first screen of the app when the user is not authenticated.
- * No "Skip" option — sign-in is required to proceed.
+ * Initial welcome & optional Google Sign-In screen.
+ * Shown when the user has neither signed in nor chosen to continue without an account.
  */
 @Composable
 fun LoginScreen(
     isLoading: Boolean,
     errorMessage: String?,
-    onSignInWithGoogle: () -> Unit
+    onSignInWithGoogle: () -> Unit,
+    onContinueWithoutLogin: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     val infiniteTransition = rememberInfiniteTransition(label = "shield_pulse")
     val shieldScale by infiniteTransition.animateFloat(
         initialValue = 1f,
@@ -48,11 +51,11 @@ fun LoginScreen(
     )
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Forest950, Color(0xFF061410), Forest900)
+                    colors = listOf(c.background, c.surface1, c.background)
                 )
             ),
         contentAlignment = Alignment.Center
@@ -60,7 +63,8 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 32.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
@@ -69,14 +73,14 @@ fun LoginScreen(
                     .size(90.dp)
                     .scale(shieldScale)
                     .clip(CircleShape)
-                    .background(Emerald500.copy(alpha = 0.10f))
-                    .border(1.5.dp, Emerald500.copy(alpha = 0.35f), CircleShape),
+                    .background(c.accentSoft)
+                    .border(1.5.dp, c.accentBorder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Shield,
+                    painter = painterResource(id = FgIcons.Shield),
                     contentDescription = null,
-                    tint = Emerald400,
+                    tint = c.accent,
                     modifier = Modifier.size(46.dp)
                 )
             }
@@ -85,14 +89,12 @@ fun LoginScreen(
 
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = Emerald500.copy(alpha = 0.12f),
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp, Emerald500.copy(alpha = 0.30f)
-                )
+                color = c.accentSoft,
+                border = androidx.compose.foundation.BorderStroke(1.dp, c.accentBorder)
             ) {
                 Text(
                     text = "FOCUSGUARD",
-                    color = Emerald400,
+                    color = c.accent,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp,
@@ -104,7 +106,7 @@ fun LoginScreen(
 
             Text(
                 text = "Welcome to\nFocusGuard",
-                color = Color.White,
+                color = c.textPrimary,
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -115,7 +117,7 @@ fun LoginScreen(
 
             Text(
                 text = "Sign in to unlock your personal focus dashboard, accountability tools, and tamper-proof protection.",
-                color = White60,
+                color = c.textSecondary,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
                 lineHeight = 21.sp
@@ -127,8 +129,8 @@ fun LoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Forest800.copy(alpha = 0.8f))
-                    .border(1.dp, Forest700, RoundedCornerShape(16.dp))
+                    .background(c.surface1)
+                    .border(1.dp, c.borderSubtle, RoundedCornerShape(16.dp))
                     .padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -143,12 +145,13 @@ fun LoginScreen(
             if (errorMessage != null) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFF7F1D1D).copy(alpha = 0.7f),
+                    color = c.dangerSoft,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, c.danger.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = errorMessage,
-                        color = Color(0xFFFCA5A5),
+                        color = c.danger,
                         fontSize = 12.5.sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(10.dp)
@@ -212,6 +215,27 @@ fun LoginScreen(
                 }
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
+
+            OutlinedButton(
+                onClick = onContinueWithoutLogin,
+                enabled = !isLoading,
+                shape = RoundedCornerShape(14.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, c.accentBorder),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = c.accent
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                Text(
+                    text = "Continue without login",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
             Spacer(modifier = Modifier.height(20.dp))
 
             Row(
@@ -219,14 +243,14 @@ fun LoginScreen(
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Lock,
+                    painter = painterResource(id = FgIcons.Lock),
                     contentDescription = null,
-                    tint = White40,
+                    tint = c.textMuted,
                     modifier = Modifier.size(12.dp)
                 )
                 Text(
                     text = "Your data is encrypted and never sold.",
-                    color = White40,
+                    color = c.textMuted,
                     fontSize = 11.sp,
                     textAlign = TextAlign.Center
                 )
@@ -237,6 +261,7 @@ fun LoginScreen(
 
 @Composable
 private fun LoginFeatureRow(text: String) {
+    val c = FocusTheme.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -245,11 +270,11 @@ private fun LoginFeatureRow(text: String) {
             modifier = Modifier
                 .size(7.dp)
                 .clip(CircleShape)
-                .background(Emerald400)
+                .background(c.accent)
         )
         Text(
             text = text,
-            color = White90,
+            color = c.textPrimary,
             fontSize = 13.sp,
             lineHeight = 18.sp
         )

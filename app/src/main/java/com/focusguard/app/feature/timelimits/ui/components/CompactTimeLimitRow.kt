@@ -1,30 +1,22 @@
 package com.focusguard.app.feature.timelimits.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.feature.timelimits.ui.AppTimeLimitUiModel
 import com.focusguard.app.ui.components.AppIconView
-
-private val Navy800   = Color(0xFF0E2419)
-private val Navy700   = Color(0xFF163827)
-private val Purple400 = Color(0xFF22C55E)
-private val Rose400   = Color(0xFFFB7185)
-private val White90   = Color(0xE6FFFFFF)
-private val White40   = Color(0x66FFFFFF)
 
 /**
  * =====================================================================
@@ -37,9 +29,9 @@ private val White40   = Color(0x66FFFFFF)
  * locked minutes badge, delete trash icon, aur linear progress bar hoti hai.
  *
  * ## 2. Visual & Dynamic States:
- * - `Normal State`: Green/Emerald color accent (`Purple400`), smooth progress bar.
+ * - `Normal State`: Accent progress bar on card surface.
  * - `Over-Limit State (Limit Exceeded)`: Jab `usedMinutesToday >= dailyLimitMinutes` ho jata hai,
- *   toh card ka background aur progress bar Red/Rose tint (`Rose400`) me shift ho jati hai,
+ *   toh card ka background aur progress bar Danger tint me shift ho jati hai,
  *   jisse user ko instantly visual cue milta hai ki yeh app lock ho chuka hai.
  *
  * ## 3. Performance & Stability (Senior Dev Note):
@@ -52,6 +44,7 @@ fun CompactTimeLimitRow(
     model: AppTimeLimitUiModel,
     onDelete: () -> Unit
 ) {
+    val c = FocusTheme.colors
     val denom = maxOf(1, model.dailyLimitMinutes)
     val progress = (model.usedMinutesToday.toFloat() / denom.toFloat()).coerceIn(0f, 1f)
     val isOverLimit = model.usedMinutesToday >= model.dailyLimitMinutes
@@ -59,11 +52,11 @@ fun CompactTimeLimitRow(
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isOverLimit) Color(0x2EFB7185) else Navy800
+            containerColor = if (isOverLimit) c.dangerSoft else c.surface1
         ),
         border = BorderStroke(
             1.dp,
-            if (isOverLimit) Rose400.copy(alpha = 0.6f) else Color(0x14FFFFFF)
+            if (isOverLimit) c.danger.copy(alpha = 0.6f) else c.borderSubtle
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -77,7 +70,7 @@ fun CompactTimeLimitRow(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = model.appInfo.appName,
-                        color = Color.White,
+                        color = c.textPrimary,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,
                         maxLines = 1,
@@ -85,7 +78,7 @@ fun CompactTimeLimitRow(
                     )
                     Text(
                         text = "${model.usedMinutesToday}m used of ${model.dailyLimitMinutes}m cap",
-                        color = if (isOverLimit) Rose400 else Purple400,
+                        color = if (isOverLimit) c.danger else c.accent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -95,8 +88,8 @@ fun CompactTimeLimitRow(
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = Navy700,
-                    border = BorderStroke(1.dp, Color(0x20FFFFFF))
+                    color = c.surface2,
+                    border = BorderStroke(1.dp, c.borderSubtle)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -104,14 +97,14 @@ fun CompactTimeLimitRow(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Lock,
+                            painter = painterResource(id = FgIcons.Lock),
                             contentDescription = null,
-                            tint = White40,
+                            tint = c.textMuted,
                             modifier = Modifier.size(11.dp)
                         )
                         Text(
                             text = "${model.dailyLimitMinutes}m",
-                            color = White90,
+                            color = c.textPrimary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -120,12 +113,12 @@ fun CompactTimeLimitRow(
 
                 IconButton(
                     onClick = onDelete,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.DeleteOutline,
+                        painter = painterResource(id = FgIcons.Delete),
                         contentDescription = "Delete Daily Limit",
-                        tint = Rose400,
+                        tint = c.danger,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -138,8 +131,8 @@ fun CompactTimeLimitRow(
                     .fillMaxWidth()
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp)),
-                color = if (isOverLimit) Rose400 else Purple400,
-                trackColor = Color(0x1AFFFFFF)
+                color = if (isOverLimit) c.danger else c.accent,
+                trackColor = c.surface2
             )
         }
     }

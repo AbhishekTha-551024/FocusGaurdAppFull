@@ -36,17 +36,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 @Composable
 fun MindfulTimeAllowanceSelector(
     selectedDurationMinutes: Int,
     onSelectDuration: (Int) -> Unit
 ) {
+    val c = FocusTheme.colors
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = "Conscious Time Allowance:",
             fontSize = 12.sp,
-            color = Color(0x88FFFFFF),
+            color = c.textMuted,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.fillMaxWidth()
         )
@@ -61,7 +63,7 @@ fun MindfulTimeAllowanceSelector(
                 val isSelected = selectedDurationMinutes == mins
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = if (isSelected) EMERALD_500 else Color(0x16FFFFFF),
+                    color = if (isSelected) c.accent else c.surface2,
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
@@ -75,7 +77,7 @@ fun MindfulTimeAllowanceSelector(
                             text = "${mins}m",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isSelected) Color(0xFF031A0F) else Color(0xCCFFFFFF)
+                            color = if (isSelected) c.onAccent else c.textSecondary
                         )
                     }
                 }

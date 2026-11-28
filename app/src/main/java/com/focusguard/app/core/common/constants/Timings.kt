@@ -26,8 +26,8 @@ object Timings {
      * Ceiling on the global navigation actions (HOME / BACK / RECENTS) this service may hand to the
      * framework inside [GLOBAL_ACTION_WINDOW_MS].
      *
-     * Vivo's anti-tapjacking watchdog force-unbinds the service when it observes a burst of global
-     * actions during its security scan, and an unbound service protects nothing. One legitimate
+     * Some OEM security watchdogs force-unbind the service when they observe a burst of global
+     * actions during a security scan, and an unbound service protects nothing. One legitimate
      * incident costs 2-3 actions (pre-overlay BACK, BACK + HOME, launcher-popup BACK), so the ceiling
      * sits above that while cutting an event-driven flood (Settings streams window events continuously
      * under a shield) down to a handful per second.
@@ -59,10 +59,10 @@ object Timings {
     /**
      * Length of the OEM "security scan" window (3,500ms).
      *
-     * Vivo blanks ENABLED_ACCESSIBILITY_SERVICES for 2-5 s when Settings opens, and performing a
-     * global action inside that window trips its anti-tapjacking watchdog. The window exists only
-     * to keep the *response* safe; it must never decide whether an attempt is noticed at all
-     * (see [com.focusguard.app.service.utils.TamperResponsePolicy]).
+     * Some OEM security managers transiently blank ENABLED_ACCESSIBILITY_SERVICES for 2-5 s when
+     * Settings opens, and performing a global action inside that window can trip an anti-tapjacking
+     * watchdog. The window exists only to keep the *response* safe; it must never decide whether an
+     * attempt is noticed at all (see [com.focusguard.app.service.utils.TamperResponsePolicy]).
      *
      * It used to be 10-12 s, armed on every service connect — and entering Accessibility Settings
      * is exactly what causes a connect, so the attacker got a fresh blindfold with each attempt.
@@ -74,7 +74,7 @@ object Timings {
      *
      * A connect is not evidence of a scan: it happens on every boot, every app update and after
      * every programmatic heal. Only a connect that lands on a Settings/OEM screen, or that looks
-     * like Vivo's own force-unbind/rebind, plausibly sits mid-scan — see
+     * like an OEM-forced unbind/rebind, plausibly sits mid-scan — see
      * [com.focusguard.app.service.utils.OemScanWindowPolicy]. The real fingerprints (the setting
      * observed blank, an OEM security package in the foreground) still arm the full
      * [OEM_SCAN_SUPPRESS_WINDOW_MS] above.
@@ -153,14 +153,9 @@ object Timings {
     const val COMMITMENT_GATE_HARD_TIMEOUT_MS = 20_000L
 
     /**
-     * How long this process must survive after the system uninstaller opens before the privilege
-     * teardown that preceded it is treated as a cancellation (45,000ms).
-     *
-     * A completed uninstall kills the process when the package is removed, so the check never runs
-     * and nothing is re-armed. The window only has to outlast a user who reads the system dialog
-     * slowly and then presses Cancel, while staying short enough that a cancelled uninstall does
-     * not leave the app defenceless for minutes.
+     * Maximum time a launcher overlay attachment may remain in ATTACHING state before a subsequent
+     * launcher hold event supersedes the stalled runnable (1,200ms).
      */
-    const val UNINSTALL_CANCEL_GRACE_MS = 45_000L
+    const val LAUNCHER_ATTACHING_TIMEOUT_MS = 1_200L
 }
 

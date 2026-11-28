@@ -32,10 +32,21 @@ import {
   loadMasterSecret,
   normalizeDeviceId,
   describeMasterSecret
+import {
+  ACTION_DEFINITIONS,
+  generateSupportCode,
+  normalizeDeviceId,
+  getTodayDateString,
+  getAcceptableDates,
+  isWellFormedDeviceId,
+  isDateWithinGraceWindow,
+  loadMasterSecret,
+  isMasterSecretConfigured,
+  describeMasterSecret
 } from '../crypto/codeGenerator';
 import { recordAuditLog, lookupUserByEmail, getAdminEmail, subscribeToAuth } from '../firebase';
 
-export default function CodeGeneratorTab() {
+export default function CodeGeneratorTab({ prefilledDeviceId = '', onPrefillConsumed }) {
   const [searchEmail, setSearchEmail] = useState('');
   const [isSearchingUser, setIsSearchingUser] = useState(false);
   const [foundUser, setFoundUser] = useState(null);
@@ -81,6 +92,14 @@ export default function CodeGeneratorTab() {
     const unsubscribe = subscribeToAuth((user) => setAdminEmail(user?.email || null));
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (prefilledDeviceId) {
+      setDeviceId(normalizeDeviceId(prefilledDeviceId));
+      setShowManualDeviceId(true);
+      onPrefillConsumed?.();
+    }
+  }, [prefilledDeviceId, onPrefillConsumed]);
 
   const handleSearchUserByEmail = async (e) => {
     e?.preventDefault();

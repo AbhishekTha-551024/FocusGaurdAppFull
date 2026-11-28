@@ -15,6 +15,8 @@ import com.focusguard.app.core.datastore.FocusGuardPreferences
 import com.focusguard.app.core.datastore.UptimeLedger
 import com.focusguard.app.core.di.IoDispatcher
 import com.focusguard.app.domain.policy.ProtectionPolicy
+import com.focusguard.app.domain.policy.UninstallProtectionSnapshot
+import com.focusguard.app.domain.repository.UninstallProtectionStateProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -38,7 +40,7 @@ class ProtectionRepositoryImpl @Inject constructor(
     private val eventDao: SecurityEventDao,
     private val uptimeLedger: UptimeLedger,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
-) {
+) : UninstallProtectionStateProvider {
     private val repoScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     /** DE mirror handle: loaded once, then served from the framework cache. */
@@ -125,6 +127,12 @@ class ProtectionRepositoryImpl @Inject constructor(
 
     fun isFastTimedLockActive(): Boolean = isFastUninstallProtectionEnabled()
 
+    override fun currentUninstallProtectionState(): UninstallProtectionSnapshot {
+        val enabled = cachedUninstallProtection.get()
+        val active = isFastUninstallProtectionEnabled()
+        return UninstallProtectionSnapshot(isEnabled = enabled, isTimedLockExpired = enabled && !active)
+    }
+
     /** True only when the ledger proves the whole configured duration really ran on device uptime. */
     fun isFastTimedLockDurationElapsed(): Boolean {
         val requiredMs = timedLockDurationMs(cachedTimedLockDays.get())
@@ -156,10 +164,8 @@ class ProtectionRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Publishes the monotonic verdict into device-protected storage so direct-boot readers that
-     * hold no repository
-     * ([com.focusguard.app.recovery.AccessibilityRecoveryHelper.isProtectionActive]) evaluate the
-     * same rule instead of trusting the wall clock alone. Written only on state change.
+     * Publishes the monotonic verdict into device-protected storage so direct-boot readers evaluate
+     * the same rule instead of trusting the wall clock alone. Written only on state change.
      */
     private fun publishTimedLockVerdict(stillRunning: Boolean) {
         val newState = if (stillRunning) VERDICT_RUNNING else VERDICT_LAPSED
@@ -233,7 +239,6 @@ class ProtectionRepositoryImpl @Inject constructor(
             cachedTimedLockDays.set(0)
             // No countdown left: restore the fail-closed default for the next arm.
             publishTimedLockVerdict(true)
-            com.focusguard.app.worker.AccessibilityHealthWorker.cancelReactivationNotification(context)
         }
         sendRefreshCachesBroadcast()
     }
@@ -263,17 +268,10 @@ class ProtectionRepositoryImpl @Inject constructor(
     }
 
     companion object {
-        /** Wall-clock duration a timed lock of [days] must actually run, in monotonic uptime ms. */
         fun timedLockDurationMs(days: Int): Long =
             ProtectionPolicy.timedLockRequiredMs(days = days, oneDayMs = Timings.ONE_DAY_MS)
-
         fun isProtectionReallyActive(enabled: Boolean, days: Int, expiry: Long, now: Long): Boolean =
             ProtectionPolicy.isProtectionActive(enabled, days, expiry, now)
-
-        /**
-         * Single evaluator of the protection rule. A timed lock is over only when the wall clock is
-         * past [expiry] AND [elapsedUptimeMs] of verifiable device uptime covers [requiredMs].
-         */
         fun isProtectionReallyActive(
             enabled: Boolean,
             days: Int,
@@ -284,14 +282,8 @@ class ProtectionRepositoryImpl @Inject constructor(
         ): Boolean = ProtectionPolicy.isProtectionActive(
             enabled, days, expiry, now, requiredMs, elapsedUptimeMs
         )
-
-        /** Nothing published yet — readers must fail closed. */
         private const val VERDICT_NONE = 0
-
-        /** Timed lock still running according to the monotonic gate. */
         private const val VERDICT_RUNNING = 1
-
-        /** Timed lock provably finished on both clocks. */
         private const val VERDICT_LAPSED = 2
     }
 }

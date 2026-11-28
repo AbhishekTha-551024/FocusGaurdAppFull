@@ -250,7 +250,7 @@ object AntiClonerEngine {
         if (rootNode == null) return false
 
         // 2.5 Exclusion of individual app details screens (e.g. Telegram / WhatsApp App Info)
-        // Individual App Info screens on Vivo / Xiaomi often contain an "App clone" toggle item.
+        // Individual App Info screens on several OEM skins often contain an "App clone" toggle item.
         // We must NEVER block viewing an individual third-party app's info page unless it is FocusGuard itself.
         val isAppDetailsScreen = lowerCls.contains("installedappdetails") ||
                 lowerCls.contains("appinfodashboardfragment") ||
@@ -307,29 +307,8 @@ object AntiClonerEngine {
      * Checks if the active App Info screen explicitly belongs to FocusGuard.
      * Prevents false-positive cloner intercepts when viewing other apps that have an "App clone" toggle.
      */
-    fun isFocusGuardAppDetails(rootNode: AccessibilityNodeInfo?): Boolean {
-        if (rootNode == null) return false
-        val titleIds = listOf(
-            "com.android.settings:id/entity_header_title",
-            "android:id/title",
-            "com.android.settings:id/app_title",
-            ":id/entity_header_title",
-            ":id/app_name",
-            ":id/title"
-        )
-        for (id in titleIds) {
-            try {
-                val nodes = rootNode.findAccessibilityNodeInfosByViewId(id)
-                val matches = nodes.any { node ->
-                    val text = node.text?.toString() ?: ""
-                    text.equals("FocusGuard", ignoreCase = true) || text.equals("com.focusguard.app", ignoreCase = true)
-                }
-                recycleNodes(nodes)
-                if (matches) return true
-            } catch (_: Exception) {}
-        }
-        return false
-    }
+    fun isFocusGuardAppDetails(rootNode: AccessibilityNodeInfo?): Boolean =
+        com.focusguard.app.utils.SafeNodeUtils.isFocusGuardAppDetailsPage(rootNode)
 
     private fun recycleNodes(nodes: List<AccessibilityNodeInfo>) {
         for (node in nodes) {

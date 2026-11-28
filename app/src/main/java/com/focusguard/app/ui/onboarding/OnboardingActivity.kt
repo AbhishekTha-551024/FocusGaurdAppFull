@@ -2,6 +2,7 @@ package com.focusguard.app.ui.onboarding
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,8 +26,12 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focusguard.app.R
 import com.focusguard.app.blockers.SessionBlockManager
+import com.focusguard.app.core.datastore.DesignPreferences
+import com.focusguard.app.core.designsystem.components.FocusSplashScreen
+import com.focusguard.app.core.designsystem.feedback.FocusFeedbackController
+import com.focusguard.app.core.designsystem.feedback.LocalFocusFeedback
 import com.focusguard.app.core.designsystem.theme.FocusGuardTheme
-import com.focusguard.app.core.designsystem.theme.Forest950
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.feature.appblocker.ui.AppBlockerViewModel
 import com.focusguard.app.feature.auth.ui.AuthViewModel
 import com.focusguard.app.feature.auth.ui.LoginScreen
@@ -41,6 +46,7 @@ import com.focusguard.app.feature.settings.ui.SettingsViewModel
 import com.focusguard.app.feature.timelimits.ui.TimeLimitViewModel
 import com.focusguard.app.receiver.FocusGuardDeviceAdminReceiver
 import com.focusguard.app.core.common.constants.Timings
+import com.focusguard.app.domain.policy.LoginEntryPolicy
 import com.focusguard.app.feature.auth.ui.components.SignInRequiredDialog
 import com.focusguard.app.ui.commitment.CommitmentRestoreGate
 import com.focusguard.app.ui.navigation.MainBottomBar
@@ -72,6 +78,10 @@ class OnboardingActivity : ComponentActivity() {
     lateinit var sessionBlockManager: SessionBlockManager
     @Inject
     lateinit var cloudSyncEngine: CloudSyncEngine
+    @Inject
+    lateinit var designPreferences: DesignPreferences
+    @Inject
+    lateinit var feedbackController: FocusFeedbackController
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -84,8 +94,27 @@ class OnboardingActivity : ComponentActivity() {
             return
         }
 
+        feedbackController.warmup()
+
         setContent {
-            FocusGuardTheme {
+            val themeMode by designPreferences.themeMode.collectAsStateWithLifecycle(designPreferences.syncThemeMode)
+            CompositionLocalProvider(LocalFocusFeedback provides feedbackController) {
+            FocusGuardTheme(themeMode = themeMode) {
+                val isDarkTheme = FocusTheme.colors.isDark
+                LaunchedEffect(isDarkTheme) {
+                    enableEdgeToEdge(
+                        statusBarStyle = if (isDarkTheme) {
+                            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                        },
+                        navigationBarStyle = if (isDarkTheme) {
+                            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                        }
+                    )
+                }
                 val mainPagerState = rememberPagerState(initialPage = 0, pageCount = { MainTab.entries.size })
                 val coroutineScope = rememberCoroutineScope()
                 val haptic = LocalHapticFeedback.current
@@ -146,16 +175,17 @@ class OnboardingActivity : ComponentActivity() {
                 if (isRestoreGating) {
                     CommitmentRestoreGate(status = restoreStatus)
                 } else if (!authState.isAuthResolved) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Forest950)
+                    FocusSplashScreen()
+                } else if (LoginEntryPolicy.shouldShowLoginScreen(
+                        isSignedIn = authState.user != null,
+                        isOnboardingComplete = isOnboardingComplete
                     )
-                } else if (authState.user == null) {
+                ) {
                     LoginScreen(
                         isLoading = authState.isLoading,
                         errorMessage = authState.errorMessage,
-                        onSignInWithGoogle = { authViewModel.signInWithGoogle(this@OnboardingActivity) }
+                        onSignInWithGoogle = { authViewModel.signInWithGoogle(this@OnboardingActivity) },
+                        onContinueWithoutLogin = { onboardingViewModel.completeOnboarding() }
                     )
                 } else if (isOemGuidanceOpen) {
                     OemGuidanceScreen(
@@ -165,6 +195,12 @@ class OnboardingActivity : ComponentActivity() {
                         }
                     )
                 } else if (isDeepFocusOpen) {
+                    LaunchedEffect(sessionState.isActive) {
+                        if (sessionState.isActive) {
+                            isDeepFocusOpen = false
+                            SessionLockActivity.start(this@OnboardingActivity)
+                        }
+                    }
                     DeepFocusScreen(
                         sessionState = sessionState,
                         availableApps = sessionState.availableApps,
@@ -172,33 +208,20 @@ class OnboardingActivity : ComponentActivity() {
                         onOpenPacking = { sessionViewModel.openPackingDialog() },
                         onClosePacking = { sessionViewModel.closePackingDialog() },
                         onStartSession = { sessionViewModel.startSession() },
-                        onRequestAbort = { sessionViewModel.openAbortDialog() },
-                        onConfirmAbort = { sessionViewModel.confirmEmergencyAbort() },
-                        onDismissAbort = { sessionViewModel.closeAbortDialog() },
                         onTogglePackageInSuitcase = { pkg -> sessionViewModel.togglePackageInSuitcase(pkg) },
                         onQuickPackUtilities = { apps -> sessionViewModel.quickPackUtilities(apps) },
+                        onApplyPreset = { preset -> sessionViewModel.applyPreset(preset) },
                         onSearchSuitcaseQueryChange = { q -> sessionViewModel.setSearchQuery(q) },
                         onBack = { isDeepFocusOpen = false }
                     )
                 } else if (CloudSyncStartupGate.shouldWaitForSettings(
                         isAuthResolved = authState.isAuthResolved,
-                        isSignedIn = true,
+                        isSignedIn = authState.user != null,
                         isLocalSettingsReady = settingsUiState.isInitialSettingsSnapshotLoaded,
                         syncStatus = cloudSyncStatus
                     )
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Forest950),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                            contentDescription = null,
-                            modifier = Modifier.size(96.dp)
-                        )
-                    }
+                    FocusSplashScreen()
                 } else {
                     Scaffold(
                         bottomBar = {
@@ -211,7 +234,7 @@ class OnboardingActivity : ComponentActivity() {
                                 }
                             )
                         },
-                        containerColor = Forest950
+                        containerColor = FocusTheme.colors.background
                     ) { paddingValues ->
                         Box(
                             modifier = Modifier
@@ -265,6 +288,7 @@ class OnboardingActivity : ComponentActivity() {
                     )
                 }
             }
+            }
         }
     }
 
@@ -276,8 +300,5 @@ class OnboardingActivity : ComponentActivity() {
         }
         onboardingViewModel.refresh()
         homeViewModel.refreshPermissions()
-        // Adult shield: starts the DNS tunnel right after the user approves the system VPN
-        // consent dialog, and re-arms it if the OS or another VPN killed it.
-        settingsViewModel.ensureAdultShieldRunning()
     }
 }

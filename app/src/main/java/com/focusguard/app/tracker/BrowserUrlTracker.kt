@@ -69,12 +69,6 @@ class BrowserUrlTracker @Inject constructor(
     ): List<YouTubeContentItem> =
         youtubeExtractor.extractYouTubeMetadata(rootNode, event)
 
-    /**
-     * Deprecated: Raw C++ substring search lacked word boundaries and matched static UI buttons/menus.
-     * All keyword filtering is now strictly consolidated in KeywordBlocker Trie engine.
-     */
-    fun checkNativeKeywordsOnScreen(rootNode: AccessibilityNodeInfo?, keywords: Set<String>): String? = null
-
     fun extractYouTubeSearchQuery(rootNode: AccessibilityNodeInfo?): String? =
         youtubeExtractor.extractYouTubeSearchQuery(rootNode)
 
@@ -86,6 +80,13 @@ class BrowserUrlTracker @Inject constructor(
 
     fun extractBrowserStrings(rootNode: AccessibilityNodeInfo?, event: AccessibilityEvent?, pkg: String): List<String> =
         omniboxTracker.extractBrowserStrings(rootNode, event, pkg)
+
+    fun extractTypedBrowserSignals(
+        rootNode: AccessibilityNodeInfo?,
+        event: AccessibilityEvent?,
+        pkg: String
+    ): List<BrowserTextSignal> =
+        omniboxTracker.extractTypedBrowserSignals(rootNode, event, pkg)
 
     fun isIncognitoOrPrivateTab(rootNode: AccessibilityNodeInfo?, event: AccessibilityEvent?, packageName: String): Boolean =
         incognitoDetector.isIncognitoOrPrivateTab(rootNode, event, packageName)

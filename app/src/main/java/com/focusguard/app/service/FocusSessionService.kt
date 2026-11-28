@@ -34,7 +34,7 @@ class FocusSessionService : Service() {
     companion object {
         private const val CHANNEL_ID = "channel_focus_session_lock"
         private const val NOTIFICATION_ID = com.focusguard.app.core.common.constants.NotificationIds.ID_FOCUS_SESSION_ONGOING
-        private const val COMPLETION_NOTIFICATION_ID = 4041
+        private const val COMPLETION_NOTIFICATION_ID = com.focusguard.app.core.common.constants.NotificationIds.ID_FOCUS_SESSION_COMPLETED
 
         const val ACTION_START_SESSION = "com.focusguard.app.action.START_SESSION"
         const val ACTION_STOP_SESSION = "com.focusguard.app.action.STOP_SESSION"
@@ -88,7 +88,14 @@ class FocusSessionService : Service() {
                 val remainingMins = sessionBlockManager.getRemainingMinutes()
                 val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 nm?.notify(NOTIFICATION_ID, buildNotification(remainingMins))
-                delay(30_000L) // Refresh every 30 seconds
+                val remainingMs = sessionBlockManager.getRemainingTimeMillis()
+                val delayMs = when {
+                    remainingMs <= 0L -> 0L
+                    remainingMs <= 10_000L -> remainingMs + 50L
+                    remainingMs <= 60_000L -> 5_000L
+                    else -> 30_000L
+                }
+                if (delayMs > 0L) delay(delayMs)
             }
 
             // Session has ended

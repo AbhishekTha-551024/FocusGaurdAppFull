@@ -11,8 +11,8 @@ import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import com.focusguard.app.core.datastore.FocusGuardPreferences
 import com.focusguard.app.receiver.FocusGuardDeviceAdminReceiver
-import com.focusguard.app.recovery.AccessibilityRecoveryHelper
-import com.focusguard.app.utils.BatteryOptimizationHelper
+import com.focusguard.app.utils.AccessibilityStatusChecker
+import com.focusguard.app.utils.OemCompatibility
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -21,10 +21,10 @@ class CapabilityAccessChecker @Inject constructor(
     private val prefs: FocusGuardPreferences
 ) {
     fun isAccessibilityGranted(): Boolean =
-        AccessibilityRecoveryHelper.isAccessibilityConfiguredInSettings(context)
+        AccessibilityStatusChecker.isAccessibilityConfiguredInSettings(context)
 
     fun isAccessibilityServiceConnected(): Boolean =
-        AccessibilityRecoveryHelper.isAccessibilityHealthy(context)
+        AccessibilityStatusChecker.isAccessibilityHealthy(context)
 
     fun isUsageAccessGranted(): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
@@ -86,17 +86,13 @@ class CapabilityAccessChecker @Inject constructor(
         }
 
     fun isBatteryOptimizationIgnored(): Boolean =
-        BatteryOptimizationHelper.isBatteryOptimizationIgnored(context)
+        OemCompatibility.isBatteryOptimizationIgnored(context)
 
     fun isOemBackgroundConfigured(): Boolean {
-        val manufacturer = Build.MANUFACTURER.lowercase()
-        val isOemBrand = manufacturer.contains("xiaomi") || manufacturer.contains("redmi") ||
-                manufacturer.contains("poco") || manufacturer.contains("oppo") ||
-                manufacturer.contains("realme") || manufacturer.contains("vivo") ||
-                manufacturer.contains("iqoo") || manufacturer.contains("samsung") ||
-                manufacturer.contains("oneplus") || manufacturer.contains("huawei") ||
-                manufacturer.contains("honor")
-        return if (!isOemBrand) true else
-            (isBatteryOptimizationIgnored() || prefs.syncOemGuidanceAcknowledged)
+        return if (!OemCompatibility.requiresOemBackgroundConfiguration(context)) {
+            true
+        } else {
+            isBatteryOptimizationIgnored() || prefs.syncOemGuidanceAcknowledged
+        }
     }
 }

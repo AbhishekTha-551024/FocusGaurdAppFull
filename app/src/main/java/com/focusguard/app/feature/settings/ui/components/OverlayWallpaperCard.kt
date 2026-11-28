@@ -1,10 +1,10 @@
 package com.focusguard.app.feature.settings.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,8 +15,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.designsystem.theme.*
 import com.focusguard.app.feature.settings.ui.SettingsUiState
-
-private val Violet500 = Color(0xFF22C55E)
 
 @Composable
 fun OverlayWallpaperCard(
@@ -29,6 +27,7 @@ fun OverlayWallpaperCard(
     onSetCountdown: (Int) -> Unit,
     onPreviewOverlay: () -> Unit
 ) {
+    val c = FocusTheme.colors
     var activeEditDialog by remember { mutableStateOf<String?>(null) }
     var editingMessage by remember(uiState.customBlockMessage) { mutableStateOf(uiState.customBlockMessage) }
     var pendingCountdownIncrease by remember { mutableStateOf<Int?>(null) }
@@ -36,15 +35,11 @@ fun OverlayWallpaperCard(
     var infoDialogMessage by remember { mutableStateOf<String?>(null) }
     var isWallpaperDialogOpen by remember { mutableStateOf(false) }
 
-    val cardBg = Forest800
-    val borderViolet = Color(0x3322C55E)
-    val badgeBg = Color(0xFF0F3822)
-
     Box(modifier = Modifier.fillMaxWidth()) {
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = cardBg),
-            border = BorderStroke(1.2.dp, borderViolet),
+            colors = CardDefaults.cardColors(containerColor = c.surface1),
+            border = BorderStroke(1.2.dp, c.accentBorder),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp)
@@ -70,7 +65,7 @@ fun OverlayWallpaperCard(
                 )
 
                 HorizontalDivider(
-                    color = Color.White.copy(alpha = 0.08f),
+                    color = c.divider,
                     thickness = 0.8.dp,
                     modifier = Modifier.padding(vertical = 2.dp)
                 )
@@ -89,7 +84,7 @@ fun OverlayWallpaperCard(
                 )
 
                 HorizontalDivider(
-                    color = Color.White.copy(alpha = 0.08f),
+                    color = c.divider,
                     thickness = 0.8.dp,
                     modifier = Modifier.padding(vertical = 2.dp)
                 )
@@ -107,23 +102,23 @@ fun OverlayWallpaperCard(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                        border = BorderStroke(1.dp, Violet500.copy(alpha = 0.5f))
+                        border = BorderStroke(1.dp, c.accentBorder)
                     ) {
-                        Icon(Icons.Default.Wallpaper, contentDescription = null, modifier = Modifier.size(15.dp), tint = Violet500)
+                        Icon(painter = painterResource(id = FgIcons.Wallpaper), contentDescription = null, modifier = Modifier.size(15.dp), tint = c.accent)
                         Spacer(Modifier.width(6.dp))
-                        Text("Wallpaper & Dim", fontSize = 12.sp, color = White90, maxLines = 1)
+                        Text("Wallpaper & Dim", fontSize = 12.sp, color = c.textPrimary, maxLines = 1)
                     }
 
                     Button(
                         onClick = onPreviewOverlay,
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Violet500),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                     ) {
-                        Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(15.dp), tint = Color.White)
+                        Icon(painter = painterResource(id = FgIcons.Visibility), contentDescription = null, modifier = Modifier.size(15.dp), tint = c.onAccent)
                         Spacer(Modifier.width(6.dp))
-                        Text("Preview", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
+                        Text("Preview", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = c.onAccent)
                     }
                 }
             }
@@ -132,9 +127,9 @@ fun OverlayWallpaperCard(
         // Pill / Badge Header positioned at top left
         Surface(
             shape = RoundedCornerShape(topStart = 10.dp, topEnd = 4.dp, bottomEnd = 10.dp, bottomStart = 4.dp),
-            color = badgeBg,
+            color = c.accentSoft,
             shadowElevation = 3.dp,
-            border = BorderStroke(1.dp, Color(0x33FFFFFF)),
+            border = BorderStroke(1.dp, c.accentBorder),
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(start = 12.dp)
@@ -145,14 +140,14 @@ fun OverlayWallpaperCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.PhoneAndroid,
+                    painter = painterResource(id = FgIcons.Device),
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = c.accent,
                     modifier = Modifier.size(11.dp)
                 )
                 Text(
                     text = "Customize Blocked screen",
-                    color = Color.White,
+                    color = c.accent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.5.sp,
                     letterSpacing = 0.2.sp
@@ -177,17 +172,17 @@ fun OverlayWallpaperCard(
         AlertDialog(
             onDismissRequest = { infoDialogTitle = null },
             title = {
-                Text(infoDialogTitle ?: "", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(infoDialogTitle ?: "", color = c.textPrimary, fontWeight = FontWeight.Bold)
             },
             text = {
-                Text(infoDialogMessage ?: "", color = White90, fontSize = 14.sp, lineHeight = 20.sp)
+                Text(infoDialogMessage ?: "", color = c.textSecondary, fontSize = 14.sp, lineHeight = 20.sp)
             },
             confirmButton = {
                 TextButton(onClick = { infoDialogTitle = null }) {
-                    Text("Got It", color = Violet500, fontWeight = FontWeight.Bold)
+                    Text("Got It", color = c.accent, fontWeight = FontWeight.Bold)
                 }
             },
-            containerColor = Navy800,
+            containerColor = c.surface1,
             shape = RoundedCornerShape(18.dp)
         )
     }

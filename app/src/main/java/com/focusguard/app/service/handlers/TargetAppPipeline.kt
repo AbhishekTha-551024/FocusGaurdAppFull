@@ -5,8 +5,9 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.data.repository.FocusGuardRepository
-import com.focusguard.app.overlay.manager.BlockOverlayManager
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.ClonerDetectionSource
+import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.service.GuardTimestamps
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -30,7 +31,6 @@ class TargetAppPipeline(
     private val keywordDetectionHandler: KeywordDetectionHandler,
     private val heartbeatCoordinator: HeartbeatCoordinator,
     private val repository: FocusGuardRepository,
-    private val overlayManager: BlockOverlayManager,
     private val foregroundSessionTracker: ForegroundSessionTracker,
     private val timestamps: GuardTimestamps,
     private val blockedPackages: Set<String>,
@@ -42,9 +42,7 @@ class TargetAppPipeline(
 
     // Pre-allocated functional references to eliminate hot-path allocations
     private val labelProvider: (String) -> String = { host.cachedAppLabel(it) }
-    private val triggerFn: (String, String, OverlayBlockType, String, String) -> Unit = { sourcePkg, reason, blockType, targetName, desc ->
-        host.triggerBlock(sourcePkg, reason, blockType, targetName, desc)
-    }
+    private val triggerFn: (BlockReason) -> Unit = { reason -> host.triggerBlock(reason) }
     private val rootProvider: () -> AccessibilityNodeInfo? = { host.currentRoot() }
 
     fun processEvent(
@@ -89,17 +87,10 @@ class TargetAppPipeline(
             }
             is HardBlockResult.Block -> {
                 timestamps.lastBlockTimestamp = nowRealtime
-                Log.i(TAG, "Instant 0ms Block triggered for $pkg (${hardBlockResult.targetName}) [isLimit=${hardBlockResult.isLimit}, isSched=${hardBlockResult.isSched}]")
-                host.triggerBlock(
-                    sourcePackage = pkg,
-                    reason = hardBlockResult.reason,
-                    blockType = hardBlockResult.blockType,
-                    targetName = hardBlockResult.targetName,
-                    description = hardBlockResult.description
-                )
+                Log.i(TAG, "Instant 0ms Block triggered: ${hardBlockResult.blockReason.safeAuditSummary()} [isLimit=${hardBlockResult.isLimit}, isSched=${hardBlockResult.isSched}]")
+                host.triggerBlock(hardBlockResult.blockReason)
                 return
             }
-            is HardBlockResult.HardBlockedButAllowed -> true
             is HardBlockResult.Clear -> false
         }
 
@@ -127,19 +118,14 @@ class TargetAppPipeline(
         if (autoBlockAction != null) {
             timestamps.lastBlockTimestamp = nowRealtime
             host.triggerBlock(
-                sourcePackage = pkg,
-                reason = "Auto-Blocked New App: ${autoBlockAction.appLabel}",
-                blockType = OverlayBlockType.APP_BLOCK,
-                targetName = autoBlockAction.appLabel,
-                description = "This newly installed app was automatically blocked by FocusGuard. You can review and unblock it in the app."
+                BlockReason.NewAppInstallBlock(
+                    sourceApp = TriggerAppInfo(pkg, autoBlockAction.appLabel)
+                )
             )
             return
         }
 
         // ── 1.6 UNSUPPORTED BROWSER GUARD (Kills Unknown Browser Loophole) ─
-        // Attribution rule: the registry quarantines only packages with their own browser
-        // surface. Custom Tabs hosts and apps that merely resolve http(s) links are allowed
-        // through, so a link opened inside a chat/mail app is never mistaken for a browser.
         val unsupportedBrowserAction = browserGuardHandler.checkUnsupportedBrowser(
             pkg = pkg,
             getCachedAppLabel = labelProvider
@@ -147,11 +133,10 @@ class TargetAppPipeline(
         if (unsupportedBrowserAction != null) {
             timestamps.lastBlockTimestamp = nowRealtime
             host.triggerBlock(
-                sourcePackage = pkg,
-                reason = "Unsupported Browser Blocked: ${unsupportedBrowserAction.appLabel}",
-                blockType = OverlayBlockType.APP_BLOCK,
-                targetName = unsupportedBrowserAction.appLabel,
-                description = "Unsupported browser detected. FocusGuard only permits its verified browser list for safe filtering."
+                BlockReason.UnsupportedBrowser(
+                    sourceApp = TriggerAppInfo(pkg, unsupportedBrowserAction.appLabel),
+                    supportedBrowsersSummary = unsupportedBrowserAction.supportedBrowsersSummary
+                )
             )
             return
         }
@@ -166,33 +151,27 @@ class TargetAppPipeline(
         if (clonedAppAction != null) {
             timestamps.lastBlockTimestamp = nowRealtime
             host.triggerBlock(
-                sourcePackage = pkg,
-                reason = "Cloned Distraction App Blocked: ${clonedAppAction.appLabel}",
-                blockType = OverlayBlockType.CLONER_BLOCK,
-                targetName = "Cloned App (${clonedAppAction.appLabel})",
-                description = "Target app views were detected running inside an unverified container or modified APK clone."
+                BlockReason.AntiCloner(
+                    sourceApp = TriggerAppInfo(pkg, clonedAppAction.appLabel),
+                    detectionSource = ClonerDetectionSource.CLONED_APP_VIEW
+                )
             )
             return
         }
 
         // ── 1.8 ULTRA-FAST REELS INTERCEPT (< 1ms Fast Path, Zero Latency) ─
-        val reelAction = reelDetectionHandler.detectReelOrShort(
+        val reelReason = reelDetectionHandler.detectReelOrShort(
             e = e,
             rootNode = rootNode,
             pkg = pkg,
+            appLabel = labelProvider(pkg),
             isDebounceElapsed = (nowRealtime - timestamps.lastBlockTimestamp >= 800L),
             isOverlayShowing = host.isOverlayShowing()
         )
-        if (reelAction != null) {
+        if (reelReason != null) {
             timestamps.lastBlockTimestamp = nowRealtime
-            Log.i(TAG, "Ultra-fast ${reelAction.targetLabel} block triggered for $pkg")
-            host.triggerBlock(
-                sourcePackage = pkg,
-                reason = "${reelAction.targetLabel} Blocked",
-                blockType = OverlayBlockType.SHORT_OR_REEL_BLOCK,
-                targetName = reelAction.targetLabel,
-                description = reelAction.targetDesc
-            )
+            Log.i(TAG, "Ultra-fast short/reel block triggered: ${reelReason.safeAuditSummary()}")
+            host.triggerBlock(reelReason)
             return
         }
 

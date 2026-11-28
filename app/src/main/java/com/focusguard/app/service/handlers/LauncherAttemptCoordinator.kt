@@ -6,10 +6,13 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.overlay.manager.BlockOverlayManager
-import com.focusguard.app.overlay.manager.OverlayBlockType
+import com.focusguard.app.overlay.manager.BlockOverlayRequest
+import com.focusguard.app.service.utils.DebugTraceLog
 import com.focusguard.app.service.utils.GlobalActionGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +23,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "FG:Launcher"
-private const val VIVO_OVERLAY_RETRY_DELAY_MS = 300L
+private const val POPUP_DISMISS_SETTLE_DELAY_MS = 80L
+private const val OVERLAY_RETRY_DELAY_MS = 300L
 
 @Singleton
 class LauncherAttemptCoordinator @Inject constructor(
@@ -31,23 +35,49 @@ class LauncherAttemptCoordinator @Inject constructor(
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val mainHandler = Handler(Looper.getMainLooper())
     private val attemptPolicy = LauncherAttemptPolicy()
+    private var pendingShowRunnable: Runnable? = null
+    private var pendingRetryRunnable: Runnable? = null
+    private var pendingFailRunnable: Runnable? = null
+
+    val isOverlayShowing: Boolean
+        get() = overlayManager.isOverlayShowing
+
+    val isAttaching: Boolean
+        get() = attemptPolicy.isAttaching()
+
+    fun onReturnedToIdle() {
+        attemptPolicy.resetOnIdle(overlayManager.isOverlayShowing)
+    }
+
+    private fun clearPendingRunnables() {
+        pendingShowRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingRetryRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingFailRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingShowRunnable = null
+        pendingRetryRunnable = null
+        pendingFailRunnable = null
+    }
 
     fun handle(
         service: AccessibilityService,
         pkg: String,
-        reason: String,
-        eventTime: Long
+        blockReason: BlockReason,
+        eventTimestamp: Long
     ) {
         val duration = repository.getFastBlockCountdownSeconds().coerceAtLeast(3)
         val customMessage = repository.getFastCustomBlockMessage().takeIf { it.isNotBlank() }
         val presetId = repository.getFastOverlayPresetId()
         val dimAlpha = repository.getFastOverlayDimAlpha()
 
-        if (!attemptPolicy.begin(eventTime, overlayManager.isOverlayShowing)) {
-            Log.d(TAG, "Duplicate launcher attempt skipped")
+        val generation = attemptPolicy.begin(eventTimestamp, overlayManager.isOverlayShowing)
+        if (generation == null) {
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "Duplicate launcher attempt skipped (ts=$eventTimestamp)")
+            }
             return
         }
 
+        clearPendingRunnables()
         overlayManager.currentPresetId = presetId
         overlayManager.currentDimAlpha = dimAlpha
 
@@ -57,53 +87,81 @@ class LauncherAttemptCoordinator @Inject constructor(
         if (!backSent) {
             Log.w(TAG, "Launcher BACK was refused; continuing with the FocusGuard protection overlay")
         }
+        val audit = blockReason.safeAuditSummary()
+        DebugTraceLog.d("Launcher.handle gen=$generation backSent=$backSent reason=$audit")
 
         val homeSent = AtomicBoolean(false)
-        showLauncherOverlay(service, pkg, duration, customMessage, homeSent)
+        val postedElapsed = android.os.SystemClock.elapsedRealtime()
+        val postedUptime = android.os.SystemClock.uptimeMillis()
+        val watchdogSettled = DebugTraceLog.armWatchdog("launcher:$generation")
 
-        mainHandler.postDelayed({
-            if (attemptPolicy.shouldRetry(overlayManager.isOverlayShowing)) {
+        val showRunnable = Runnable {
+            watchdogSettled.set(true)
+            val lagElapsed = android.os.SystemClock.elapsedRealtime() - postedElapsed
+            val lagUptime = android.os.SystemClock.uptimeMillis() - postedUptime
+            val retryOk = attemptPolicy.shouldRetry(overlayManager.isOverlayShowing, generation)
+            DebugTraceLog.d("Launcher.showRunnable gen=$generation elapsed=${lagElapsed}ms uptime=${lagUptime}ms retryOk=$retryOk showing=${overlayManager.isOverlayShowing}")
+            if (lagElapsed > 250L) {
+                Log.w(TAG, "MAIN_LOOPER_LAG launcher show delayed: elapsed=${lagElapsed}ms uptime=${lagUptime}ms (expected=${POPUP_DISMISS_SETTLE_DELAY_MS}ms)")
+            }
+            if (retryOk) {
+                showLauncherOverlay(service, blockReason, duration, customMessage, homeSent, generation)
+            }
+        }
+        pendingShowRunnable = showRunnable
+        mainHandler.postDelayed(showRunnable, POPUP_DISMISS_SETTLE_DELAY_MS)
+
+        val retryRunnable = Runnable {
+            val retryOk = attemptPolicy.shouldRetry(overlayManager.isOverlayShowing, generation)
+            DebugTraceLog.d("Launcher.retryRunnable gen=$generation retryOk=$retryOk showing=${overlayManager.isOverlayShowing}")
+            if (retryOk) {
                 Log.w(TAG, "Launcher overlay was not attached; retrying once")
-                showLauncherOverlay(service, pkg, duration, customMessage, homeSent)
-                mainHandler.postDelayed({
-                    if (attemptPolicy.shouldRetry(overlayManager.isOverlayShowing)) {
-                        attemptPolicy.onAttachFailed()
+                showLauncherOverlay(service, blockReason, duration, customMessage, homeSent, generation)
+                val failRunnable = Runnable {
+                    if (attemptPolicy.shouldRetry(overlayManager.isOverlayShowing, generation)) {
+                        attemptPolicy.onAttachFailed(generation)
+                        DebugTraceLog.d("Launcher.failRunnable gen=$generation marked failed")
                         Log.e(TAG, "Launcher overlay retry failed; allowing a later attempt")
                     }
-                }, VIVO_OVERLAY_RETRY_DELAY_MS)
+                }
+                pendingFailRunnable = failRunnable
+                mainHandler.postDelayed(failRunnable, OVERLAY_RETRY_DELAY_MS)
             }
-        }, VIVO_OVERLAY_RETRY_DELAY_MS)
+        }
+        pendingRetryRunnable = retryRunnable
+        mainHandler.postDelayed(retryRunnable, POPUP_DISMISS_SETTLE_DELAY_MS + OVERLAY_RETRY_DELAY_MS)
 
         scope.launch {
-            repository.logEvent(
-                EventType.UNINSTALL_ATTEMPT,
-                "Target=FocusGuard Launcher | Pkg=$pkg | $reason"
-            )
+            repository.logEvent(EventType.UNINSTALL_ATTEMPT, audit)
         }
     }
 
     private fun showLauncherOverlay(
         service: AccessibilityService,
-        pkg: String,
+        blockReason: BlockReason,
         duration: Int,
         customMessage: String?,
-        homeSent: AtomicBoolean
+        homeSent: AtomicBoolean,
+        generation: Long
     ) {
         overlayManager.showOverlay(
-            durationSeconds = duration,
-            blockType = OverlayBlockType.UNINSTALL_ATTEMPT,
-            targetName = "FocusGuard Protection",
-            sourcePackage = pkg,
-            description = "FocusGuard is protected from uninstall & cloning.",
-            customMessage = customMessage,
-            sendHomeOnDismiss = false,
-            onAttached = {
-                if (overlayManager.isOverlayShowing) {
-                    attemptPolicy.onOverlayAttached()
-                    sendHomeAfterOverlayAttached(service, homeSent)
+            BlockOverlayRequest(
+                reason = blockReason,
+                durationSeconds = duration,
+                customMessage = customMessage,
+                sendHomeOnDismiss = false,
+                onAttached = {
+                    if (overlayManager.isOverlayShowing) {
+                        clearPendingRunnables()
+                        attemptPolicy.onOverlayAttached(generation)
+                        sendHomeAfterOverlayAttached(service, homeSent)
+                    }
+                },
+                onDismissed = {
+                    clearPendingRunnables()
+                    attemptPolicy.onOverlayDismissed()
                 }
-            },
-            onDismissed = { attemptPolicy.onOverlayDismissed() }
+            )
         )
     }
 

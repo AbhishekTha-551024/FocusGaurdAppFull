@@ -450,6 +450,14 @@
 
         <!-- Action Selector -->
         <div class="form-group">
+          <label for="master-secret-input">
+            <span>Master Secret</span>
+            <span style="color: var(--amber-400);">Required (Never Stored)</span>
+          </label>
+          <input type="password" id="master-secret-input" class="mono" placeholder="Enter support.master.secret" autocomplete="off" />
+        </div>
+
+        <div class="form-group">
           <label for="action-select">
             <span>Emergency Action</span>
             <span style="color: var(--emerald-400);">Required</span>
@@ -457,6 +465,7 @@
           <select id="action-select">
             <option value="101" selected>101 &bull; Disable Uninstall Protection</option>
             <option value="102">102 &bull; Reset Active Challenge Lock</option>
+            <option value="103">103 &bull; Reset Time Tamper Lock</option>
             <option value="201">201 &bull; Unblock Specific App</option>
             <option value="202">202 &bull; Delete Blocked Keyword</option>
             <option value="203">203 &bull; Disable Shorts & Reels Blocker</option>
@@ -521,7 +530,7 @@
       console.warn("Firebase initialization notice:", e);
     }
 
-    const MASTER_SECRET = "FocusGuard#MasterSecret#2026@Key";
+    const masterSecretInput = document.getElementById('master-secret-input');
 
     // ── STATE ──
     let currentDeviceId = "";
@@ -642,14 +651,14 @@
     });
 
     // ── HMAC CODE GENERATION (Matches SupportCodeEngine.kt) ──
-    function calculatePasscode(deviceId, dateStr, actionCode, targetPayload) {
-      const normDevice = deviceId.trim().toUpperCase();
+    function calculatePasscode(deviceId, dateStr, actionCode, targetPayload, masterSecret) {
+      const normDevice = deviceId.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
       const normDate = dateStr.trim();
       const normAction = actionCode.trim();
       const normTarget = (targetPayload || "").trim().toLowerCase();
 
       const rawPayload = `${normDevice}|${normDate}|${normAction}|${normTarget}`;
-      const hashHex = CryptoJS.HmacSHA256(rawPayload, MASTER_SECRET).toString(CryptoJS.enc.Hex);
+      const hashHex = CryptoJS.HmacSHA256(rawPayload, masterSecret).toString(CryptoJS.enc.Hex);
 
       const first8 = hashHex.substring(0, 8);
       const intVal = parseInt(first8, 16) & 0x7fffffff;
@@ -666,6 +675,12 @@
     }
 
     btnGenerate.addEventListener('click', () => {
+      hideError();
+      const secret = (masterSecretInput.value || "").trim();
+      if (!secret) {
+        showError("Master Secret is required. Enter your support.master.secret above.");
+        return;
+      }
       const devId = currentDeviceId || manualDeviceIdInput.value.trim().toUpperCase();
       if (!devId) {
         showError("Device ID required. Search user by Gmail or enter Device ID manually.");
@@ -676,7 +691,7 @@
       const target = targetPayloadInput.value.trim();
       const today = getTodayString();
 
-      const code = calculatePasscode(devId, today, action, target);
+      const code = calculatePasscode(devId, today, action, target, secret);
 
       outputPin.innerText = code;
       pinDetails.innerText = `Valid today for Device ${devId} (Action: ${actionSelect.options[actionSelect.selectedIndex].text})`;

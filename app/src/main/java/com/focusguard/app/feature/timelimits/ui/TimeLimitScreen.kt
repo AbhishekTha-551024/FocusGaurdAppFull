@@ -1,36 +1,33 @@
 package com.focusguard.app.feature.timelimits.ui
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import android.content.Context
-import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.focusguard.app.core.model.ChallengeType
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.focusguard.app.core.model.AppInfo
+import com.focusguard.app.domain.model.FocusFeature
+import com.focusguard.app.ui.components.JitPermissionGateSheet
+import com.focusguard.app.ui.components.JitPermissionGateViewModel
 import com.focusguard.app.feature.timelimits.ui.components.*
+import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
-
-private val Navy900   = Color(0xFF07140D)
-private val Purple400 = Color(0xFF22C55E)
-private val White60   = Color(0x99FFFFFF)
-private val White40   = Color(0x66FFFFFF)
 
 /**
  * =====================================================================
@@ -66,45 +63,34 @@ fun TimeLimitScreen(
     onRefreshPermissions: () -> Unit = {},
     onChallengeSuccess: (Context) -> Unit = {},
     onCancelChallenge: () -> Unit = {},
-    onCancelPendingChange: (Long) -> Unit = {},
     onActivateChallenge: (ChallengeType, String) -> Unit = { _, _ -> },
-    onDismissAccountability: () -> Unit = {},
-    onBack: () -> Unit = {}
+    onDismissAccountability: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var isAddLimitPickerOpen by remember { mutableStateOf(false) }
     var showUsageExplanation by remember { mutableStateOf(false) }
-    var isAccessibilityEnabled by remember { mutableStateOf(false) }
-    var isOverlayGranted by remember { mutableStateOf(false) }
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val jitGateViewModel: JitPermissionGateViewModel = viewModel()
+    val jitGateState by jitGateViewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let { snackbarHostState.showSnackbar(it) }
     }
 
-    fun refreshPermissions() {
-        isAccessibilityEnabled = com.focusguard.app.recovery.AccessibilityRecoveryHelper.isAccessibilityConfiguredInSettings(context)
-        isOverlayGranted = Settings.canDrawOverlays(context)
-        onRefreshPermissions()
-    }
-
-    LaunchedEffect(Unit) { refreshPermissions() }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshPermissions()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val permissionState = rememberOverlayAndAccessibilityPermissionState(
+        context = context,
+        onAfterRefresh = onRefreshPermissions
+    )
+    val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
+    val isOverlayGranted = permissionState.isOverlayGranted
 
     val configuredApps = remember(uiState.apps) {
         uiState.apps.filter { it.isLimitConfigured }
     }
 
     FocusGuardTheme {
+        val c = FocusTheme.colors
         Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
@@ -113,30 +99,26 @@ fun TimeLimitScreen(
             floatingActionButton = {
                 FloatingActionButton(
                     onClick = {
-                        refreshPermissions()
-                        if (!uiState.hasUsagePermission) {
-                            showUsageExplanation = true
-                        } else if (!isAccessibilityEnabled || !isOverlayGranted) {
-                            showPermissionsDialog = true
-                        } else {
+                        permissionState.refresh()
+                        jitGateViewModel.checkOrPrompt(FocusFeature.TIME_LIMITS, "Daily Time Limits") {
                             isAddLimitPickerOpen = true
                         }
                     },
-                    containerColor = Purple400,
-                    contentColor = Navy900,
+                    containerColor = c.accent,
+                    contentColor = c.onAccent,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.size(56.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Time Limit", modifier = Modifier.size(28.dp))
+                    Icon(painter = painterResource(id = FgIcons.Add), contentDescription = "Add Time Limit", modifier = Modifier.size(28.dp))
                 }
             },
-            containerColor = Navy900
+            containerColor = c.background
         ) { paddingValues ->
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .background(Brush.verticalGradient(listOf(Navy900, Color(0xFF0F172A), Navy900)))
+                    .background(Brush.verticalGradient(listOf(c.background, c.surface1, c.background)))
             ) {
                 if (uiState.isLoading) {
                     Box(
@@ -147,18 +129,14 @@ fun TimeLimitScreen(
                             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            CircularProgressIndicator(color = Purple400)
-                            Text("Loading limits...", color = White60, fontSize = 13.sp)
+                            CircularProgressIndicator(color = c.accent)
+                            Text("Loading limits...", color = c.textSecondary, fontSize = 13.sp)
                         }
                     }
                 } else if (configuredApps.isEmpty()) {
                     TimeLimitEmptyState(onAddLimitClick = {
-                        refreshPermissions()
-                        if (!uiState.hasUsagePermission) {
-                            showUsageExplanation = true
-                        } else if (!isAccessibilityEnabled || !isOverlayGranted) {
-                            showPermissionsDialog = true
-                        } else {
+                        permissionState.refresh()
+                        jitGateViewModel.checkOrPrompt(FocusFeature.TIME_LIMITS, "Daily Time Limits") {
                             isAddLimitPickerOpen = true
                         }
                     })
@@ -198,6 +176,11 @@ fun TimeLimitScreen(
                     onChallengeSuccess = onChallengeSuccess,
                     onCancelChallenge = onCancelChallenge
                 )
+                JitPermissionGateSheet(
+                    uiState = jitGateState,
+                    viewModel = jitGateViewModel,
+                    onRestoredGrant = { isAddLimitPickerOpen = true }
+                )
             }
         }
     }
@@ -206,19 +189,20 @@ fun TimeLimitScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimeLimitTopAppBar(configuredCount: Int) {
+    val c = FocusTheme.colors
     TopAppBar(
         title = {
             Column {
-                Text(text = "App Time Limits", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(text = "App Time Limits", color = c.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text(
                     text = if (configuredCount == 0) "No limits active" else "$configuredCount app${if (configuredCount > 1) "s" else ""} limited",
-                    color = if (configuredCount > 0) Purple400 else White60,
+                    color = if (configuredCount > 0) c.accent else c.textSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Navy900)
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = c.background)
     )
 }
 
@@ -227,6 +211,7 @@ private fun ConfiguredTimeLimitsList(
     configuredApps: List<AppTimeLimitUiModel>,
     onToggleLimit: (AppInfo, Int, Boolean) -> Unit
 ) {
+    val c = FocusTheme.colors
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -235,7 +220,7 @@ private fun ConfiguredTimeLimitsList(
         item {
             Text(
                 text = "ACTIVE TIME CAPS (${configuredApps.size})",
-                color = White40,
+                color = c.textMuted,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,

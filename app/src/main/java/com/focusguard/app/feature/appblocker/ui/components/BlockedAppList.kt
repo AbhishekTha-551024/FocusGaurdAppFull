@@ -1,28 +1,24 @@
 package com.focusguard.app.feature.appblocker.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.appblocker.ui.AppBlockerUiState
-
-private val Amber400  = Color(0xFFFBBF24)
-private val White90   = Color(0xE6FFFFFF)
-private val White40   = Color(0x66FFFFFF)
 
 @Composable
 fun BlockedAppList(
@@ -33,6 +29,7 @@ fun BlockedAppList(
     onToggleBlock: (AppInfo, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
@@ -41,8 +38,8 @@ fun BlockedAppList(
         if (!isAccessibilityEnabled || !isOverlayGranted) {
             item {
                 Surface(
-                    color = Color(0x22FBBF24),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Amber400.copy(alpha = 0.45f)),
+                    color = c.warningSoft,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, c.warning.copy(alpha = 0.45f)),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().clickable { onOpenPermissions() }
                 ) {
@@ -51,14 +48,14 @@ fun BlockedAppList(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Default.Info, contentDescription = null, tint = Amber400, modifier = Modifier.size(18.dp))
+                        Icon(painter = painterResource(id = FgIcons.Info), contentDescription = null, tint = c.warning, modifier = Modifier.size(18.dp))
                         Text(
                             text = "App Blocking requires Accessibility & Overlay access. Tap to grant.",
-                            color = White90,
+                            color = c.textPrimary,
                             fontSize = 12.sp,
                             modifier = Modifier.weight(1f)
                         )
-                        Text("Enable", color = Amber400, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Enable", color = c.warning, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                 }
             }
@@ -68,7 +65,7 @@ fun BlockedAppList(
             item {
                 Text(
                     text = "PENDING REVIEW (${uiState.pendingReviewApps.size})",
-                    color = Amber400,
+                    color = c.warning,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
@@ -85,7 +82,7 @@ fun BlockedAppList(
             item {
                 Text(
                     text = "CURRENTLY BLOCKED (${uiState.blockedApps.size})",
-                    color = White40,
+                    color = c.textMuted,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,

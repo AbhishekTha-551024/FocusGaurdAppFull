@@ -9,7 +9,6 @@ import com.focusguard.app.core.engine.RulesSnapshotSynchronizer
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.data.repository.MindfulRepository
 import com.focusguard.app.overlay.manager.BlockOverlayManager
-import com.focusguard.app.recovery.AccessibilityLivenessWatchdog
 import com.focusguard.app.service.handlers.AutoBlockHandler
 import com.focusguard.app.service.handlers.BrowserGuardHandler
 import com.focusguard.app.service.handlers.ClonedAppScanHandler
@@ -60,7 +59,6 @@ class FocusGuardServiceDeps @Inject constructor(
     val blockDecisionEngine: BlockDecisionEngine,
     val rulesSnapshotHolder: RulesSnapshotHolder,
     val rulesSnapshotSynchronizer: RulesSnapshotSynchronizer,
-    val livenessWatchdog: AccessibilityLivenessWatchdog,
     val globalActionGate: GlobalActionGate,
     val launcherEventHandler: LauncherEventHandler,
     val launcherTargetResolver: LauncherTargetResolver,

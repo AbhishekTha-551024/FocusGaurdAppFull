@@ -1,13 +1,14 @@
 package com.focusguard.app.feature.auth.ui.components
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import androidx.compose.ui.res.painterResource
 
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,12 +22,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-private val Forest800 = Color(0xFF0E2419)
-private val Emerald500 = Color(0xFF22C55E)
-private val Emerald400 = Color(0xFF4ADE80)
 private val GoogleBlue = Color(0xFF4285F4)
-private val White70 = Color(0xB3FFFFFF)
-private val White50 = Color(0x80FFFFFF)
 
 /**
  * SignInRequiredDialog
@@ -42,6 +38,7 @@ fun SignInRequiredDialog(
     onSignInWithGoogle: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -49,14 +46,14 @@ fun SignInRequiredDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.75f))
+                .background(Color.Black.copy(alpha = 0.65f))
                 .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
             Card(
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Forest800),
-                border = BorderStroke(1.2.dp, Emerald500.copy(alpha = 0.4f)),
+                colors = CardDefaults.cardColors(containerColor = c.surface1),
+                border = BorderStroke(1.2.dp, c.accentBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -67,14 +64,14 @@ fun SignInRequiredDialog(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(Emerald500.copy(alpha = 0.15f))
-                            .border(1.dp, Emerald400.copy(alpha = 0.35f), CircleShape),
+                            .background(c.accentSoft)
+                            .border(1.dp, c.accentBorder, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Shield,
+                            painter = painterResource(id = FgIcons.Shield),
                             contentDescription = null,
-                            tint = Emerald400,
+                            tint = c.accent,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -85,7 +82,7 @@ fun SignInRequiredDialog(
                         text = "Sign-In Required",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = c.textPrimary
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -93,7 +90,7 @@ fun SignInRequiredDialog(
                     Text(
                         text = "To enable $featureName, please sign in with Google. This securely links your accountability challenges, emergency unlocks, and cloud partnership guarantees across re-installs.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = White70,
+                        color = c.textSecondary,
                         textAlign = TextAlign.Center,
                         lineHeight = 20.sp
                     )
@@ -137,7 +134,7 @@ fun SignInRequiredDialog(
                     ) {
                         Text(
                             text = "Not now",
-                            color = White50,
+                            color = c.textMuted,
                             fontSize = 14.sp
                         )
                     }

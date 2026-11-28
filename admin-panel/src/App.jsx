@@ -182,6 +182,7 @@ export default function App() {
 
 function AdminConsole({ adminEmail }) {
   const [activeTab, setActiveTab] = useState('generator');
+  const [prefilledDeviceId, setPrefilledDeviceId] = useState('');
   const [pendingCount, setPendingCount] = useState(0);
 
   useEffect(() => {
@@ -193,15 +194,8 @@ function AdminConsole({ adminEmail }) {
   }, []);
 
   const handleSelectDeviceForCode = (deviceId) => {
+    setPrefilledDeviceId(deviceId || '');
     setActiveTab('generator');
-    // We can dispatch a custom event or let state persist
-    setTimeout(() => {
-      const input = document.getElementById('device-id-input');
-      if (input) {
-        input.value = deviceId;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    }, 100);
   };
 
   return (
@@ -234,11 +228,14 @@ function AdminConsole({ adminEmail }) {
       </div>
 
       <main className="main-content">
-        {activeTab === 'generator' && <CodeGeneratorTab />}
-        {activeTab === 'inspector' && <CodeInspectorTab />}
-        {activeTab === 'tickets' && (
-          <SupportTicketsTab onGenerateForDevice={handleSelectDeviceForCode} />
+        {activeTab === 'generator' && (
+          <CodeGeneratorTab
+            prefilledDeviceId={prefilledDeviceId}
+            onPrefillConsumed={() => setPrefilledDeviceId('')}
+          />
         )}
+        {activeTab === 'inspector' && <CodeInspectorTab />}
+        {activeTab === 'tickets' && <SupportTicketsTab />}
         {activeTab === 'devices' && (
           <DevicesMonitorTab onSelectDeviceForCode={handleSelectDeviceForCode} />
         )}

@@ -1,7 +1,7 @@
 # FocusGuard — Agent Rules (read fully before every task)
 
 ## Project
-Android app (Kotlin, Compose, Hilt, Room, DataStore, Firebase). Accessibility-based focus blocker. Test device: Vivo V2355.
+Android app (Kotlin, Compose, Hilt, Room, DataStore, Firebase). Accessibility-based focus blocker supporting stock AOSP and OEM skins (`minSdk 26` to `targetSdk 35`).
 
 ## Mode
 - Current mode: BUILD. New features are allowed. Every new behavior must still be justified, layered (ui -> domain -> data), covered by a unit test where it is pure logic, and verified before reporting.
@@ -41,9 +41,19 @@ Android app (Kotlin, Compose, Hilt, Room, DataStore, Firebase). Accessibility-ba
 - BlockOverlayManager window type (TYPE_ACCESSIBILITY_OVERLAY)
 - AndroidManifest.xml, build.gradle.kts, ProGuard rules, Firebase config
 
-## Verification
-Changes to service, launcher, overlay or handlers need a manual test on Vivo V2355 before commit:
-long-press FocusGuard -> overlay shows; long-press YouTube/WhatsApp -> normal menu, no overlay.
+## Verification & Device Test Matrix
+Changes to service, launcher, overlay or handlers need verification before commit:
+long-press FocusGuard -> overlay shows; long-press another app -> normal menu, no overlay; Settings App Info & uninstall protection work cleanly.
+
+| Platform / OEM Skin | Status | Notes |
+|---|---|---|
+| Pixel / Stock AOSP | Not tested on real device yet | Uses generic Intent & standard AOSP Settings fallback |
+| Samsung One UI | Not tested on real device yet | Device Care / Smart Manager & One UI App Info |
+| Xiaomi HyperOS / MIUI | Not tested on real device yet | Security Center Autostart & Battery Saver |
+| Oppo / Realme ColorOS | Not tested on real device yet | ColorOS / Oplus SafeCenter startup & battery |
+| Vivo FuntouchOS / OriginOS | Previously tested on Vivo V2355 (prior builds; re-test after OEM compatibility refactor) | iManager / PermissionManager & launcher long-press |
+| OnePlus OxygenOS | Not tested on real device yet | OnePlus / Oplus auto-launch & battery optimization |
+| Motorola / Nothing / Huawei / Honor / Unknown | Not tested on real device yet | Falls back cleanly to standard Android Settings |
 
 ## Logging tags
 FG:Service, FG:Launcher, FG:Settings, FG:Installer, FG:Keys, FG:TargetApp, FG:Reels, FG:Keywords, FG:Mindful, FG:Commitment, FGBlockOverlay.

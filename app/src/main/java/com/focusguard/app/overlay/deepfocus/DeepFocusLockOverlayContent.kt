@@ -24,14 +24,15 @@
  * ⚙️ KEY PARAMETERS & CALLBACKS:
  * - endTimeMillis: Unix timestamp jab session expire hoga.
  * - packedPackages: Allowed package names ka Set (FocusGuard self-package exclude karke).
- * - parachutesCount: Emergency exits left (if applicable).
- * - onLaunchPackage: Allowed app click par us app ko foreground me laane ka callback.
+
  * - onLaunchDialer: Default system phone dialer launch karne ka callback.
  * - onEmergencyAbort: Session emergency break trigger.
  * =====================================================================
  */
 
 package com.focusguard.app.overlay.deepfocus
+
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 import android.content.Context
 import android.content.Intent
@@ -43,11 +44,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -70,13 +66,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// OLED Stealth Minimalist Palette
-private val OledBlack = Color(0xFF000000)
-private val EmeraldNeon = Color(0xFF22C55E)
-private val TextMuted = Color(0x99FFFFFF)
-private val CoralRed = Color(0xFFEF4444)
-private val CoralRedBg = Color(0xFF2B0E10)
-
 @Composable
 fun DeepFocusLockOverlayContent(
     endTimeMillis: Long,
@@ -87,15 +76,22 @@ fun DeepFocusLockOverlayContent(
     onEmergencyAbort: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val c = FocusTheme.colors
 
-    // Live continuous tick every 500ms for smooth reverse countdown
+    // Live monotonic tick every 500ms anchored to elapsedRealtime (immune to wall-clock edits)
+    val initialRemainingMs = remember(endTimeMillis) {
+        (endTimeMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+    }
+    val targetElapsedRealtime = remember(endTimeMillis) {
+        android.os.SystemClock.elapsedRealtime() + initialRemainingMs
+    }
     var currentRemainingMillis by remember(endTimeMillis) {
-        mutableLongStateOf((endTimeMillis - System.currentTimeMillis()).coerceAtLeast(0L))
+        mutableLongStateOf(initialRemainingMs)
     }
 
     LaunchedEffect(endTimeMillis) {
         while (true) {
-            val remaining = (endTimeMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+            val remaining = (targetElapsedRealtime - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L)
             currentRemainingMillis = remaining
             if (remaining <= 0L) break
             delay(500L)
@@ -138,15 +134,16 @@ fun DeepFocusLockOverlayContent(
         SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(endTimeMillis)).uppercase()
     }
 
-    // Filter out FocusGuard self package to display user allowed apps (max 3)
+    // Filter out FocusGuard self package to display snapshotted allowed apps (read-only)
     val displayPackedApps = remember(packedPackages) {
-        packedPackages.filter { it != context.packageName }.take(3)
+        val selfPkg = context.packageName.lowercase()
+        packedPackages.filter { it.lowercase() != selfPkg }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OledBlack)
+            .background(c.background)
             .statusBarsPadding()
             .padding(bottom = 24.dp),
         contentAlignment = Alignment.Center
@@ -158,8 +155,8 @@ fun DeepFocusLockOverlayContent(
                 .background(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0x2210B981),
-                            Color(0x0A064E3B),
+                            c.accent.copy(alpha = if (c.isDark) 0.14f else 0.08f),
+                            c.accentSoft.copy(alpha = 0.25f),
                             Color.Transparent
                         )
                     ),
@@ -181,8 +178,8 @@ fun DeepFocusLockOverlayContent(
             ) {
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = Color(0xFF081C12),
-                    border = BorderStroke(1.dp, Color(0x5522C55E)),
+                    color = c.surface1,
+                    border = BorderStroke(1.dp, c.accentBorder),
                     modifier = Modifier.padding(bottom = 8.dp)
                 ) {
                     Row(
@@ -194,11 +191,11 @@ fun DeepFocusLockOverlayContent(
                             modifier = Modifier
                                 .size(8.dp)
                                 .alpha(pulseAlpha)
-                                .background(EmeraldNeon, CircleShape)
+                                .background(c.accent, CircleShape)
                         )
                         Text(
                             text = "DEEP FOCUS LOCKDOWN",
-                            color = EmeraldNeonGlow,
+                            color = c.accent,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
@@ -209,7 +206,7 @@ fun DeepFocusLockOverlayContent(
 
                 Text(
                     text = "Distraction Shield Active",
-                    color = TextMuted,
+                    color = c.textMuted,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Normal
                 )
@@ -221,7 +218,7 @@ fun DeepFocusLockOverlayContent(
             ) {
                 Text(
                     text = "REMAINING TIME",
-                    color = TextDim,
+                    color = c.textMuted,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 3.sp,
@@ -237,7 +234,7 @@ fun DeepFocusLockOverlayContent(
 
                     Text(
                         text = ":",
-                        color = EmeraldNeon.copy(alpha = colonBlink),
+                        color = c.accent.copy(alpha = colonBlink),
                         fontSize = 36.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Monospace,
@@ -249,7 +246,7 @@ fun DeepFocusLockOverlayContent(
 
                     Text(
                         text = ":",
-                        color = EmeraldNeon.copy(alpha = colonBlink),
+                        color = c.accent.copy(alpha = colonBlink),
                         fontSize = 36.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Monospace,
@@ -268,10 +265,12 @@ fun DeepFocusLockOverlayContent(
                 onLaunchPackage = onLaunchPackage
             )
 
-            // ── 4. ACTION CONTROLS: EMERGENCY PHONE + STRICT LOCKDOWN STATUS ──
+            // ── 4. ACTION CONTROLS: EMERGENCY PHONE + STRICT LOCKDOWN STATUS + PARACHUTE EXIT ──
             DeepFocusActionControls(
                 endSessionTimeString = endSessionTimeString,
-                onLaunchDialer = onLaunchDialer
+                onLaunchDialer = onLaunchDialer,
+                parachutesCount = parachutesCount,
+                onEmergencyAbort = onEmergencyAbort
             )
         }
     }

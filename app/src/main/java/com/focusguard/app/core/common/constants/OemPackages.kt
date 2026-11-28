@@ -26,19 +26,53 @@ object OemPackages {
     const val VIVO_UPSLIDE = "com.vivo.upslide"
     const val VIVO_DOUBLE_INSTANCE = "com.vivo.doubleinstance"
     const val IQOO_SECURE = "com.iqoo.secure"
+    const val IQOO_POWERSAVING = "com.iqoo.powersaving"
 
-    // Xiaomi / MIUI / HyperOS
+    // Xiaomi / MIUI / HyperOS / Redmi / POCO
     const val MIUI_SECURITY_CENTER = "com.miui.securitycenter"
     const val MIUI_SECURITY_ADD = "com.miui.securityadd"
 
-    // Oppo / ColorOS / Realme
+    // Oppo / ColorOS / Realme / Oplus
     const val COLOROS_SAFE_CENTER = "com.coloros.safecenter"
     const val OPPO_SAFE = "com.oppo.safe"
+    const val OPLUS_SAFECENTER = "com.oplus.safecenter"
+    const val OPLUS_BATTERY = "com.oplus.battery"
 
-    // OnePlus
+    // OnePlus / OxygenOS
     const val ONEPLUS_SECURITY = "com.oneplus.security"
 
-    // Huawei / HarmonyOS
+    // Samsung / One UI
+    const val SAMSUNG_DEVICE_CARE = "com.samsung.android.lool"
+    const val SAMSUNG_SMART_MANAGER = "com.samsung.android.sm"
+    const val SAMSUNG_SMART_MANAGER_CN = "com.samsung.android.sm_cn"
+
+    // Huawei / Honor / HarmonyOS
     const val HUAWEI_SYSTEM_MANAGER = "com.huawei.systemmanager"
+    const val HONOR_SYSTEM_MANAGER = "com.hihonor.systemmanager"
+
+    /**
+     * Exact package names of OEM security centers, permission managers, and power monitors
+     * that may scan apps or restrict background Accessibility bindings.
+     */
+    val OEM_SECURITY_PACKAGES: Set<String> = setOf(
+        VIVO_IMANAGER,
+        VIVO_SAFE_CENTER,
+        VIVO_PERMISSION_MANAGER,
+        VIVO_ABE,
+        IQOO_SECURE,
+        IQOO_POWERSAVING,
+        ONEPLUS_SECURITY,
+        MIUI_SECURITY_CENTER,
+        MIUI_SECURITY_ADD,
+        COLOROS_SAFE_CENTER,
+        OPPO_SAFE,
+        OPLUS_SAFECENTER,
+        OPLUS_BATTERY,
+        SAMSUNG_DEVICE_CARE,
+        SAMSUNG_SMART_MANAGER,
+        SAMSUNG_SMART_MANAGER_CN,
+        HUAWEI_SYSTEM_MANAGER,
+        HONOR_SYSTEM_MANAGER
+    )
 }
 
