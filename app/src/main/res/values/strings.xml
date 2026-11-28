@@ -348,4 +348,101 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_selected_desc">%1$s theme selected</string>
     <string name="splash_tagline">OWN YOUR ATTENTION</string>
+
+    <!-- Settings Bottom Info Section -->
+    <string name="settings_section_info">Information &amp; Support</string>
+    <string name="settings_row_notice_title">Notice</string>
+    <string name="settings_row_notice_subtitle">Release highlights &amp; local changelog</string>
+    <string name="settings_row_notice_unread_badge">New</string>
+    <string name="settings_row_faq_title">FAQ</string>
+    <string name="settings_row_faq_subtitle">Permissions, protection, Deep Focus, schedules &amp; privacy</string>
+    <string name="settings_row_feedback_title">Send feedback</string>
+    <string name="settings_row_feedback_subtitle">Draft an email with optional device summary</string>
+    <string name="settings_row_copyright_title">Copyright infringement report</string>
+    <string name="settings_row_copyright_subtitle">Rights holder notice &amp; takedown procedure</string>
+    <string name="settings_row_about_title">About</string>
+    <string name="settings_row_about_subtitle">Version, policies &amp; open-source licenses</string>
+
+    <!-- Notice Dialog -->
+    <string name="notice_dialog_title">Notices &amp; Changelog</string>
+    <string name="notice_dialog_subtitle">Bundled on-device release updates · No server tracking</string>
+    <string name="notice_1_6_2_title">Adaptive Light &amp; True Black Themes + Original Iconography</string>
+    <string name="notice_1_6_2_body">Added System, Light, and True Black (Dark) theme modes applied consistently across all screens, Deep Focus kiosk, and guard overlays, alongside FocusGuard\'s custom vector icon set and new Support &amp; About pages.</string>
+    <string name="notice_1_6_1_title">Precision Focus Dial &amp; Per-Session Allowed Apps</string>
+    <string name="notice_1_6_1_body">Expanded the Focus Dial with continuous interpolated pointer tracking, velocity fling, detent sound &amp; haptics, and editable Allowed Apps before every Deep Focus session with essential Safety chips always active.</string>
+    <string name="notice_1_6_0_title">Local-First Protection &amp; Tactile Settings</string>
+    <string name="notice_1_6_0_body">Core app blocking, schedules, daily limits, and keyword filtering run entirely on your device using Android\'s Accessibility Service with zero VPN or browsing history uploads.</string>
+
+    <!-- FAQ Dialog -->
+    <string name="faq_dialog_title">Frequently Asked Questions</string>
+    <string name="faq_search_placeholder">Search permissions, Deep Focus, battery…</string>
+    <string name="faq_empty_title">No matching answers</string>
+    <string name="faq_empty_subtitle">Try another keyword such as Accessibility, Deep Focus, schedules, or privacy.</string>
+    <string name="faq_cat_all">All</string>
+    <string name="faq_cat_permissions">Permissions</string>
+    <string name="faq_cat_protection">Protection</string>
+    <string name="faq_cat_deep_focus">Deep Focus</string>
+    <string name="faq_cat_schedules">Schedules</string>
+    <string name="faq_cat_privacy">Privacy</string>
+    <string name="faq_cat_troubleshooting">Troubleshooting</string>
+
+    <string name="faq_q1">Why does FocusGuard need Accessibility and Display over other apps?</string>
+    <string name="faq_a1">Accessibility lets FocusGuard detect which app or browser URL is currently in the foreground so rules enforce instantaneously without polling. Display over other apps lets FocusGuard show the blocking curtain or Mindful pause screen on top of restricted apps.</string>
+    <string name="faq_q2">How does Uninstall &amp; Settings protection prevent impulsive bypasses?</string>
+    <string name="faq_a2">When enabled, Device Admin and foreground tamper checks guard FocusGuard\'s own App Info, Accessibility toggle, and Admin deactivation screens, requiring your selected accountability challenge or delay before protection can be removed.</string>
+    <string name="faq_q3">Which apps remain reachable during a Deep Focus session?</string>
+    <string name="faq_a3">Your chosen Allowed Apps plus essential system utilities—default phone/emergency dialer, clock/alarm, your active keyboard/IME, and FocusGuard itself—stay reachable so you never lose urgent calls or alarms.</string>
+    <string name="faq_q4">Why can I change Allowed Apps before a session, but not mid-lock?</string>
+    <string name="faq_a4">Before starting a session, tap Edit on Allowed Apps to pick or reuse your last whitelist. Once a session is locked in, adding new apps is paused until the timer finishes or your configured emergency exit rule is satisfied.</string>
+    <string name="faq_q5">How do Schedules and Daily Time Limits work together?</string>
+    <string name="faq_a5">Schedules block chosen apps during fixed recurring time windows (for example, study evenings or sleep hours). Daily Time Limits track active foreground usage across the day and lock an app once your chosen minute budget reaches zero.</string>
+    <string name="faq_q6">What data leaves my phone, and how is privacy protected?</string>
+    <string name="faq_a6">All app foreground detection, URL inspection, and keyword matching execute locally in memory on your device—FocusGuard never runs a local VPN or uploads browsing text. Password, OTP, banking, and private chat fields are skipped. Cloud data only syncs if you sign in for Partner Accountability or recovery backup.</string>
+    <string name="faq_q7">What if FocusGuard stops blocking after clearing Recent Apps?</string>
+    <string name="faq_a7">Open your phone\'s App Info for FocusGuard, set Battery usage to Unrestricted, enable Autostart / Background Launch if your phone brand offers it, and lock/pin the FocusGuard card in Recent Apps. The Background Protection Guide in Settings links directly to those screens.</string>
+    <string name="faq_q8">Why did Android require Accessibility re-authorization after an OS update or reboot?</string>
+    <string name="faq_a8">Some Android builds restrict background accessibility services after battery saver activation or major updates. Re-enabling FocusGuard in Accessibility settings restores immediate enforcement without losing any saved blocks or schedules.</string>
+
+    <!-- Send Feedback Dialog -->
+    <string name="feedback_dialog_title">Send Feedback</string>
+    <string name="feedback_dialog_subtitle">Share bug reports, suggestions, or accessibility notes directly via email.</string>
+    <string name="feedback_category_label">Topic</string>
+    <string name="feedback_cat_bug">Bug / Issue</string>
+    <string name="feedback_cat_suggestion">Suggestion</string>
+    <string name="feedback_cat_other">General</string>
+    <string name="feedback_message_label">Your message</string>
+    <string name="feedback_message_hint">Describe what happened or what you\'d like improved…</string>
+    <string name="feedback_include_device_title">Include device info</string>
+    <string name="feedback_include_device_subtitle">Diagnostic summary: app version, Android release &amp; device model only (no account IDs or block logs)</string>
+    <string name="feedback_send_email_cta">Open Email Draft</string>
+    <string name="feedback_copy_draft_cta">Copy Draft</string>
+    <string name="feedback_no_email_app">No email app found — draft copied to clipboard</string>
+    <string name="feedback_copied_toast">Feedback draft copied to clipboard</string>
+
+    <!-- Copyright Infringement Report Dialog -->
+    <string name="copyright_dialog_title">Copyright Infringement Report</string>
+    <string name="copyright_dialog_subtitle">Procedure for rights holders and authorized agents</string>
+    <string name="copyright_placeholder_banner">[PLACEHOLDER: Legal entity name, jurisdiction, and designated DMCA/copyright agent registration details to be finalized before public release.]</string>
+    <string name="copyright_contact_label">Designated Agent Contact</string>
+    <string name="copyright_contact_value">[PLACEHOLDER: copyright-agent@example.invalid · Postal address &amp; response SLA]</string>
+    <string name="copyright_requirements_label">Required Information in a Notice</string>
+    <string name="copyright_requirements_body">[PLACEHOLDER: Finalize statutory legal copy with counsel]\n1. Signature (physical or electronic) of the copyright owner or authorized agent.\n2. Identification of the copyrighted work claimed to have been infringed.\n3. Identification of the specific screen, asset, or bundle component and location.\n4. Your contact details (name, email, phone, and mailing address).\n5. A good-faith statement that the disputed use is not authorized and that the notice is accurate under penalty of perjury.</string>
+    <string name="copyright_process_label">Review &amp; Counter-Notice Process</string>
+    <string name="copyright_process_body">[PLACEHOLDER: Specify intake acknowledgment window, takedown SLA, and counter-notification workflow for erroneous claims.]</string>
+
+    <!-- About & OSS Licenses Dialog -->
+    <string name="about_dialog_title">About FocusGuard</string>
+    <string name="about_app_version_format">Version %1$s (Build %2$d)</string>
+    <string name="about_mission_body">FocusGuard is an on-device digital wellbeing tool designed to protect intentional focus without dark patterns, guilt, or invasive cloud tracking.</string>
+    <string name="about_legal_section_title">Legal Documents (Pre-Release Placeholders)</string>
+    <string name="about_privacy_policy_label">Privacy Policy</string>
+    <string name="about_privacy_policy_value">[PLACEHOLDER: Hosted Privacy Policy URL &amp; effective date]</string>
+    <string name="about_terms_label">Terms of Service</string>
+    <string name="about_terms_value">[PLACEHOLDER: Hosted Terms of Service URL &amp; governing law]</string>
+    <string name="about_oss_button">Open-Source Licenses</string>
+    <string name="about_oss_title">Open-Source Licenses</string>
+    <string name="about_credits_label">Design &amp; Typography Credits</string>
+    <string name="about_credits_body">Original FocusGuard vector iconography &amp; obsidian/daylight token system. Typography bundled under SIL Open Font License 1.1 (Inter &amp; JetBrains Mono).</string>
+    <string name="common_close">Close</string>
+    <string name="common_back">Back</string>
 </resources>

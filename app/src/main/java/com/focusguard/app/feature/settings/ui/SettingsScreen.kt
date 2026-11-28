@@ -20,6 +20,7 @@ import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.core.model.AuthUser
 import com.focusguard.app.core.model.ChallengeType
+import com.focusguard.app.feature.settings.domain.NoticeUnreadPolicy
 import com.focusguard.app.feature.settings.ui.components.*
 import com.focusguard.app.security.SupportVerificationResult
 import com.focusguard.app.ui.challenge.ChangeChallengeTypeDialog
@@ -57,10 +58,12 @@ fun SettingsScreen(
     val c = FocusTheme.colors
     val sp = FocusTheme.spacing
     var showChangeChallengeModal by remember { mutableStateOf(false) }
+    var activeInfoDialog by remember { mutableStateOf<SettingsInfoDialog?>(null) }
 
     val hapticsEnabled by appearanceViewModel.dialHapticsEnabled.collectAsStateWithLifecycle()
     val soundsEnabled by appearanceViewModel.dialSoundEnabled.collectAsStateWithLifecycle()
     val themeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
+    val lastReadNoticeVersion by appearanceViewModel.lastReadNoticeVersion.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -123,9 +126,28 @@ fun SettingsScreen(
 
         EmergencySupportSection(onOpenSupportCodeDialog = onOpenSupportCodeDialog)
 
-        AboutFocusGuardSection()
+        SettingsInfoSection(
+            lastReadNoticeVersion = lastReadNoticeVersion,
+            onOpenNotice = {
+                appearanceViewModel.markNoticesRead(NoticeUnreadPolicy.latestVersion)
+                activeInfoDialog = SettingsInfoDialog.NOTICE
+            },
+            onOpenFaq = { activeInfoDialog = SettingsInfoDialog.FAQ },
+            onOpenFeedback = { activeInfoDialog = SettingsInfoDialog.FEEDBACK },
+            onOpenCopyrightReport = { activeInfoDialog = SettingsInfoDialog.COPYRIGHT },
+            onOpenAbout = { activeInfoDialog = SettingsInfoDialog.ABOUT }
+        )
 
         Spacer(Modifier.height(sp.xxl))
+    }
+
+    when (activeInfoDialog) {
+        SettingsInfoDialog.NOTICE -> NoticesDialog(onDismiss = { activeInfoDialog = null })
+        SettingsInfoDialog.FAQ -> FaqDialog(onDismiss = { activeInfoDialog = null })
+        SettingsInfoDialog.FEEDBACK -> SendFeedbackDialog(onDismiss = { activeInfoDialog = null })
+        SettingsInfoDialog.COPYRIGHT -> CopyrightReportDialog(onDismiss = { activeInfoDialog = null })
+        SettingsInfoDialog.ABOUT -> AboutDialog(onDismiss = { activeInfoDialog = null })
+        null -> Unit
     }
 
     if (showChangeChallengeModal) {
@@ -172,4 +194,12 @@ fun SettingsScreen(
         onConfirmEnableUninstallProtection = onConfirmEnableUninstallProtection,
         onDismissUninstallDurationDialog = onDismissUninstallDurationDialog
     )
+}
+
+private enum class SettingsInfoDialog {
+    NOTICE,
+    FAQ,
+    FEEDBACK,
+    COPYRIGHT,
+    ABOUT
 }
