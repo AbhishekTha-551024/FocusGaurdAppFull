@@ -52,4 +52,38 @@ class DialDetentPolicyTest {
         assertTrue(DialDetentPolicy.isMajorDetent(15))
         assertTrue(DialDetentPolicy.isMajorDetent(60))
     }
+
+    @Test
+    fun `unwrapped angle conversion and nearest minute clamp smoothly across hours`() {
+        assertEquals(6f, DialDetentPolicy.minutesToAngleDeg(1), 0.01f)
+        assertEquals(360f, DialDetentPolicy.minutesToAngleDeg(60), 0.01f)
+        assertEquals(366f, DialDetentPolicy.minutesToAngleDeg(61), 0.01f)
+        assertEquals(61, DialDetentPolicy.angleToNearestMinute(365.4f))
+        assertEquals(60, DialDetentPolicy.angleToNearestMinute(362.0f))
+        assertEquals(1, DialDetentPolicy.angleToNearestMinute(-20f, minMinutes = 1, maxMinutes = 120))
+        assertEquals(120, DialDetentPolicy.angleToNearestMinute(900f, minMinutes = 1, maxMinutes = 120))
+    }
+
+    @Test
+    fun `rubberBandOverscroll is bounded monotonic and preserves direction`() {
+        val smallNeg = DialDetentPolicy.rubberBandOverscroll(-6f)
+        val largeNeg = DialDetentPolicy.rubberBandOverscroll(-200f)
+        assertTrue(smallNeg < 0f && smallNeg > -DialDetentPolicy.MAX_OVERSCROLL_DEG)
+        assertTrue(largeNeg < smallNeg && largeNeg > -DialDetentPolicy.MAX_OVERSCROLL_DEG)
+
+        val smallPos = DialDetentPolicy.rubberBandOverscroll(10f)
+        val largePos = DialDetentPolicy.rubberBandOverscroll(500f)
+        assertTrue(smallPos > 0f && smallPos < DialDetentPolicy.MAX_OVERSCROLL_DEG)
+        assertTrue(largePos > smallPos && largePos < DialDetentPolicy.MAX_OVERSCROLL_DEG)
+        assertEquals(0f, DialDetentPolicy.rubberBandOverscroll(0f), 0.001f)
+    }
+
+    @Test
+    fun `resolveTapTargetMinutes preserves current hour ring and handles 12 oclock wrap`() {
+        assertEquals(60, DialDetentPolicy.resolveTapTargetMinutes(359f, currentMinutes = 25))
+        assertEquals(60, DialDetentPolicy.resolveTapTargetMinutes(1f, currentMinutes = 25))
+        assertEquals(15, DialDetentPolicy.resolveTapTargetMinutes(90f, currentMinutes = 25))
+        assertEquals(75, DialDetentPolicy.resolveTapTargetMinutes(90f, currentMinutes = 70))
+        assertEquals(120, DialDetentPolicy.resolveTapTargetMinutes(359f, currentMinutes = 70))
+    }
 }

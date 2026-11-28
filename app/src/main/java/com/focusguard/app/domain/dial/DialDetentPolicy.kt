@@ -2,9 +2,11 @@ package com.focusguard.app.domain.dial
 
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sign
 
 /**
- * Pure Kotlin tactile detent, wraparound, and preset-magnetism policy for [FocusDial].
+ * Pure Kotlin tactile detent, continuous unwrapped angle mapping, rubber-band overscroll,
+ * and preset-magnetism policy for [FocusDial].
  * One full revolution represents 60 minutes; dragging clockwise past 12 o'clock advances
  * smoothly into subsequent hours (e.g. 59 -> 60 -> 61) without jumping.
  */
@@ -13,11 +15,62 @@ object DialDetentPolicy {
     const val MAX_MINUTES = 720
     const val MINUTES_PER_REVOLUTION = 60
     const val DEGREES_PER_MINUTE = 360f / MINUTES_PER_REVOLUTION
+    const val MAX_OVERSCROLL_DEG = 18f
 
     val QUICK_PRESETS = listOf(15, 25, 45, 60, 90)
     const val MAGNETIC_VELOCITY_THRESHOLD_DEG_PER_SEC = 220f
+    const val FLING_VELOCITY_THRESHOLD_DEG_PER_SEC = 90f
 
     fun isMajorDetent(minutes: Int): Boolean = minutes > 0 && (minutes % 5 == 0)
+
+    /** Converts total minutes to unwrapped clockwise degrees (1 min = 6°, 60 min = 360°, 61 min = 366°). */
+    fun minutesToAngleDeg(minutes: Int): Float = minutes * DEGREES_PER_MINUTE
+
+    /** Clamps an unwrapped angle to the valid [minMinutes, maxMinutes] degree span. */
+    fun clampUnwrappedAngle(
+        angleDeg: Float,
+        minMinutes: Int = MIN_MINUTES,
+        maxMinutes: Int = MAX_MINUTES
+    ): Float = angleDeg.coerceIn(minutesToAngleDeg(minMinutes), minutesToAngleDeg(maxMinutes))
+
+    /** Maps an unwrapped dial angle to the nearest discrete minute detent within bounds. */
+    fun angleToNearestMinute(
+        unwrappedAngleDeg: Float,
+        minMinutes: Int = MIN_MINUTES,
+        maxMinutes: Int = MAX_MINUTES
+    ): Int = (unwrappedAngleDeg / DEGREES_PER_MINUTE).roundToInt().coerceIn(minMinutes, maxMinutes)
+
+    /**
+     * Asymptotic rubber-band curve for drag overscroll past [minMinutes] or [maxMinutes].
+     * Preserves sign of [excessDeg] while asymptotically capping deflection at [maxOverscrollDeg].
+     */
+    fun rubberBandOverscroll(
+        excessDeg: Float,
+        maxOverscrollDeg: Float = MAX_OVERSCROLL_DEG
+    ): Float {
+        if (excessDeg == 0f || maxOverscrollDeg <= 0f) return 0f
+        val magnitude = abs(excessDeg)
+        val damped = maxOverscrollDeg * (magnitude / (magnitude + maxOverscrollDeg * 2f))
+        return damped * sign(excessDeg)
+    }
+
+    /**
+     * Resolves a ring tap angle in [0, 360) into a target minute in the active hour ring,
+     * preserving multi-hour context and avoiding jumps near 12 o'clock.
+     */
+    fun resolveTapTargetMinutes(
+        tapAngleDeg: Float,
+        currentMinutes: Int,
+        minMinutes: Int = MIN_MINUTES,
+        maxMinutes: Int = MAX_MINUTES
+    ): Int {
+        val normalized = ((tapAngleDeg % 360f) + 360f) % 360f
+        val rawInHour = (normalized / DEGREES_PER_MINUTE).roundToInt()
+        val tappedMinuteInHour = if (rawInHour == 0) MINUTES_PER_REVOLUTION else rawInHour.coerceIn(1, MINUTES_PER_REVOLUTION)
+        val clampedCurrent = currentMinutes.coerceIn(minMinutes, maxMinutes)
+        val hourOffset = ((clampedCurrent - 1) / MINUTES_PER_REVOLUTION) * MINUTES_PER_REVOLUTION
+        return (hourOffset + tappedMinuteInHour).coerceIn(minMinutes, maxMinutes)
+    }
 
     /** Shortest signed delta between two clockwise dial angles in [-180, 180]. */
     fun shortestAngleDelta(previousAngleDeg: Float, currentAngleDeg: Float): Float {

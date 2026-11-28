@@ -150,7 +150,7 @@ private fun FineTuneUnitColumn(
                 FilledTonalIconButton(
                     onClick = onDecrement,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = c.surface3, contentColor = c.textPrimary),
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(FocusTheme.sizes.touchTargetMin)
                 ) {
                     Text("-", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
@@ -162,7 +162,7 @@ private fun FineTuneUnitColumn(
                 FilledTonalIconButton(
                     onClick = onIncrement,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = c.surface3, contentColor = c.textPrimary),
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(FocusTheme.sizes.touchTargetMin)
                 ) {
                     Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }

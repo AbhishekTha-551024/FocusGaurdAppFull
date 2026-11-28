@@ -12,6 +12,12 @@ import kotlin.math.sin
  */
 internal object FocusDialGeometry {
 
+    const val CENTER_DISC_VISUAL_FRACTION = 0.48f
+    const val CENTER_DISC_HIT_FRACTION = 0.255f
+    const val MIN_DRAG_RADIUS_FRACTION = 0.15f
+    const val MAX_TABLET_DIAL_DP = 420f
+    const val PHONE_WIDTH_FRACTION = 0.90f
+
     /** Converts touch coordinates around [center] into clockwise degrees in [0, 360) with 0 at 12 o'clock. */
     fun touchAngleClockwiseDeg(point: Offset, center: Offset): Float {
         val rad = atan2((point.y - center.y).toDouble(), (point.x - center.x).toDouble())
@@ -27,6 +33,18 @@ internal object FocusDialGeometry {
             x = center.x + radiusPx * cos(rad),
             y = center.y + radiusPx * sin(rad)
         )
+    }
+
+    /**
+     * Splits an unwrapped clockwise angle into (completedHours, sweepAngleDeg in [0, 360])
+     * without jumping at the 12 o'clock boundary (360° -> hour 0 sweep 360°, 361° -> hour 1 sweep 1°).
+     */
+    fun decomposeUnwrappedAngle(unwrappedDeg: Float): Pair<Int, Float> {
+        val safe = unwrappedDeg.coerceAtLeast(0f)
+        if (safe <= 0f) return 0 to 0f
+        val completedHours = ((safe - 0.001f) / 360f).toInt().coerceAtLeast(0)
+        val sweep = safe - completedHours * 360f
+        return completedHours to sweep
     }
 
     /** Formats duration compactly for center dial readout, e.g. "0:25" or "1:30". */

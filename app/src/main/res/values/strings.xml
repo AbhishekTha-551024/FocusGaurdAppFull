@@ -284,6 +284,10 @@
     <string name="deep_focus_hold_hint">Keep holding briefly to lock in…</string>
     <string name="deep_focus_duration_chip">Duration: %1$s</string>
     <string name="deep_focus_unlocks_at">Unlocks ~%1$s</string>
+    <string name="deep_focus_screen_title">Deep Focus Lockdown</string>
+    <string name="deep_focus_status_active">Lockdown in progress</string>
+    <string name="deep_focus_status_idle">Strict single-tasking session</string>
+    <string name="deep_focus_back_cd">Back</string>
 
     <!-- Settings & Profile Tab -->
     <string name="settings_title">Settings</string>

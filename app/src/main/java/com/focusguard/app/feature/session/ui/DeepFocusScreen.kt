@@ -16,7 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -28,12 +28,14 @@ import com.focusguard.app.core.designsystem.components.dial.FocusDial
 import com.focusguard.app.core.designsystem.components.dial.FocusDialFineTuneDialog
 import com.focusguard.app.core.designsystem.components.dial.FocusDialGeometry
 import com.focusguard.app.core.designsystem.feedback.LocalFocusFeedback
+import com.focusguard.app.core.designsystem.theme.FocusTheme
+import com.focusguard.app.core.designsystem.theme.FocusTimeMediumStyle
+import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.session.ui.components.*
 import com.focusguard.app.ui.components.AccessibilityDisclosureDialog
 import com.focusguard.app.ui.components.FeaturePermissionsDialog
 import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
-import com.focusguard.app.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -93,18 +95,22 @@ fun DeepFocusScreen(
         )
     }
 
+    val c = FocusTheme.colors
+    val sp = FocusTheme.spacing
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp.dp
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Forest950)
+            .focusPageBackground()
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = sp.lg, vertical = sp.md),
+            verticalArrangement = Arrangement.spacedBy(sp.md),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             DeepFocusTopBar(
@@ -119,13 +125,24 @@ fun DeepFocusScreen(
                     onOpenPacking = onOpenPacking
                 )
             } else {
-                FocusDial(
-                    totalMinutes = currentMins,
-                    onMinutesChange = { onSelectDuration(it) },
-                    presets = listOf(2, 15, 25, 45, 60, 90),
-                    dialSize = 248.dp,
-                    onCenterTap = { showFineTuneDialog = true }
-                )
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val targetByWidth = minOf(screenWidthDp * 0.90f, maxWidth, 420.dp)
+                    val maxByHeight = (maxHeight - 64.dp).coerceAtLeast(220.dp)
+                    val dialSize = minOf(targetByWidth, maxByHeight)
+
+                    FocusDial(
+                        totalMinutes = currentMins,
+                        onMinutesChange = { onSelectDuration(it) },
+                        presets = listOf(2, 15, 25, 45, 60, 90),
+                        dialSize = dialSize,
+                        onCenterTap = { showFineTuneDialog = true }
+                    )
+                }
 
                 FocusProjectionSummaryPill(
                     currentMins = currentMins,
@@ -204,20 +221,33 @@ private fun DeepFocusTopBar(
     isActive: Boolean,
     onBack: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(
             onClick = onBack,
-            modifier = Modifier.size(36.dp).clip(CircleShape).background(Color(0x1AFFFFFF))
+            modifier = Modifier
+                .size(FocusTheme.sizes.touchTargetMin)
+                .clip(CircleShape)
+                .background(c.surface2)
         ) {
-            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.deep_focus_back_cd),
+                tint = c.textPrimary
+            )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(FocusTheme.spacing.md))
         Column {
-            Text(text = "Deep Focus Lockdown", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text(
-                text = if (isActive) "Lockdown in progress" else "Strict single-tasking session",
-                color = if (isActive) Emerald400 else White60,
-                fontSize = 11.sp
+                text = stringResource(R.string.deep_focus_screen_title),
+                color = c.textPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = stringResource(if (isActive) R.string.deep_focus_status_active else R.string.deep_focus_status_idle),
+                color = if (isActive) c.accent else c.textSecondary,
+                fontSize = 12.sp
             )
         }
     }
@@ -228,28 +258,29 @@ private fun FocusProjectionSummaryPill(
     currentMins: Int,
     projectedEndTime: String
 ) {
+    val c = FocusTheme.colors
     Surface(
         shape = RoundedCornerShape(FocusTheme.radii.tile),
-        color = FocusTheme.colors.accentSoft,
-        border = androidx.compose.foundation.BorderStroke(1.dp, FocusTheme.colors.accentBorder),
+        color = c.accentSoft,
+        border = androidx.compose.foundation.BorderStroke(FocusTheme.sizes.borderHairline, c.accentBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = FocusTheme.spacing.lg, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = stringResource(R.string.deep_focus_duration_chip, FocusDialGeometry.formatDurationSummary(currentMins)),
-                color = FocusTheme.colors.accent,
+                color = c.accent,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 style = FocusTimeMediumStyle.copy(fontSize = 12.sp)
             )
             Text(
                 text = stringResource(R.string.deep_focus_unlocks_at, projectedEndTime),
-                color = White60,
-                fontSize = 11.5.sp
+                color = c.textSecondary,
+                fontSize = 12.sp
             )
         }
     }

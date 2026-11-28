@@ -40,9 +40,7 @@ class FocusFeedbackController @Inject constructor(
     private val throttle = FeedbackThrottle()
 
     fun warmup() {
-        if (designPreferences.syncDialSoundEnabled) {
-            sound.preload()
-        }
+        sound.preload()
     }
 
     fun onDialDetent(isMajor: Boolean, view: View? = null, nowNanos: Long = System.nanoTime()) {

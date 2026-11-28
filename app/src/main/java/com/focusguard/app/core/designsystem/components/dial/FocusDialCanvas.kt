@@ -28,16 +28,31 @@ import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 internal fun DrawScope.drawFocusDialCanvas(
     dial: DialColors,
-    sweepAngleDeg: Float,
-    completedHours: Int,
+    unwrappedAngleDeg: Float,
+    minAngleDeg: Float,
+    maxAngleDeg: Float,
     numeralLayouts: List<TextLayoutResult>
 ) {
+    val (completedHours, sweepAngleDeg, thumbAngleDeg) = when {
+        unwrappedAngleDeg < minAngleDeg -> {
+            Triple(0, minAngleDeg.coerceIn(0f, 360f), unwrappedAngleDeg)
+        }
+        unwrappedAngleDeg > maxAngleDeg -> {
+            val (hrs, sweep) = FocusDialGeometry.decomposeUnwrappedAngle(maxAngleDeg)
+            Triple(hrs, sweep, sweep + (unwrappedAngleDeg - maxAngleDeg))
+        }
+        else -> {
+            val (hrs, sweep) = FocusDialGeometry.decomposeUnwrappedAngle(unwrappedAngleDeg)
+            Triple(hrs, sweep, sweep)
+        }
+    }
+
     val center = Offset(size.width / 2f, size.height / 2f)
     val outerEdgeR = size.minDimension / 2f - 4.dp.toPx()
-    val numeralRadius = outerEdgeR - 8.dp.toPx()
-    val bezelArcRadius = numeralRadius - 15.dp.toPx()
-    val tickOuterR = bezelArcRadius - 4.dp.toPx()
-    val trackRadius = tickOuterR - 10.dp.toPx()
+    val numeralRadius = outerEdgeR - 12.dp.toPx()
+    val bezelArcRadius = numeralRadius - 19.dp.toPx()
+    val tickOuterR = bezelArcRadius - 5.dp.toPx()
+    val trackRadius = tickOuterR - 14.dp.toPx()
 
     drawCircle(
         brush = Brush.radialGradient(
@@ -55,21 +70,24 @@ internal fun DrawScope.drawFocusDialCanvas(
         center = center,
         style = Stroke(width = 7.dp.toPx())
     )
-    drawArc(
-        color = dial.sweepArcDark,
-        startAngle = -90f,
-        sweepAngle = sweepAngleDeg.coerceIn(0f, 360f),
-        useCenter = false,
-        topLeft = Offset(center.x - bezelArcRadius, center.y - bezelArcRadius),
-        size = Size(bezelArcRadius * 2f, bezelArcRadius * 2f),
-        style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
-    )
+    val bezelSweep = if (completedHours > 0) 360f else sweepAngleDeg.coerceIn(0f, 360f)
+    if (bezelSweep > 0f) {
+        drawArc(
+            color = dial.sweepArcDark,
+            startAngle = -90f,
+            sweepAngle = bezelSweep,
+            useCenter = false,
+            topLeft = Offset(center.x - bezelArcRadius, center.y - bezelArcRadius),
+            size = Size(bezelArcRadius * 2f, bezelArcRadius * 2f),
+            style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
+        )
+    }
 
     drawCircle(
         color = dial.ringTrack,
         radius = trackRadius,
         center = center,
-        style = Stroke(width = 10.dp.toPx())
+        style = Stroke(width = 12.dp.toPx())
     )
     if (sweepAngleDeg > 0f) {
         drawArc(
@@ -79,14 +97,14 @@ internal fun DrawScope.drawFocusDialCanvas(
             useCenter = false,
             topLeft = Offset(center.x - trackRadius, center.y - trackRadius),
             size = Size(trackRadius * 2f, trackRadius * 2f),
-            style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
+            style = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round)
         )
     }
 
     for (i in 0 until 60) {
         val deg = i * 6f
         val isMajor = i % 5 == 0
-        val innerR = tickOuterR - if (isMajor) 10.dp.toPx() else 5.5.dp.toPx()
+        val innerR = tickOuterR - if (isMajor) 12.dp.toPx() else 6.5.dp.toPx()
         val p1 = FocusDialGeometry.pointOnCircle(center, innerR, deg)
         val p2 = FocusDialGeometry.pointOnCircle(center, tickOuterR, deg)
         val isLit = (deg == 0f && completedHours > 0) || (deg in 0.1f..sweepAngleDeg)
@@ -100,7 +118,7 @@ internal fun DrawScope.drawFocusDialCanvas(
             color = tickColor,
             start = p1,
             end = p2,
-            strokeWidth = if (isMajor) 2.2.dp.toPx() else 1.2.dp.toPx(),
+            strokeWidth = if (isMajor) 2.5.dp.toPx() else 1.3.dp.toPx(),
             cap = StrokeCap.Round
         )
     }
@@ -109,7 +127,7 @@ internal fun DrawScope.drawFocusDialCanvas(
         val deg = idx * 60f
         val pos = FocusDialGeometry.pointOnCircle(center, numeralRadius, deg)
         val topLeft = Offset(pos.x - layout.size.width / 2f, pos.y - layout.size.height / 2f)
-        val isNearSweep = deg <= sweepAngleDeg + 6f && (deg > 0f || sweepAngleDeg > 350f)
+        val isNearSweep = deg <= sweepAngleDeg + 6f && (deg > 0f || sweepAngleDeg > 350f || completedHours > 0)
         drawText(
             textLayoutResult = layout,
             topLeft = topLeft,
@@ -117,20 +135,25 @@ internal fun DrawScope.drawFocusDialCanvas(
         )
     }
 
-    val thumbCenter = FocusDialGeometry.pointOnCircle(center, trackRadius, sweepAngleDeg)
+    val thumbCenter = FocusDialGeometry.pointOnCircle(center, trackRadius, thumbAngleDeg)
     drawCircle(
-        color = dial.sweepArcActive.copy(alpha = 0.25f),
-        radius = 12.dp.toPx(),
+        color = dial.sweepArcActive.copy(alpha = 0.24f),
+        radius = 20.dp.toPx(),
+        center = thumbCenter
+    )
+    drawCircle(
+        color = dial.centerDisc,
+        radius = 12.5.dp.toPx(),
         center = thumbCenter
     )
     drawCircle(
         color = dial.handleFill,
-        radius = 7.5.dp.toPx(),
+        radius = 10.5.dp.toPx(),
         center = thumbCenter
     )
     drawCircle(
         color = dial.handleCore,
-        radius = 2.8.dp.toPx(),
+        radius = 4.dp.toPx(),
         center = thumbCenter
     )
 }
@@ -147,32 +170,36 @@ internal fun FocusDialPresetRow(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
     ) {
         presets.forEach { mins ->
             val selected = selectedMinutes == mins
-            Surface(
-                shape = RoundedCornerShape(r.pill),
-                color = if (selected) c.accent else c.surface2,
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (selected) c.accent else c.borderSubtle
-                ),
+            Box(
                 modifier = Modifier
-                    .heightIn(min = 36.dp)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .clip(RoundedCornerShape(r.pill))
-                    .clickable { onSelectPreset(mins) }
+                    .clickable { onSelectPreset(mins) },
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (mins >= 60 && mins % 60 == 0) "${mins / 60}h" else "${mins}m",
-                        color = if (selected) c.onAccent else c.textSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                Surface(
+                    shape = RoundedCornerShape(r.pill),
+                    color = if (selected) c.accent else c.surface2,
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (selected) c.accent else c.borderSubtle
                     )
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (mins >= 60 && mins % 60 == 0) "${mins / 60}h" else "${mins}m",
+                            color = if (selected) c.onAccent else c.textSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
