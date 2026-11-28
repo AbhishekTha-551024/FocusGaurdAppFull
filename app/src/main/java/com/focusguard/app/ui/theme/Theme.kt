@@ -30,10 +30,13 @@ val Indigo300 = Emerald400
 val FocusGuardDarkColors get() = com.focusguard.app.core.designsystem.theme.FocusGuardDarkColors
 val InterFontFamily get() = com.focusguard.app.core.designsystem.theme.InterFontFamily
 val FocusGuardTypography get() = com.focusguard.app.core.designsystem.theme.FocusGuardTypography
+val FocusTheme get() = com.focusguard.app.core.designsystem.theme.FocusTheme
+val FocusTimeDisplayStyle get() = com.focusguard.app.core.designsystem.theme.FocusTimeDisplayStyle
+val FocusTimeMediumStyle get() = com.focusguard.app.core.designsystem.theme.FocusTimeMediumStyle
 
 @Composable
-fun FocusGuardTheme(content: @Composable () -> Unit) {
-    com.focusguard.app.core.designsystem.theme.FocusGuardTheme(content = content)
+fun FocusGuardTheme(amoledBlack: Boolean = false, content: @Composable () -> Unit) {
+    com.focusguard.app.core.designsystem.theme.FocusGuardTheme(amoledBlack = amoledBlack, content = content)
 }
 
 val MaterialTheme.successColor: Color
