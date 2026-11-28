@@ -28,6 +28,7 @@ import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 internal fun DrawScope.drawFocusDialCanvas(
     dial: DialColors,
+    ambientBrush: Brush,
     unwrappedAngleDeg: Float,
     minAngleDeg: Float,
     maxAngleDeg: Float,
@@ -55,11 +56,7 @@ internal fun DrawScope.drawFocusDialCanvas(
     val trackRadius = tickOuterR - 14.dp.toPx()
 
     drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(dial.ambientGlowInner, dial.ambientGlowOuter),
-            center = center,
-            radius = outerEdgeR
-        ),
+        brush = ambientBrush,
         radius = outerEdgeR,
         center = center
     )
@@ -161,11 +158,12 @@ internal fun DrawScope.drawFocusDialCanvas(
 @Composable
 internal fun FocusDialPresetRow(
     presets: List<Int>,
-    selectedMinutes: Int,
+    selectedMinutesProvider: () -> Int,
     onSelectPreset: (Int) -> Unit
 ) {
     val c = FocusTheme.colors
     val r = FocusTheme.radii
+    val selectedMinutes = selectedMinutesProvider()
     Row(
         modifier = Modifier
             .fillMaxWidth()

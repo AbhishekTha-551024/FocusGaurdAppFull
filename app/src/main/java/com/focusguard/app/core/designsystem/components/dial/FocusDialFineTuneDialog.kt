@@ -138,14 +138,19 @@ private fun FineTuneUnitColumn(
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(label, color = c.textMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = String.format("%02d", value),
+                style = FocusTimeDisplayStyle.copy(fontSize = 22.sp),
+                color = c.textPrimary
+            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 FilledTonalIconButton(
                     onClick = onDecrement,
@@ -154,11 +159,6 @@ private fun FineTuneUnitColumn(
                 ) {
                     Text("-", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(
-                    text = String.format("%02d", value),
-                    style = FocusTimeDisplayStyle.copy(fontSize = 20.sp),
-                    color = c.textPrimary
-                )
                 FilledTonalIconButton(
                     onClick = onIncrement,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = c.surface3, contentColor = c.textPrimary),

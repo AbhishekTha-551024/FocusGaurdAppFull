@@ -4,9 +4,12 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.SoundPool
+import android.os.SystemClock
 import com.focusguard.app.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,6 +26,12 @@ class AndroidSoundEngine @Inject constructor(
     private val audioManager: AudioManager? by lazy {
         context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     }
+
+    private val soundExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    @Volatile
+    private var cachedRingerMode: Int = AudioManager.RINGER_MODE_NORMAL
+    @Volatile
+    private var lastRingerCheckMs: Long = 0L
 
     private val soundPool: SoundPool by lazy {
         SoundPool.Builder()
@@ -63,9 +72,6 @@ class AndroidSoundEngine @Inject constructor(
         if (!preloaded.get()) {
             preload()
         }
-        val ringerMode = audioManager?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL
-        if (ringerMode != AudioManager.RINGER_MODE_NORMAL) return
-
         val sampleId = cueToSampleId[cue] ?: return
         if (readySampleIds[sampleId] != true) return
 
@@ -77,7 +83,16 @@ class AndroidSoundEngine @Inject constructor(
             TactileCue.BOUNDARY_BUMP -> 0.68f
             TactileCue.LOCK_CONFIRM -> 0.85f
         }
-        soundPool.play(sampleId, volume, volume, 1, 0, 1.0f)
+        soundExecutor.execute {
+            val nowMs = SystemClock.elapsedRealtime()
+            if (nowMs - lastRingerCheckMs > 400L) {
+                cachedRingerMode = audioManager?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL
+                lastRingerCheckMs = nowMs
+            }
+            if (cachedRingerMode == AudioManager.RINGER_MODE_NORMAL) {
+                soundPool.play(sampleId, volume, volume, 1, 0, 1.0f)
+            }
+        }
     }
 
     override fun release() {

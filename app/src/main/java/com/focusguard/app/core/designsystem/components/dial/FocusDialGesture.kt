@@ -6,6 +6,7 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -19,7 +20,6 @@ import com.focusguard.app.core.designsystem.feedback.FocusFeedbackController
 import com.focusguard.app.core.designsystem.motion.FocusMotion
 import com.focusguard.app.domain.dial.DialDetentPolicy
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.min
@@ -36,10 +36,12 @@ internal fun Modifier.focusDialInput(
     presets: List<Int>,
     reducedMotion: Boolean,
     angleAnim: Animatable<Float, AnimationVector1D>,
+    dragAngleState: MutableFloatState,
     isDraggingState: MutableState<Boolean>,
     isGestureDrivingState: MutableState<Boolean>,
     currentMinutesProvider: () -> Int,
-    onMinutesChange: (Int) -> Unit,
+    onDetentPreview: (Int) -> Unit,
+    onCommitMinutes: (Int) -> Unit,
     onCenterTap: (() -> Unit)?,
     feedback: FocusFeedbackController?,
     composeHaptic: HapticFeedback,
@@ -99,7 +101,7 @@ internal fun Modifier.focusDialInput(
                     maxMinutes = maxMinutes
                 )
                 if (targetMins != currentMinutesProvider()) {
-                    onMinutesChange(targetMins)
+                    onCommitMinutes(targetMins)
                     emitTargetFeedback(targetMins, presets, feedback, composeHaptic, view)
                 }
                 val targetAngle = DialDetentPolicy.minutesToAngleDeg(targetMins)
@@ -119,11 +121,12 @@ internal fun Modifier.focusDialInput(
             return@awaitEachGesture
         }
 
+        var rawUnwrapped = angleAnim.value.coerceIn(minAngleDeg, maxAngleDeg)
+        dragAngleState.floatValue = rawUnwrapped
         isDraggingState.value = true
         feedback?.resetBurstLimiter()
         val velocityTracker = VelocityTracker1D(isDataDifferential = true)
         var lastAngle = FocusDialGeometry.touchAngleClockwiseDeg(dragStartPos, center)
-        var rawUnwrapped = angleAnim.value.coerceIn(minAngleDeg, maxAngleDeg)
         var lastReportedMinutes = currentMinutesProvider().coerceIn(minMinutes, maxMinutes)
         var boundaryBumped = false
         var wasCancelled = false
@@ -133,6 +136,7 @@ internal fun Modifier.focusDialInput(
                 val startAngle = FocusDialGeometry.touchAngleClockwiseDeg(down.position, center)
                 val initialDelta = DialDetentPolicy.shortestAngleDelta(startAngle, lastAngle)
                 rawUnwrapped += initialDelta
+                dragAngleState.floatValue = rawUnwrapped.coerceIn(minAngleDeg, maxAngleDeg)
                 velocityTracker.addDataPoint(down.uptimeMillis, 0f)
                 velocityTracker.addDataPoint(System.nanoTime() / 1_000_000L, initialDelta)
             }
@@ -163,27 +167,28 @@ internal fun Modifier.focusDialInput(
                             },
                             onInsideBounds = { boundaryBumped = false }
                         )
-                        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                            angleAnim.snapTo(visualAngle)
-                        }
+                        dragAngleState.floatValue = visualAngle
 
                         val steppedMinutes = DialDetentPolicy.angleToNearestMinute(rawUnwrapped, minMinutes, maxMinutes)
                         if (steppedMinutes != lastReportedMinutes) {
                             val detentNanos = System.nanoTime()
                             lastReportedMinutes = steppedMinutes
-                            onMinutesChange(steppedMinutes)
+                            onDetentPreview(steppedMinutes)
                             emitDetentFeedback(steppedMinutes, detentNanos, feedback, composeHaptic, view)
                         }
                     }
                 }
             }
         } finally {
-            isDraggingState.value = false
+            // Leave isDraggingState true until activeJob snaps angleAnim so draw phase stays seamless.
         }
 
         val releaseVelocity = if (wasCancelled) 0f else velocityTracker.calculateVelocity().coerceIn(-MAX_FLING_DEG_PER_SEC, MAX_FLING_DEG_PER_SEC)
+        val finalDragVisualAngle = dragAngleState.floatValue
         activeJob = scope.launch {
             try {
+                angleAnim.snapTo(finalDragVisualAngle)
+                isDraggingState.value = false
                 runDialFlingAndSnap(
                     angleAnim = angleAnim,
                     releaseVelocity = releaseVelocity,
@@ -194,7 +199,8 @@ internal fun Modifier.focusDialInput(
                     maxMinutes = maxMinutes,
                     presets = presets,
                     reducedMotion = reducedMotion,
-                    onMinutesChange = onMinutesChange,
+                    onDetentPreview = onDetentPreview,
+                    onCommitMinutes = onCommitMinutes,
                     feedback = feedback,
                     composeHaptic = composeHaptic,
                     view = view

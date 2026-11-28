@@ -7,6 +7,7 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.snap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.core.designsystem.feedback.FocusFeedbackController
 import com.focusguard.app.core.designsystem.motion.FocusMotion
 import com.focusguard.app.domain.dial.DialDetentPolicy
@@ -24,7 +25,8 @@ internal suspend fun runDialFlingAndSnap(
     maxMinutes: Int,
     presets: List<Int>,
     reducedMotion: Boolean,
-    onMinutesChange: (Int) -> Unit,
+    onDetentPreview: (Int) -> Unit,
+    onCommitMinutes: (Int) -> Unit,
     feedback: FocusFeedbackController?,
     composeHaptic: HapticFeedback,
     view: View
@@ -48,7 +50,7 @@ internal suspend fun runDialFlingAndSnap(
                 if (mins != lastReportedMinutes) {
                     val detentNanos = System.nanoTime()
                     lastReportedMinutes = mins
-                    onMinutesChange(mins)
+                    onDetentPreview(mins)
                     emitDetentFeedback(mins, detentNanos, feedback, composeHaptic, view)
                 }
                 if ((value <= minAngleDeg && velocity < 0f) || (value >= maxAngleDeg && velocity > 0f)) {
@@ -74,9 +76,9 @@ internal suspend fun runDialFlingAndSnap(
         DialDetentPolicy.applyPresetMagnetism(settledBase, 0f, presets).coerceIn(minMinutes, maxMinutes)
     }
     if (finalMinutes != lastReportedMinutes) {
-        onMinutesChange(finalMinutes)
         emitTargetFeedback(finalMinutes, presets, feedback, composeHaptic, view)
     }
+    onCommitMinutes(finalMinutes)
     val targetAngle = DialDetentPolicy.minutesToAngleDeg(finalMinutes)
     angleAnim.animateTo(
         targetValue = targetAngle,
@@ -97,7 +99,7 @@ internal fun emitDetentFeedback(
     } else {
         composeHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
-    if (Log.isLoggable(DIAL_LOG_TAG, Log.DEBUG)) {
+    if (BuildConfig.DEBUG || Log.isLoggable(DIAL_LOG_TAG, Log.DEBUG)) {
         val elapsedMs = (System.nanoTime() - detentNanos) / 1_000_000f
         Log.d(DIAL_LOG_TAG, "detent=$minutes major=$major dispatchMs=$elapsedMs")
     }

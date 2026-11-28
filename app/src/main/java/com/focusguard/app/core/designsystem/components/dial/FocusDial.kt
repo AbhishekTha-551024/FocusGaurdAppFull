@@ -4,8 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
@@ -13,15 +11,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.TextStyle
@@ -56,7 +59,6 @@ fun FocusDial(
     dialSize: Dp? = null,
     onCenterTap: (() -> Unit)? = null
 ) {
-    val c = FocusTheme.colors
     val dial = FocusTheme.dial
     val feedback = LocalFocusFeedback.current
     val composeHaptic = LocalHapticFeedback.current
@@ -72,14 +74,16 @@ fun FocusDial(
     )
 
     val safeMinutes = totalMinutes.coerceIn(minMinutes, maxMinutes)
-    val latestMinutes by rememberUpdatedState(safeMinutes)
     val latestOnChange by rememberUpdatedState(onMinutesChange)
 
     val minAngleDeg = DialDetentPolicy.minutesToAngleDeg(minMinutes)
     val maxAngleDeg = DialDetentPolicy.minutesToAngleDeg(maxMinutes)
-    val angleAnim = remember { Animatable(DialDetentPolicy.minutesToAngleDeg(safeMinutes)) }
+    val initialAngle = DialDetentPolicy.minutesToAngleDeg(safeMinutes)
+    val angleAnim = remember { Animatable(initialAngle) }
+    val dragAngleState = remember { mutableFloatStateOf(initialAngle) }
     val isDraggingState = remember { mutableStateOf(false) }
     val isGestureDrivingState = remember { mutableStateOf(false) }
+    val displayedMinutesState = remember { mutableIntStateOf(safeMinutes) }
 
     LaunchedEffect(Unit) {
         feedback?.warmup()
@@ -87,6 +91,7 @@ fun FocusDial(
 
     LaunchedEffect(safeMinutes) {
         if (!isGestureDrivingState.value) {
+            displayedMinutesState.intValue = safeMinutes
             val target = DialDetentPolicy.minutesToAngleDeg(safeMinutes)
             if (abs(angleAnim.value - target) > 0.5f) {
                 angleAnim.animateTo(
@@ -119,7 +124,7 @@ fun FocusDial(
         }
     }
 
-    val dialA11yLabel = stringResource(R.string.focus_dial_a11y_label, FocusDialGeometry.formatDurationSummary(safeMinutes))
+    val a11yTemplate = stringResource(R.string.focus_dial_a11y_label, "%s")
 
     Column(
         modifier = modifier,
@@ -130,15 +135,17 @@ fun FocusDial(
             modifier = Modifier
                 .size(resolvedDialSize)
                 .semantics {
-                    contentDescription = dialA11yLabel
+                    val cur = displayedMinutesState.intValue
+                    contentDescription = String.format(a11yTemplate, FocusDialGeometry.formatDurationSummary(cur))
                     progressBarRangeInfo = ProgressBarRangeInfo(
-                        current = safeMinutes.toFloat(),
+                        current = cur.toFloat(),
                         range = minMinutes.toFloat()..maxMinutes.toFloat(),
                         steps = 0
                     )
                     setProgress { target ->
                         val next = target.roundToInt().coerceIn(minMinutes, maxMinutes)
-                        if (next != latestMinutes) {
+                        if (next != displayedMinutesState.intValue) {
+                            displayedMinutesState.intValue = next
                             latestOnChange(next)
                             feedback?.onDialDetent(DialDetentPolicy.isMajorDetent(next), view)
                             true
@@ -149,7 +156,7 @@ fun FocusDial(
                 },
             contentAlignment = Alignment.Center
         ) {
-            Canvas(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .focusDialInput(
@@ -158,28 +165,49 @@ fun FocusDial(
                         presets = presets,
                         reducedMotion = reducedMotion,
                         angleAnim = angleAnim,
+                        dragAngleState = dragAngleState,
                         isDraggingState = isDraggingState,
                         isGestureDrivingState = isGestureDrivingState,
-                        currentMinutesProvider = { latestMinutes },
-                        onMinutesChange = { latestOnChange(it) },
+                        currentMinutesProvider = { displayedMinutesState.intValue },
+                        onDetentPreview = { mins -> displayedMinutesState.intValue = mins },
+                        onCommitMinutes = { mins ->
+                            displayedMinutesState.intValue = mins
+                            latestOnChange(mins)
+                        },
                         onCenterTap = onCenterTap,
                         feedback = feedback,
                         composeHaptic = composeHaptic,
                         view = view,
                         scope = coroutineScope
                     )
-            ) {
-                drawFocusDialCanvas(
-                    dial = dial,
-                    unwrappedAngleDeg = angleAnim.value,
-                    minAngleDeg = minAngleDeg,
-                    maxAngleDeg = maxAngleDeg,
-                    numeralLayouts = numeralLayouts
-                )
-            }
+                    .drawWithCache {
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val outerEdgeR = size.minDimension / 2f - 4.dp.toPx()
+                        val ambientBrush = Brush.radialGradient(
+                            colors = listOf(dial.ambientGlowInner, dial.ambientGlowOuter),
+                            center = center,
+                            radius = outerEdgeR
+                        )
+                        onDrawBehind {
+                            val activeAngle = if (isDraggingState.value) {
+                                dragAngleState.floatValue
+                            } else {
+                                angleAnim.value
+                            }
+                            drawFocusDialCanvas(
+                                dial = dial,
+                                ambientBrush = ambientBrush,
+                                unwrappedAngleDeg = activeAngle,
+                                minAngleDeg = minAngleDeg,
+                                maxAngleDeg = maxAngleDeg,
+                                numeralLayouts = numeralLayouts
+                            )
+                        }
+                    }
+            )
 
             FocusDialCenterReadout(
-                safeMinutes = safeMinutes,
+                minutesProvider = { displayedMinutesState.intValue },
                 dialSize = resolvedDialSize,
                 centerScaleProvider = { centerScale },
                 onCenterTap = onCenterTap
@@ -188,11 +216,12 @@ fun FocusDial(
 
         FocusDialPresetRow(
             presets = presets,
-            selectedMinutes = safeMinutes,
+            selectedMinutesProvider = { displayedMinutesState.intValue },
             onSelectPreset = { mins ->
                 val clamped = mins.coerceIn(minMinutes, maxMinutes)
-                if (clamped != safeMinutes) {
-                    onMinutesChange(clamped)
+                if (clamped != displayedMinutesState.intValue) {
+                    displayedMinutesState.intValue = clamped
+                    latestOnChange(clamped)
                     feedback?.onPresetSnap(view)
                 }
             }
@@ -202,22 +231,23 @@ fun FocusDial(
 
 @Composable
 private fun FocusDialCenterReadout(
-    safeMinutes: Int,
+    minutesProvider: () -> Int,
     dialSize: Dp,
     centerScaleProvider: () -> Float,
     onCenterTap: (() -> Unit)?
 ) {
     val c = FocusTheme.colors
     val dial = FocusTheme.dial
-    val completedHours = (safeMinutes - 1) / DialDetentPolicy.MINUTES_PER_REVOLUTION
+    val displayedMinutes = minutesProvider()
+    val completedHours = (displayedMinutes - 1) / DialDetentPolicy.MINUTES_PER_REVOLUTION
     val digitsFontSp = (dialSize.value * 0.132f).coerceIn(32f, 52f).sp
     val digitsLineSp = (digitsFontSp.value + 4f).sp
+    val fineTuneLabel = stringResource(R.string.focus_dial_fine_tune_title)
 
     Surface(
         shape = CircleShape,
         color = dial.centerDisc,
-        border = BorderStroke(1.2.dp, dial.centerBorder),
-        shadowElevation = 6.dp,
+        border = BorderStroke(1.5.dp, dial.centerBorder),
         modifier = Modifier
             .size(dialSize * FocusDialGeometry.CENTER_DISC_VISUAL_FRACTION)
             .graphicsLayer {
@@ -225,8 +255,15 @@ private fun FocusDialCenterReadout(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(CircleShape)
-            .clickable(enabled = onCenterTap != null) { onCenterTap?.invoke() }
+            .semantics {
+                if (onCenterTap != null) {
+                    role = Role.Button
+                    onClick(label = fineTuneLabel) {
+                        onCenterTap()
+                        true
+                    }
+                }
+            }
     ) {
         Column(
             modifier = Modifier
@@ -236,7 +273,7 @@ private fun FocusDialCenterReadout(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = FocusDialGeometry.formatDialClock(safeMinutes),
+                text = FocusDialGeometry.formatDialClock(displayedMinutes),
                 style = FocusTimeDisplayStyle.copy(fontSize = digitsFontSp, lineHeight = digitsLineSp),
                 color = c.textPrimary,
                 maxLines = 1

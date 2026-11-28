@@ -8,6 +8,8 @@ import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.View
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -19,6 +21,8 @@ import javax.inject.Singleton
 class AndroidHapticsEngine @Inject constructor(
     @ApplicationContext private val context: Context
 ) : HapticsEngine {
+
+    private val hapticExecutor: ExecutorService = Executors.newSingleThreadExecutor()
 
     private val vibrator: Vibrator? by lazy {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -51,14 +55,19 @@ class AndroidHapticsEngine @Inject constructor(
 
     override fun perform(cue: TactileCue, view: View?) {
         val vib = vibrator
-        if (vib != null && vib.hasVibrator() && performPrimitiveIfSupported(vib, cue)) {
+        val canUsePrimitive = vib != null && vib.hasVibrator() && (
+            supportsTickAndClick ||
+                ((cue == TactileCue.MINOR_TICK || cue == TactileCue.TOGGLE_OFF) && supportsLowTick)
+            )
+        if (canUsePrimitive && vib != null) {
+            hapticExecutor.execute { performPrimitiveIfSupported(vib, cue) }
             return
         }
         if (view != null && performViewFallback(view, cue)) {
             return
         }
         if (vib != null && vib.hasVibrator()) {
-            performLegacyWaveform(vib, cue)
+            hapticExecutor.execute { performLegacyWaveform(vib, cue) }
         }
     }
 
