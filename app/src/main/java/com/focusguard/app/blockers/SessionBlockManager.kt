@@ -87,7 +87,7 @@ class SessionBlockManager @Inject constructor(
             sessionEndTimeMillis.set(evaluation.displayEndWallMs)
             sessionEndElapsedRealtime.set(SystemClock.elapsedRealtime() + evaluation.remainingMs)
             sessionTotalMinutes.set(evaluation.updatedSnapshot.totalMinutes)
-            suitcasePackages.addAll(preferences.syncSuitcasePackages.map { it.lowercase() })
+            suitcasePackages.addAll(preferences.syncActiveSessionSuitcasePackages.map { it.lowercase() })
             suitcasePackages.add(context.packageName.lowercase())
             Log.i(TAG, "Restored monotonic Deep Focus session ending in ${evaluation.remainingMs / 1000}s")
         } else if (evaluation.phase == DeepFocusPhase.EXPIRED) {
@@ -144,7 +144,8 @@ class SessionBlockManager @Inject constructor(
             defaultDialerPackage = systemCallPackages.defaultDialerPackage,
             defaultSmsPackage = systemCallPackages.defaultSmsPackage,
             voipCallInProgress = SessionAllowlist.isKnownVoipCallPackage(pkg) && isInPhoneCall(),
-            defaultAlarmPackages = systemCallPackages.defaultAlarmPackages
+            defaultAlarmPackages = systemCallPackages.defaultAlarmPackages,
+            defaultImePackage = systemCallPackages.defaultImePackage
         )
 
     /**
@@ -279,15 +280,5 @@ class SessionBlockManager @Inject constructor(
         updateStateFlow()
         Log.i(TAG, "Deep Focus Lockdown session aborted by user using 1 parachute pass. Remaining: ${currentParachutes - 1}")
         return true
-    }
-
-    fun updateSuitcasePackages(packedApps: Set<String>) {
-        suitcasePackages.clear()
-        suitcasePackages.addAll(packedApps.map { it.lowercase() })
-        suitcasePackages.add(context.packageName.lowercase())
-        scope.launch {
-            preferences.saveSuitcasePackages(packedApps)
-        }
-        updateStateFlow()
     }
 }

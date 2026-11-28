@@ -193,6 +193,7 @@ class OnboardingActivity : ComponentActivity() {
                         onStartSession = { sessionViewModel.startSession() },
                         onTogglePackageInSuitcase = { pkg -> sessionViewModel.togglePackageInSuitcase(pkg) },
                         onQuickPackUtilities = { apps -> sessionViewModel.quickPackUtilities(apps) },
+                        onApplyPreset = { preset -> sessionViewModel.applyPreset(preset) },
                         onSearchSuitcaseQueryChange = { q -> sessionViewModel.setSearchQuery(q) },
                         onBack = { isDeepFocusOpen = false }
                     )

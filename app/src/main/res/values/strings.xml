@@ -288,6 +288,25 @@
     <string name="deep_focus_status_active">Lockdown in progress</string>
     <string name="deep_focus_status_idle">Strict single-tasking session</string>
     <string name="deep_focus_back_cd">Back</string>
+    <string name="allowed_apps_title">Allowed apps</string>
+    <string name="allowed_apps_edit">Edit</string>
+    <string name="allowed_apps_count_one">1 app allowed (+ essentials)</string>
+    <string name="allowed_apps_count_many">%1$d apps allowed (+ essentials)</string>
+    <string name="allowed_apps_essentials_only">Only essential apps allowed</string>
+    <string name="allowed_apps_picker_title">Allowed apps</string>
+    <string name="allowed_apps_picker_subtitle">Editable before start · Locked during session</string>
+    <string name="allowed_apps_search_hint">Search installed apps…</string>
+    <string name="allowed_apps_essentials_header">ALWAYS ALLOWED (ESSENTIALS)</string>
+    <string name="allowed_apps_presets_header">QUICK PRESETS</string>
+    <string name="allowed_apps_preset_essentials">Essentials only</string>
+    <string name="allowed_apps_preset_study">Study</string>
+    <string name="allowed_apps_preset_work">Work</string>
+    <string name="allowed_apps_empty_banner">No extra apps selected. Only essential apps (Phone, Alarms, Keyboard, FocusGuard) will be accessible during this session.</string>
+    <string name="allowed_apps_no_search_results">No installed apps match your search.</string>
+    <string name="allowed_apps_done">Done (%1$d)</string>
+    <string name="allowed_apps_locked_session_badge">Locked for session</string>
+    <string name="allowed_apps_close_cd">Close picker</string>
+    <string name="allowed_apps_row_cd">Allowed apps: %1$s. Tap to edit.</string>
 
     <!-- Settings & Profile Tab -->
     <string name="settings_title">Settings</string>

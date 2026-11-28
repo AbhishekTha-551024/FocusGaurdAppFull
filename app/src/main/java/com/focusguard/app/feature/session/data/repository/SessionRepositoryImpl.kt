@@ -1,13 +1,17 @@
 package com.focusguard.app.feature.session.data.repository
 
+import android.content.Context
+import com.focusguard.app.blockers.EssentialAppsResolver
 import com.focusguard.app.blockers.SessionBlockManager
 import com.focusguard.app.core.common.result.AppError
 import com.focusguard.app.core.common.result.AppResult
 import com.focusguard.app.core.datastore.FocusGuardPreferences
 import com.focusguard.app.core.di.IoDispatcher
 import com.focusguard.app.core.model.AppInfo
+import com.focusguard.app.domain.policy.EssentialAppEntry
 import com.focusguard.app.domain.usecase.GetInstalledAppsUseCase
 import com.focusguard.app.feature.session.domain.repository.SessionRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -16,6 +20,7 @@ import javax.inject.Singleton
 
 @Singleton
 class SessionRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val sessionBlockManager: SessionBlockManager,
     private val preferences: FocusGuardPreferences,
     private val getInstalledAppsUseCase: GetInstalledAppsUseCase,
@@ -27,6 +32,9 @@ class SessionRepositoryImpl @Inject constructor(
 
     override fun getInstalledApps(): Flow<List<AppInfo>> =
         getInstalledAppsUseCase.execute()
+
+    override fun getEssentialApps(): List<EssentialAppEntry> =
+        EssentialAppsResolver.resolveEssentialApps(context)
 
     override fun getSyncSuitcasePackages(): Set<String> =
         preferences.syncSuitcasePackages

@@ -21,7 +21,8 @@ object SessionAllowlist {
     data class SystemCallPackages(
         val defaultDialerPackage: String?,
         val defaultSmsPackage: String?,
-        val defaultAlarmPackages: Set<String> = emptySet()
+        val defaultAlarmPackages: Set<String> = emptySet(),
+        val defaultImePackage: String? = null
     )
 
     private val OEM_CLOCK_PACKAGES = setOf(
@@ -64,7 +65,8 @@ object SessionAllowlist {
             null
         }
         val alarmPackages = resolveAlarmPackages(context)
-        return SystemCallPackages(defaultDialer, defaultSms, alarmPackages)
+        val imePackage = EssentialAppsResolver.resolveActiveImePackage(context)
+        return SystemCallPackages(defaultDialer, defaultSms, alarmPackages, imePackage)
     }
 
     private fun resolveAlarmPackages(context: Context): Set<String> {
@@ -114,7 +116,8 @@ object SessionAllowlist {
         defaultDialerPackage: String?,
         defaultSmsPackage: String?,
         voipCallInProgress: Boolean,
-        defaultAlarmPackages: Set<String> = emptySet()
+        defaultAlarmPackages: Set<String> = emptySet(),
+        defaultImePackage: String? = null
     ): Boolean {
         if (CallSurfacePolicy.isAlwaysAllowedDuringSession(
                 packageName = pkg,
@@ -125,8 +128,11 @@ object SessionAllowlist {
             )
         ) return true
 
-        // Clock / Alarm (static OEM names + dynamically resolved AlarmClock handlers)
+        // Active keyboard / IME
         val lower = pkg.lowercase()
+        if (!defaultImePackage.isNullOrBlank() && lower == defaultImePackage.lowercase()) return true
+
+        // Clock / Alarm (static OEM names + dynamically resolved AlarmClock handlers)
         if (lower in OEM_CLOCK_PACKAGES ||
             lower in defaultAlarmPackages ||
             lower.contains("deskclock") ||

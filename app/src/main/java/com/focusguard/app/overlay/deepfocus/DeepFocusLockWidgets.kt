@@ -38,6 +38,8 @@ import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
@@ -124,7 +126,11 @@ fun DeepFocusAllowedSlots(
                 modifier = Modifier.size(12.dp)
             )
             Text(
-                text = "ALLOWED APPS (${displayPackedApps.size}/3 SLOTS)",
+                text = if (displayPackedApps.isEmpty()) {
+                    "ESSENTIAL APPS ONLY · LOCKED"
+                } else {
+                    "ALLOWED APPS (${displayPackedApps.size}) · LOCKED"
+                },
                 color = TextDim,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
@@ -132,20 +138,34 @@ fun DeepFocusAllowedSlots(
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            for (slotIndex in 0 until 3) {
-                val pkg = displayPackedApps.getOrNull(slotIndex)
-                if (pkg != null) {
+        if (displayPackedApps.isEmpty()) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = DarkCardBg,
+                border = BorderStroke(1.dp, FocusObsidianColors.borderSubtle),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Only Calls, Alarms, Keyboard & FocusGuard allowed",
+                    color = TextDim,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
+                )
+            }
+        } else {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
+            ) {
+                items(displayPackedApps, key = { it }) { pkg ->
                     val appName = remember(pkg) { getAppNameSafely(context, pkg) }
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = DarkCardBg,
                         border = BorderStroke(1.dp, DarkCardBorder),
                         modifier = Modifier
-                            .weight(1f)
+                            .width(104.dp)
                             .height(90.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .clickable { onLaunchPackage(pkg) }
@@ -167,35 +187,6 @@ fun DeepFocusAllowedSlots(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                } else {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0x0AFFFFFF),
-                        border = BorderStroke(1.dp, Color(0x14FFFFFF)),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(90.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = "Empty",
-                                color = TextDim,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Normal
-                            )
-                            Text(
-                                text = "Slot ${slotIndex + 1}",
-                                color = TextDim.copy(alpha = 0.5f),
-                                fontSize = 9.sp
                             )
                         }
                     }

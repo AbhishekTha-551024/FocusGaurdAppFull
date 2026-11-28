@@ -32,6 +32,7 @@ import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.designsystem.theme.FocusTimeMediumStyle
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.core.model.AppInfo
+import com.focusguard.app.domain.policy.AllowedAppPreset
 import com.focusguard.app.feature.session.ui.components.*
 import com.focusguard.app.ui.components.AccessibilityDisclosureDialog
 import com.focusguard.app.ui.components.FeaturePermissionsDialog
@@ -52,6 +53,9 @@ fun DeepFocusScreen(
     onQuickPackUtilities: (List<AppInfo>) -> Unit,
     onSearchSuitcaseQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onApplyPreset: (AllowedAppPreset) -> Unit = { preset ->
+        if (preset == AllowedAppPreset.STUDY) onQuickPackUtilities(availableApps)
+    },
     onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -83,14 +87,15 @@ fun DeepFocusScreen(
         )
     }
 
-    if (sessionState.showPackingDialog) {
+    if (sessionState.showPackingDialog && !sessionState.isActive) {
         SuitcasePackingDialog(
             availableApps = availableApps,
+            essentialApps = sessionState.essentialApps,
             packedPackages = sessionState.packedPackages,
             searchQuery = sessionState.searchQuery,
             onSearchQueryChange = onSearchSuitcaseQueryChange,
             onTogglePackage = onTogglePackageInSuitcase,
-            onQuickPackUtilities = onQuickPackUtilities,
+            onApplyPreset = onApplyPreset,
             onDismiss = onClosePacking
         )
     }
@@ -121,8 +126,7 @@ fun DeepFocusScreen(
             if (sessionState.isActive) {
                 ActiveSessionHudCard(
                     sessionState = sessionState,
-                    availableApps = availableApps,
-                    onOpenPacking = onOpenPacking
+                    availableApps = availableApps
                 )
             } else {
                 BoxWithConstraints(

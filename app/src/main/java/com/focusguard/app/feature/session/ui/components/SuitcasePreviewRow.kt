@@ -1,97 +1,185 @@
 package com.focusguard.app.feature.session.ui.components
 
-import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
-
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Luggage
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.ui.components.AppIconView
 
-private val CardBg     = FocusObsidianColors.surface1
-private val Emerald400 = FocusObsidianColors.accent
-private val TextMuted = FocusObsidianColors.textMuted
-
+/**
+ * Editable "Allowed apps" summary row shown before starting a Deep Focus session.
+ * The entire row and its Edit affordance open the Allowed Apps picker.
+ */
 @Composable
 fun SuitcasePreviewRow(
     packedPackages: Set<String>,
     onOpenPacking: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = FocusTheme.colors
+    val r = FocusTheme.radii
+    val sp = FocusTheme.spacing
+    val sz = FocusTheme.sizes
+
+    val countSummary = when (packedPackages.size) {
+        0 -> stringResource(R.string.allowed_apps_essentials_only)
+        1 -> stringResource(R.string.allowed_apps_count_one)
+        else -> stringResource(R.string.allowed_apps_count_many, packedPackages.size)
+    }
+    val rowA11y = stringResource(R.string.allowed_apps_row_cd, countSummary)
+
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = CardBg,
-        border = BorderStroke(1.dp, FocusObsidianColors.accentBorder),
-        modifier = modifier.fillMaxWidth()
+        shape = RoundedCornerShape(r.card),
+        color = c.surface1,
+        border = BorderStroke(sz.borderHairline, c.borderSubtle),
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = sz.rowCompact)
+            .clip(RoundedCornerShape(r.card))
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = rowA11y
+            }
+            .clickable { onOpenPacking() }
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = sp.lg, vertical = sp.md),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(sp.md)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Luggage,
-                    contentDescription = null,
-                    tint = Emerald400,
-                    modifier = Modifier.size(20.dp)
+            StackedAllowedAppIcons(packedPackages = packedPackages)
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.allowed_apps_title),
+                    color = c.textPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Column {
-                    Text(
-                        text = "SUITCASE WHITELIST",
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp
+                Text(
+                    text = countSummary,
+                    color = c.textSecondary,
+                    fontSize = 12.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(r.pill),
+                color = c.accentSoft,
+                border = BorderStroke(sz.borderHairline, c.accentBorder)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = sp.md, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = null,
+                        tint = c.accent,
+                        modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "${packedPackages.size}/3 tools allowed",
-                        color = TextMuted,
-                        fontSize = 10.sp
+                        text = stringResource(R.string.allowed_apps_edit),
+                        color = c.accent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
+        }
+    }
+}
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+@Composable
+private fun StackedAllowedAppIcons(packedPackages: Set<String>) {
+    val c = FocusTheme.colors
+    val ordered = packedPackages.toList()
+    if (ordered.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(c.accentSoft)
+                .border(1.dp, c.accentBorder, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Shield,
+                contentDescription = null,
+                tint = c.accent,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        return
+    }
+
+    val visible = ordered.take(3)
+    val overflow = ordered.size - visible.size
+    val overlapOffset = (-10).dp
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        visible.forEachIndexed { index, pkg ->
+            Box(
+                modifier = Modifier
+                    .offset(x = overlapOffset * index)
+                    .zIndex((visible.size - index).toFloat())
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(c.surface2)
+                    .border(1.5.dp, c.surface1, RoundedCornerShape(9.dp)),
+                contentAlignment = Alignment.Center
             ) {
-                val list = packedPackages.toList()
-                for (i in 0 until 3) {
-                    val pkg = list.getOrNull(i)
-                    if (pkg != null) {
-                        AppIconView(packageName = pkg, size = 28.dp)
-                    } else {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = Color(0x18FFFFFF),
-                            border = BorderStroke(1.dp, Color(0x22FFFFFF)),
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clickable { onOpenPacking() }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Add, contentDescription = null, tint = TextMuted, modifier = Modifier.size(14.dp))
-                            }
-                        }
-                    }
-                }
+                AppIconView(packageName = pkg, size = 26.dp)
+            }
+        }
+        if (overflow > 0) {
+            Box(
+                modifier = Modifier
+                    .offset(x = overlapOffset * visible.size)
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(c.surface3)
+                    .border(1.5.dp, c.surface1, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "+$overflow",
+                    color = c.textPrimary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }

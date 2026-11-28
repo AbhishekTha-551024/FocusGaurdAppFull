@@ -145,9 +145,10 @@ fun DeepFocusLockOverlayContent(
         SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(endTimeMillis)).uppercase()
     }
 
-    // Filter out FocusGuard self package to display user allowed apps (max 3)
+    // Filter out FocusGuard self package to display snapshotted allowed apps (read-only)
     val displayPackedApps = remember(packedPackages) {
-        packedPackages.filter { it != context.packageName }.take(3)
+        val selfPkg = context.packageName.lowercase()
+        packedPackages.filter { it.lowercase() != selfPkg }
     }
 
     Box(

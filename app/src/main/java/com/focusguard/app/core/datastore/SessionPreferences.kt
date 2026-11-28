@@ -103,6 +103,11 @@ class SessionPreferences @Inject constructor(
             ?: dePrefs.getStringSet(KEY_SUITCASE, null)
             ?: emptySet())
 
+    val syncActiveSessionSuitcasePackages: Set<String>
+        get() = (syncPrefs.getStringSet(KEY_ACTIVE_SESSION_SUITCASE, null)
+            ?: dePrefs.getStringSet(KEY_ACTIVE_SESSION_SUITCASE, null)
+            ?: syncSuitcasePackages)
+
     val syncEmergencyParachutesCount: Int
         get() {
             replenishDailyParachuteIfNeeded()
@@ -231,7 +236,10 @@ class SessionPreferences @Inject constructor(
             putLong(KEY_ANCHOR_BOOT_ID_MS, snapshot.anchorBootIdMs)
             putInt(KEY_ANCHOR_BOOT_COUNT, snapshot.anchorBootCount)
             putInt(KEY_TOTAL_MINUTES, snapshot.totalMinutes)
-            if (suitcasePackages != null) putStringSet(KEY_SUITCASE, suitcasePackages)
+            if (suitcasePackages != null) {
+                putStringSet(KEY_ACTIVE_SESSION_SUITCASE, suitcasePackages)
+                putStringSet(KEY_SUITCASE, suitcasePackages)
+            }
         }
         runCatching { syncPrefs.edit().populate().apply() }
         runCatching { dePrefs.edit().populate().apply() }
@@ -242,6 +250,7 @@ class SessionPreferences @Inject constructor(
             putBoolean(KEY_ACTIVE, false)
             putLong(KEY_DURATION_MS, 0L)
             putLong(KEY_ACCRUED_MS, 0L)
+            remove(KEY_ACTIVE_SESSION_SUITCASE)
         }
         runCatching { syncPrefs.edit().clearLock().apply() }
         runCatching { dePrefs.edit().clearLock().apply() }
@@ -259,6 +268,7 @@ class SessionPreferences @Inject constructor(
         const val KEY_ANCHOR_BOOT_COUNT = "session_anchor_boot_count"
         const val KEY_TOTAL_MINUTES = "session_total_minutes"
         const val KEY_SUITCASE = "session_suitcase_packages"
+        const val KEY_ACTIVE_SESSION_SUITCASE = "session_active_suitcase_packages"
     }
 }
 

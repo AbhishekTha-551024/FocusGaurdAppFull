@@ -104,6 +104,7 @@ class FocusGuardPreferences @Inject constructor(
     val syncSessionEndTimeMs: Long get() = session.syncSessionEndTimeMs
     val syncSessionTotalMinutes: Int get() = session.syncSessionTotalMinutes
     val syncSuitcasePackages: Set<String> get() = session.syncSuitcasePackages
+    val syncActiveSessionSuitcasePackages: Set<String> get() = session.syncActiveSessionSuitcasePackages
     val syncEmergencyParachutesCount: Int get() = session.syncEmergencyParachutesCount
     val syncTotalFocusSessionsCompleted: Int get() = session.syncTotalFocusSessionsCompleted
     val syncTotalFocusMinutesCompleted: Long get() = session.syncTotalFocusMinutesCompleted

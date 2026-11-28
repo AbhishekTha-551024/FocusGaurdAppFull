@@ -22,10 +22,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.session.ui.SessionUiState
 import com.focusguard.app.feature.session.ui.SessionDialerLauncher
@@ -44,7 +47,6 @@ private val TextMuted = FocusObsidianColors.textMuted
 fun ActiveSessionHudCard(
     sessionState: SessionUiState,
     availableApps: List<AppInfo>,
-    onOpenPacking: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -82,8 +84,8 @@ fun ActiveSessionHudCard(
     }
 
     val packedAppInfos = remember(sessionState.packedPackages, availableApps) {
-        val set = sessionState.packedPackages
-        availableApps.filter { set.contains(it.packageName) }
+        val set = sessionState.packedPackages.map { it.lowercase() }.toSet()
+        availableApps.filter { set.contains(it.packageName.lowercase()) }
     }
 
     Surface(
@@ -101,35 +103,24 @@ fun ActiveSessionHudCard(
             HudHeaderRow(parachutesCount = sessionState.parachutesCount)
             Spacer(Modifier.height(16.dp))
 
-            HudTimerDisplay(
-                animatedProgress = animatedProgress,
-                formattedTime = formattedTime
-            )
-
+            HudTimerDisplay(animatedProgress = animatedProgress, formattedTime = formattedTime)
             Spacer(Modifier.height(14.dp))
-
             Text(
-                text = "Phone is locked down. Only Calls & Packed Apps are accessible.",
+                text = "Phone is locked down. Only Essentials & Allowed Apps are accessible.",
                 color = TextMuted,
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
-
             Spacer(Modifier.height(16.dp))
-
             HudAppsBar(
                 packedAppInfos = packedAppInfos,
-                onOpenPacking = onOpenPacking,
                 onLaunchApp = { pkg ->
                     val launchIntent = context.packageManager.getLaunchIntentForPackage(pkg)
                     if (launchIntent != null) context.startActivity(launchIntent)
                 },
-                onDialClick = {
-                    SessionDialerLauncher.launch(context)
-                }
+                onDialClick = { SessionDialerLauncher.launch(context) }
             )
-
             Spacer(Modifier.height(16.dp))
             HudStrictLockdownBadge()
         }
@@ -138,37 +129,14 @@ fun ActiveSessionHudCard(
 
 @Composable
 private fun HudHeaderRow(parachutesCount: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = FocusObsidianColors.accentSoft,
-            border = BorderStroke(1.dp, FocusObsidianColors.accentBorder)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(Emerald400)
-                )
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Surface(shape = RoundedCornerShape(12.dp), color = FocusObsidianColors.accentSoft, border = BorderStroke(1.dp, FocusObsidianColors.accentBorder)) {
+            Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(Emerald400))
                 Spacer(Modifier.width(6.dp))
-                Text(
-                    text = "DEEP FOCUS ACTIVE",
-                    color = Emerald400,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
-                )
+                Text(text = "DEEP FOCUS ACTIVE", color = Emerald400, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
         }
-
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = if (parachutesCount > 0) Color(0x22FBBF24) else Color(0x22FB7185),
@@ -186,14 +154,8 @@ private fun HudHeaderRow(parachutesCount: Int) {
 }
 
 @Composable
-private fun HudTimerDisplay(
-    animatedProgress: Float,
-    formattedTime: String
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier.size(140.dp)
-    ) {
+private fun HudTimerDisplay(animatedProgress: Float, formattedTime: String) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(140.dp)) {
         CircularProgressIndicator(
             progress = { animatedProgress },
             modifier = Modifier.fillMaxSize(),
@@ -202,20 +164,8 @@ private fun HudTimerDisplay(
             strokeWidth = 10.dp
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = formattedTime,
-                color = Color.White,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
-            )
-            Text(
-                text = "REMAINING",
-                color = TextMuted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.5.sp
-            )
+            Text(text = formattedTime, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(text = "REMAINING", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp)
         }
     }
 }
@@ -223,17 +173,33 @@ private fun HudTimerDisplay(
 @Composable
 private fun HudAppsBar(
     packedAppInfos: List<AppInfo>,
-    onOpenPacking: () -> Unit,
     onLaunchApp: (String) -> Unit,
     onDialClick: () -> Unit
 ) {
+    val c = FocusTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("ACCESSIBLE APPS & TOOLS", color = Emerald400, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
-        Text("Edit Suitcase", color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clickable { onOpenPacking() })
+        Text("ALLOWED APPS & ESSENTIALS", color = c.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Lock,
+                contentDescription = null,
+                tint = c.textMuted,
+                modifier = Modifier.size(12.dp)
+            )
+            Text(
+                text = stringResource(R.string.allowed_apps_locked_session_badge),
+                color = c.textMuted,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
     }
     Spacer(Modifier.height(8.dp))
     LazyRow(
