@@ -18,13 +18,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.components.HoldToLockButton
+import com.focusguard.app.core.designsystem.components.dial.FocusDial
+import com.focusguard.app.core.designsystem.components.dial.FocusDialFineTuneDialog
+import com.focusguard.app.core.designsystem.components.dial.FocusDialGeometry
+import com.focusguard.app.core.designsystem.feedback.LocalFocusFeedback
 import com.focusguard.app.core.model.AppInfo
-import com.focusguard.app.domain.model.DeepFocusDurationPicker
 import com.focusguard.app.feature.session.ui.components.*
 import com.focusguard.app.ui.components.AccessibilityDisclosureDialog
 import com.focusguard.app.ui.components.FeaturePermissionsDialog
@@ -48,26 +52,33 @@ fun DeepFocusScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {}
 ) {
-    val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
-    val currentMins = sessionState.selectedDurationMinutes.coerceIn(1, 1440)
+    val feedback = LocalFocusFeedback.current
+    val currentMins = sessionState.selectedDurationMinutes.coerceIn(1, 720)
+
+    LaunchedEffect(Unit) {
+        feedback?.warmup()
+    }
 
     val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
-
-    var selectedHours by remember(currentMins) { mutableIntStateOf(currentMins / 60) }
-    var selectedMinutes by remember(currentMins) { mutableIntStateOf(currentMins % 60) }
-
-    fun updateDuration(h: Int, m: Int) {
-        selectedHours = h
-        selectedMinutes = m
-        onSelectDuration((h * 60 + m).coerceIn(1, 1440))
-    }
+    var showFineTuneDialog by remember { mutableStateOf(false) }
 
     val projectedEndTime = remember(currentMins) {
         val end = System.currentTimeMillis() + (currentMins * 60 * 1000L)
         SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(end))
+    }
+
+    if (showFineTuneDialog) {
+        FocusDialFineTuneDialog(
+            initialMinutes = currentMins,
+            onConfirm = { picked ->
+                onSelectDuration(picked)
+                showFineTuneDialog = false
+            },
+            onDismiss = { showFineTuneDialog = false }
+        )
     }
 
     if (sessionState.showPackingDialog) {
@@ -108,19 +119,15 @@ fun DeepFocusScreen(
                     onOpenPacking = onOpenPacking
                 )
             } else {
-                RadialClockDial(
-                    selectedMinutes = selectedMinutes,
-                    onMinutesChange = { updateDuration(selectedHours, it) },
-                    haptic = haptic,
-                    sizeDp = 180
+                FocusDial(
+                    totalMinutes = currentMins,
+                    onMinutesChange = { onSelectDuration(it) },
+                    presets = listOf(2, 15, 25, 45, 60, 90),
+                    dialSize = 248.dp,
+                    onCenterTap = { showFineTuneDialog = true }
                 )
 
-                DeepFocusSteppersAndPresets(
-                    selectedHours = selectedHours,
-                    selectedMinutes = selectedMinutes,
-                    onHoursChange = { updateDuration(it, selectedMinutes) },
-                    onMinutesChange = { updateDuration(selectedHours, it) },
-                    onSelectTotalMinutes = { total -> updateDuration(total / 60, total % 60) },
+                FocusProjectionSummaryPill(
                     currentMins = currentMins,
                     projectedEndTime = projectedEndTime
                 )
@@ -133,8 +140,12 @@ fun DeepFocusScreen(
                 var isStarting by remember { mutableStateOf(false) }
                 LaunchedEffect(sessionState.isActive) { isStarting = false }
 
-                Button(
-                    onClick = {
+                HoldToLockButton(
+                    text = stringResource(R.string.deep_focus_hold_to_lock, FocusDialGeometry.formatDurationSummary(currentMins)),
+                    holdHintText = stringResource(R.string.deep_focus_hold_hint),
+                    icon = Icons.Default.Lock,
+                    enabled = !isStarting,
+                    onConfirmed = {
                         if (!isStarting) {
                             isStarting = true
                             permissionState.refresh()
@@ -145,16 +156,8 @@ fun DeepFocusScreen(
                                 onStartSession()
                             }
                         }
-                    },
-                    enabled = !isStarting,
-                    colors = ButtonDefaults.buttonColors(containerColor = FocusTheme.colors.accent, contentColor = FocusTheme.colors.onAccent),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().height(52.dp)
-                ) {
-                    Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("START DEEP FOCUS ($currentMins MIN)", fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                }
+                    }
+                )
             }
         }
     }
@@ -221,64 +224,33 @@ private fun DeepFocusTopBar(
 }
 
 @Composable
-private fun DeepFocusSteppersAndPresets(
-    selectedHours: Int,
-    selectedMinutes: Int,
-    onHoursChange: (Int) -> Unit,
-    onMinutesChange: (Int) -> Unit,
-    onSelectTotalMinutes: (Int) -> Unit,
+private fun FocusProjectionSummaryPill(
     currentMins: Int,
     projectedEndTime: String
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    Surface(
+        shape = RoundedCornerShape(FocusTheme.radii.tile),
+        color = FocusTheme.colors.accentSoft,
+        border = androidx.compose.foundation.BorderStroke(1.dp, FocusTheme.colors.accentBorder),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            CompactStepper(
-                label = "HOURS",
-                value = selectedHours,
-                onDecrement = { onHoursChange((selectedHours - 1).coerceAtLeast(0)) },
-                onIncrement = { onHoursChange((selectedHours + 1).coerceAtMost(23)) },
-                modifier = Modifier.weight(1f)
+            Text(
+                text = stringResource(R.string.deep_focus_duration_chip, FocusDialGeometry.formatDurationSummary(currentMins)),
+                color = FocusTheme.colors.accent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                style = FocusTimeMediumStyle.copy(fontSize = 12.sp)
             )
-            CompactStepper(
-                label = "MINUTES",
-                value = selectedMinutes,
-                onDecrement = { onMinutesChange(DeepFocusDurationPicker.decrementMinutes(selectedMinutes)) },
-                onIncrement = { onMinutesChange(DeepFocusDurationPicker.incrementMinutes(selectedMinutes)) },
-                modifier = Modifier.weight(1f)
+            Text(
+                text = stringResource(R.string.deep_focus_unlocks_at, projectedEndTime),
+                color = White60,
+                fontSize = 11.5.sp
             )
-        }
-        DurationPresetsRow(
-            selectedTotal = currentMins,
-            onSelect = { h, m -> onSelectTotalMinutes(h * 60 + m) }
-        )
-
-        Surface(
-            shape = RoundedCornerShape(FocusTheme.radii.tile),
-            color = FocusTheme.colors.accentSoft,
-            border = androidx.compose.foundation.BorderStroke(1.dp, FocusTheme.colors.accentBorder),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Duration: $currentMins min",
-                    color = FocusTheme.colors.accent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    style = FocusTimeMediumStyle.copy(fontSize = 12.sp)
-                )
-                Text(text = "Unlocks ~$projectedEndTime", color = White60, fontSize = 11.sp)
-            }
         }
     }
 }

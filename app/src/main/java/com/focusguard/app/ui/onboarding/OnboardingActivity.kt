@@ -25,6 +25,9 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focusguard.app.R
 import com.focusguard.app.blockers.SessionBlockManager
+import com.focusguard.app.core.datastore.DesignPreferences
+import com.focusguard.app.core.designsystem.feedback.FocusFeedbackController
+import com.focusguard.app.core.designsystem.feedback.LocalFocusFeedback
 import com.focusguard.app.core.designsystem.theme.FocusGuardTheme
 import com.focusguard.app.core.designsystem.theme.Forest950
 import com.focusguard.app.feature.appblocker.ui.AppBlockerViewModel
@@ -73,6 +76,10 @@ class OnboardingActivity : ComponentActivity() {
     lateinit var sessionBlockManager: SessionBlockManager
     @Inject
     lateinit var cloudSyncEngine: CloudSyncEngine
+    @Inject
+    lateinit var designPreferences: DesignPreferences
+    @Inject
+    lateinit var feedbackController: FocusFeedbackController
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -85,8 +92,12 @@ class OnboardingActivity : ComponentActivity() {
             return
         }
 
+        feedbackController.warmup()
+
         setContent {
-            FocusGuardTheme {
+            val amoledDark by designPreferences.amoledDarkEnabled.collectAsStateWithLifecycle(designPreferences.syncAmoledDarkEnabled)
+            CompositionLocalProvider(LocalFocusFeedback provides feedbackController) {
+            FocusGuardTheme(amoledBlack = amoledDark) {
                 val mainPagerState = rememberPagerState(initialPage = 0, pageCount = { MainTab.entries.size })
                 val coroutineScope = rememberCoroutineScope()
                 val haptic = LocalHapticFeedback.current
@@ -273,6 +284,7 @@ class OnboardingActivity : ComponentActivity() {
                         }
                     )
                 }
+            }
             }
         }
     }

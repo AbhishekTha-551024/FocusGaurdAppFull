@@ -270,4 +270,18 @@
     <string name="toast_app_info_protected">Modifying FocusGuard storage or stopping protection is locked by Uninstall Protection.</string>
     <string name="toast_hide_apps_protected">Hiding apps is restricted while FocusGuard protection is active.</string>
     <string name="toast_cloner_protected">App cloning and dual apps are restricted while FocusGuard protection is active.</string>
+
+    <!-- Focus Dial & Deep Focus -->
+    <string name="focus_dial_a11y_label">Focus session duration %1$s</string>
+    <string name="focus_dial_tap_edit">TAP TO FINE-TUNE</string>
+    <string name="focus_dial_hour_ring_badge">HOUR %1$d · TAP TO EDIT</string>
+    <string name="focus_dial_fine_tune_title">Set Focus Duration</string>
+    <string name="focus_dial_hours_label">HOURS</string>
+    <string name="focus_dial_minutes_label">MINUTES</string>
+    <string name="focus_dial_cancel">Cancel</string>
+    <string name="focus_dial_apply">Apply</string>
+    <string name="deep_focus_hold_to_lock">HOLD TO LOCK IN (%1$s)</string>
+    <string name="deep_focus_hold_hint">Keep holding briefly to lock in…</string>
+    <string name="deep_focus_duration_chip">Duration: %1$s</string>
+    <string name="deep_focus_unlocks_at">Unlocks ~%1$s</string>
 </resources>

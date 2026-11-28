@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.focusguard.app.core.designsystem.components.dial.FocusDial
+import com.focusguard.app.core.designsystem.components.dial.FocusDialFineTuneDialog
 import com.focusguard.app.core.designsystem.theme.*
 import kotlin.math.max
 import kotlin.math.min
@@ -42,6 +44,17 @@ class DesignGalleryActivity : ComponentActivity() {
 private fun DesignGalleryContent(amoled: Boolean, onToggleAmoled: (Boolean) -> Unit) {
     val c = FocusTheme.colors
     val sp = FocusTheme.spacing
+    var dialMinutes by remember { mutableIntStateOf(25) }
+    var showFineTune by remember { mutableStateOf(false) }
+
+    if (showFineTune) {
+        FocusDialFineTuneDialog(
+            initialMinutes = dialMinutes,
+            onConfirm = { dialMinutes = it; showFineTune = false },
+            onDismiss = { showFineTune = false }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -61,6 +74,15 @@ private fun DesignGalleryContent(amoled: Boolean, onToggleAmoled: (Boolean) -> U
                 Text("AMOLED", style = MaterialTheme.typography.labelMedium, color = c.textMuted)
                 Switch(checked = amoled, onCheckedChange = onToggleAmoled)
             }
+        }
+
+        SectionCard(title = "Tactile FocusDial Preview") {
+            FocusDial(
+                totalMinutes = dialMinutes,
+                onMinutesChange = { dialMinutes = it },
+                onCenterTap = { showFineTune = true },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         SectionCard(title = "Surfaces & Borders") {
