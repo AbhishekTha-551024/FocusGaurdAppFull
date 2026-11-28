@@ -284,4 +284,40 @@
     <string name="deep_focus_hold_hint">Keep holding briefly to lock in…</string>
     <string name="deep_focus_duration_chip">Duration: %1$s</string>
     <string name="deep_focus_unlocks_at">Unlocks ~%1$s</string>
+
+    <!-- Settings & Profile Tab -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_profile_local_title">Local Shield Profile</string>
+    <string name="settings_profile_local_subtitle">Sign in to sync recovery &amp; accountability lock</string>
+    <string name="settings_profile_synced_status">Cloud Sync Active</string>
+    <string name="settings_profile_sign_in">Sign in</string>
+    <string name="settings_profile_sign_out">Sign out</string>
+    <string name="settings_profile_locked_badge">Locked</string>
+    <string name="settings_section_shield">Accountability &amp; Protection</string>
+    <string name="settings_row_challenge_mode">Accountability Barrier</string>
+    <string name="settings_row_challenge_active_typing">Typing Challenge active</string>
+    <string name="settings_row_challenge_active_delay">24h Delay active</string>
+    <string name="settings_row_challenge_active_partner">Partner Lock active</string>
+    <string name="settings_row_challenge_inactive">Not configured</string>
+    <string name="settings_row_protection_readiness">Guard Services Status</string>
+    <string name="settings_status_ready">Ready</string>
+    <string name="settings_status_needs_setup">Review</string>
+    <string name="settings_row_uninstall_protection">Uninstall Protection</string>
+    <string name="settings_status_on">On</string>
+    <string name="settings_status_off">Off</string>
+    <string name="settings_section_experience">Tactile &amp; Display</string>
+    <string name="settings_row_haptics_title">Dial &amp; Switch Haptics</string>
+    <string name="settings_row_haptics_subtitle">Crisp detents while tuning focus timers and switches</string>
+    <string name="settings_row_sounds_title">Tactile UI Sounds</string>
+    <string name="settings_row_sounds_subtitle">Subtle acoustic ticks respecting silent mode</string>
+    <string name="settings_row_amoled_title">AMOLED True Black</string>
+    <string name="settings_row_amoled_subtitle">Use pure #000000 canvas across FocusGuard screens</string>
+    <string name="settings_section_support">Recovery &amp; Support</string>
+    <string name="settings_row_support_passcode">Emergency Support Passcode</string>
+    <string name="settings_row_support_subtitle">View device recovery ID or enter an emergency passcode</string>
+    <string name="settings_section_about">About &amp; Privacy</string>
+    <string name="settings_privacy_title">Privacy &amp; On-Device Execution</string>
+    <string name="settings_privacy_summary">Local Accessibility screening only · Zero VPN or uploaded browsing text</string>
+    <string name="settings_privacy_body">Core app blocking and Adult Content URL, wrapper, search, and page-text screening run strictly locally on your device via Accessibility without any VPN or traffic proxy. Password, PIN, OTP, messaging, and banking inputs are excluded, and FocusGuard never stores or uploads typed searches, URLs, or page text. Only if you sign in with Google or link an Accountability Partner do rule names, schedules, and lock status sync with Firebase.</string>
+    <string name="settings_version_label">FocusGuard · Version %1$s</string>
 </resources>
