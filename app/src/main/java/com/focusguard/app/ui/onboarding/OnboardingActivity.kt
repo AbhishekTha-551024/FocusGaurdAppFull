@@ -16,6 +16,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -42,15 +43,16 @@ import com.focusguard.app.feature.schedules.ui.ScheduleViewModel
 import com.focusguard.app.feature.session.ui.DeepFocusScreen
 import com.focusguard.app.feature.session.ui.SessionLockActivity
 import com.focusguard.app.feature.session.ui.SessionViewModel
+import com.focusguard.app.feature.settings.ui.SettingsAppearanceViewModel
 import com.focusguard.app.feature.settings.ui.SettingsViewModel
+import com.focusguard.app.feature.settings.ui.subpages.SettingsSubPage
 import com.focusguard.app.feature.timelimits.ui.TimeLimitViewModel
 import com.focusguard.app.receiver.FocusGuardDeviceAdminReceiver
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.domain.policy.LoginEntryPolicy
 import com.focusguard.app.feature.auth.ui.components.SignInRequiredDialog
 import com.focusguard.app.ui.commitment.CommitmentRestoreGate
-import com.focusguard.app.ui.navigation.MainBottomBar
-import com.focusguard.app.ui.navigation.MainContentPager
+import com.focusguard.app.ui.navigation.MainShellContent
 import com.focusguard.app.ui.navigation.MainTab
 import com.focusguard.app.ui.protection.OemGuidanceScreen
 import com.focusguard.app.sync.CloudSyncEngine
@@ -70,6 +72,7 @@ class OnboardingActivity : ComponentActivity() {
     private val timeLimitViewModel: TimeLimitViewModel by viewModels()
     private val scheduleViewModel: ScheduleViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
+    private val appearanceViewModel: SettingsAppearanceViewModel by viewModels()
     private val authViewModel: AuthViewModel by viewModels()
     private val mindfulAppsViewModel: MindfulAppsViewModel by viewModels()
     private val sessionViewModel: SessionViewModel by viewModels()
@@ -118,10 +121,11 @@ class OnboardingActivity : ComponentActivity() {
                 val mainPagerState = rememberPagerState(initialPage = 0, pageCount = { MainTab.entries.size })
                 val coroutineScope = rememberCoroutineScope()
                 val haptic = LocalHapticFeedback.current
-                var blockSubTab by remember { mutableIntStateOf(0) }
-                var limitsSubTab by remember { mutableIntStateOf(0) }
-                var isOemGuidanceOpen by remember { mutableStateOf(false) }
-                var isDeepFocusOpen by remember { mutableStateOf(false) }
+                var blockSubTab by rememberSaveable { mutableIntStateOf(0) }
+                var limitsSubTab by rememberSaveable { mutableIntStateOf(0) }
+                var activeSettingsSubPage by rememberSaveable { mutableStateOf<SettingsSubPage?>(null) }
+                var isOemGuidanceOpen by rememberSaveable { mutableStateOf(false) }
+                var isDeepFocusOpen by rememberSaveable { mutableStateOf(false) }
                 var pendingSignInFeature by remember { mutableStateOf<String?>(null) }
                 var pendingSignInAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
@@ -151,8 +155,11 @@ class OnboardingActivity : ComponentActivity() {
                     }
                 }
 
-                BackHandler(enabled = isDeepFocusOpen || isOemGuidanceOpen || mainPagerState.currentPage != 0) {
+                BackHandler(
+                    enabled = activeSettingsSubPage != null || isDeepFocusOpen || isOemGuidanceOpen || mainPagerState.currentPage != 0
+                ) {
                     when {
+                        activeSettingsSubPage != null -> activeSettingsSubPage = null
                         isDeepFocusOpen -> isDeepFocusOpen = false
                         isOemGuidanceOpen -> isOemGuidanceOpen = false
                         mainPagerState.currentPage != 0 -> coroutineScope.launch { mainPagerState.scrollToPage(0) }
@@ -223,57 +230,42 @@ class OnboardingActivity : ComponentActivity() {
                 ) {
                     FocusSplashScreen()
                 } else {
-                    Scaffold(
-                        bottomBar = {
-                            MainBottomBar(
-                                currentTab = MainTab.entries[mainPagerState.currentPage],
-                                isSessionActive = sessionState.isActive,
-                                onTabSelected = { tab ->
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    coroutineScope.launch { mainPagerState.scrollToPage(tab.ordinal) }
+                    MainShellContent(
+                        context = this@OnboardingActivity,
+                        mainPagerState = mainPagerState,
+                        coroutineScope = coroutineScope,
+                        haptic = haptic,
+                        blockSubTab = blockSubTab,
+                        limitsSubTab = limitsSubTab,
+                        isSessionActive = sessionState.isActive,
+                        authState = authState,
+                        activeSettingsSubPage = activeSettingsSubPage,
+                        onSetActiveSettingsSubPage = { activeSettingsSubPage = it },
+                        homeViewModel = homeViewModel,
+                        appBlockerViewModel = appBlockerViewModel,
+                        mindfulAppsViewModel = mindfulAppsViewModel,
+                        keywordBlockerViewModel = keywordBlockerViewModel,
+                        timeLimitViewModel = timeLimitViewModel,
+                        scheduleViewModel = scheduleViewModel,
+                        settingsViewModel = settingsViewModel,
+                        appearanceViewModel = appearanceViewModel,
+                        authViewModel = authViewModel,
+                        onNavigateToFocus = { isDeepFocusOpen = true },
+                        onNavigateToOemGuidance = { isOemGuidanceOpen = true },
+                        onNavigateToTab = { tabIdx, subTabIdx ->
+                            when (tabIdx) {
+                                1 -> {
+                                    blockSubTab = subTabIdx
+                                    coroutineScope.launch { mainPagerState.scrollToPage(MainTab.BLOCK.ordinal) }
                                 }
-                            )
+                                2 -> {
+                                    limitsSubTab = subTabIdx
+                                    coroutineScope.launch { mainPagerState.scrollToPage(MainTab.LIMITS.ordinal) }
+                                }
+                            }
                         },
-                        containerColor = FocusTheme.colors.background
-                    ) { paddingValues ->
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(paddingValues)
-                        ) {
-                            MainContentPager(
-                                context = this@OnboardingActivity,
-                                pagerState = mainPagerState,
-                                blockSubTab = blockSubTab,
-                                limitsSubTab = limitsSubTab,
-                                authState = authState,
-                                homeViewModel = homeViewModel,
-                                appBlockerViewModel = appBlockerViewModel,
-                                mindfulAppsViewModel = mindfulAppsViewModel,
-                                keywordBlockerViewModel = keywordBlockerViewModel,
-                                timeLimitViewModel = timeLimitViewModel,
-                                scheduleViewModel = scheduleViewModel,
-                                settingsViewModel = settingsViewModel,
-                                authViewModel = authViewModel,
-                                onNavigateToFocus = { isDeepFocusOpen = true },
-                                onNavigateToOemGuidance = { isOemGuidanceOpen = true },
-                                onNavigateToTab = { tabIdx, subTabIdx ->
-                                    when (tabIdx) {
-                                        1 -> {
-                                            blockSubTab = subTabIdx
-                                            coroutineScope.launch { mainPagerState.scrollToPage(MainTab.BLOCK.ordinal) }
-                                        }
-                                        2 -> {
-                                            limitsSubTab = subTabIdx
-                                            coroutineScope.launch { mainPagerState.scrollToPage(MainTab.LIMITS.ordinal) }
-                                        }
-                                    }
-                                },
-                                onNavigateToSettings = { coroutineScope.launch { mainPagerState.scrollToPage(MainTab.SETTINGS.ordinal) } },
-                                onRequireSignIn = requireSignIn
-                            )
-                        }
-                    }
+                        onRequireSignIn = requireSignIn
+                    )
                 }
 
                 pendingSignInFeature?.let { featureName ->
