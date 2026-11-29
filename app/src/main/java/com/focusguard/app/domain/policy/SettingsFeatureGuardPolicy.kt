@@ -35,6 +35,7 @@ object SettingsFeatureGuardPolicy {
     private val SPECIAL_ACCESS_CLASSES = listOf(
         "DrawOverlayDetails",
         "ManageOverlayPermission",
+        "AppDrawOverlay",           // AOSP: Settings$AppDrawOverlaySettingsActivity
         "UsageAccessDetails",
         "NotificationAccessDetails",
         "AppBatterySettings",

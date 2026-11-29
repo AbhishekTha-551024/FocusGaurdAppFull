@@ -558,7 +558,7 @@ object OemCompatibility {
             data = Uri.fromParts("package", context.packageName, null)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
-        return launchIntentSafe(context, intent)
+        return launchSafely(context, intent)
     }
 
     private fun toIntent(spec: IntentCandidateSpec): Intent {

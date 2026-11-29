@@ -1,9 +1,10 @@
 package com.focusguard.app
 
-import com.focusguard.app.domain.model.AdultShieldDecision
 import com.focusguard.app.domain.model.DomainSuffixTrie
 import com.focusguard.app.domain.model.SearchNormalizer
+import com.focusguard.app.domain.usecase.AdultScreenSurface
 import com.focusguard.app.domain.usecase.EvaluateAdultContentUseCase
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -13,13 +14,14 @@ import org.junit.Test
 class BenignCorpusRegressionTest {
 
     private fun buildEvaluator(): EvaluateAdultContentUseCase {
-        val trie = DomainSuffixTrie().apply {
-            add("example-blocked-test.invalid")
-        }
+        val trie = DomainSuffixTrie(
+            blockedDomains = setOf("synthetic-blocked.example"),
+            debugTestDomains = setOf(EvaluateAdultContentUseCase.DEBUG_TEST_DOMAIN)
+        )
         return EvaluateAdultContentUseCase(
-            domainTrieProvider = { trie },
-            exactWordsProvider = { setOf("fgtesttoken", "adultblocktest") },
-            phraseWordsProvider = { setOf("blocked test phrase") }
+            domainTrie = trie,
+            blockedTokenHashes = setOf(SearchNormalizer.sha256Prefix("fgsynthetictokenx9")),
+            collapsedPhraseHashes = setOf(SearchNormalizer.sha256Prefix("fgsyntheticphrase"))
         )
     }
 
@@ -86,12 +88,13 @@ class BenignCorpusRegressionTest {
         assertTrue("Corpus must have >= 200 items", corpus.size >= 200)
 
         for (item in corpus) {
-            val normalized = SearchNormalizer.normalizeSurfaceText(item)
+            val surface = if (item.startsWith("http")) AdultScreenSurface.BROWSER_URL else AdultScreenSurface.SEARCH_BOX
             val decision = evaluator.evaluate(
-                rawInput = normalized,
-                packageName = "com.android.chrome"
+                rawInput = item,
+                surface = surface,
+                isDebugBuild = true
             )
-            assertTrue("False positive on benign item: $item -> $decision", decision is AdultShieldDecision.Allow)
+            assertFalse("False positive on benign item: $item -> $decision", decision.blocked)
         }
     }
 }

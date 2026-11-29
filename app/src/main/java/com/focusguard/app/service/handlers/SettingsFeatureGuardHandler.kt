@@ -98,7 +98,7 @@ class SettingsFeatureGuardHandler @Inject constructor(
         }
 
         val visibleText = SafeNodeUtils.extractScreenTextFast(rootNode)
-        val isStrictMode = repository.isFastChallengeActive() || protectionWanted
+        val isStrictMode = repository.getCurrentSettingsSnapshot().isChallengeActive || protectionWanted
         val featureMatch = SettingsFeatureGuardPolicy.evaluate(
             className = className,
             visibleText = visibleText,
