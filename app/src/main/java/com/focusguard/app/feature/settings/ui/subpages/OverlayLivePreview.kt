@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +52,9 @@ fun OverlayLivePreview(
     modifier: Modifier = Modifier
 ) {
     val hasBitmap = wallpaperBitmap != null && !wallpaperBitmap.isRecycled
+    val imageBitmap = remember(wallpaperBitmap) {
+        if (wallpaperBitmap != null && !wallpaperBitmap.isRecycled) wallpaperBitmap.asImageBitmap() else null
+    }
     val useDarkPhotoSurface = hasBitmap || appearance.presetId != 0
     val previewColors = if (useDarkPhotoSurface) FocusObsidianColors else FocusTheme.colors
     val preset = OVERLAY_PRESETS.getOrElse(appearance.presetId) { OVERLAY_PRESETS[0] }
@@ -67,9 +71,9 @@ fun OverlayLivePreview(
                 .clip(RoundedCornerShape(r.card))
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                if (hasBitmap && wallpaperBitmap != null) {
+                if (imageBitmap != null) {
                     Image(
-                        bitmap = wallpaperBitmap.asImageBitmap(),
+                        bitmap = imageBitmap,
                         contentDescription = stringResource(R.string.overlay_preview_wallpaper_desc),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
