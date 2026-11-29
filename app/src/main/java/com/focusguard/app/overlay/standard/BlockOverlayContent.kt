@@ -81,7 +81,10 @@ fun BlockOverlayContent(
         }
     }
 
-    val useDarkPhotoSurface = (wallpaperBitmap != null && !wallpaperBitmap.isRecycled) || presetId != 0
+    val rememberedWallpaper = remember(wallpaperBitmap) {
+        if (wallpaperBitmap != null && !wallpaperBitmap.isRecycled) wallpaperBitmap.asImageBitmap() else null
+    }
+    val useDarkPhotoSurface = rememberedWallpaper != null || presetId != 0
     val overlayColors = if (useDarkPhotoSurface) FocusObsidianColors else FocusTheme.colors
 
     CompositionLocalProvider(LocalFocusColors provides overlayColors) {
@@ -102,9 +105,9 @@ fun BlockOverlayContent(
                     }
                 }
         ) {
-            if (wallpaperBitmap != null && !wallpaperBitmap.isRecycled) {
+            if (rememberedWallpaper != null) {
                 Image(
-                    bitmap = wallpaperBitmap.asImageBitmap(),
+                    bitmap = rememberedWallpaper,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()

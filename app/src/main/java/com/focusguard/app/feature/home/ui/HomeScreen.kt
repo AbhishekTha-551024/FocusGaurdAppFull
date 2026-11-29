@@ -47,7 +47,6 @@ import com.focusguard.app.feature.settings.ui.SettingsUiState
  *    - [AccountabilityChallengeCard]: Visual commitment barrier status (Self-Commitment typing mode
  *      vs True Hard Mode with Accountability Partner).
  *    - [UninstallProtectionCard]: Anti-tamper Device Admin protection with real-time countdown progress.
- *    - [OverlayWallpaperCard]: Custom block screen preview, background customization, and preset styling.
  *    - [HomeDialogsContainer]: Centralized modal layer for system permission disclosures and challenge confirmations.
  *
  * 3. Lifecycle & Intent Management:
