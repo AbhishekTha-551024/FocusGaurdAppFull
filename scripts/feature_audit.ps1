@@ -89,6 +89,7 @@ Write-Host ("SYNC_CACHE=" + (($syncFlags | ForEach-Object { $_.Line.Trim() }) -j
 
 Write-Host "`n=== FEATURE 1: FACEBOOK REELS ($ReelsRuns runs, wait-overlay-clear + immediate reopen) ==="
 $reelsBlocked = 0
+$reelLatenciesMs = @()
 for ($i = 1; $i -le $ReelsRuns; $i++) {
     Wait-OverlayClear
     Invoke-Adb @("shell", "input", "keyevent", "KEYCODE_HOME") | Out-Null
@@ -105,10 +106,25 @@ for ($i = 1; $i -le $ReelsRuns; $i++) {
     $trace = Get-Trace
     $hit = (($trace | Select-String -Pattern "Reel\.blocked|Overlay\.addView SUCCESS").Count -gt 0)
     if ($hit) { $reelsBlocked++ }
+    $reelEvent = $trace | Select-String -Pattern '^(\d+) \| Reel\.blocked' | Select-Object -First 1
+    $overlayAttached = $trace | Select-String -Pattern '^(\d+) \| Overlay\.onAttached isAttached=True' | Select-Object -First 1
+    if ($reelEvent -and $overlayAttached) {
+        $eventMs = [long]$reelEvent.Matches[0].Groups[1].Value
+        $attachedMs = [long]$overlayAttached.Matches[0].Groups[1].Value
+        if ($attachedMs -ge $eventMs) { $reelLatenciesMs += ($attachedMs - $eventMs) }
+    }
     Write-Host "REEL[$i/$ReelsRuns]=$hit"
     Wait-OverlayClear
 }
 Write-Host "FEATURE1_REELS_BLOCKED=$reelsBlocked/$ReelsRuns"
+if ($reelLatenciesMs.Count -gt 0) {
+    $sortedLatencies = @($reelLatenciesMs | Sort-Object)
+    $p95Index = [Math]::Ceiling(0.95 * $sortedLatencies.Count) - 1
+    $p50Index = [Math]::Ceiling(0.50 * $sortedLatencies.Count) - 1
+    Write-Host "B9_REEL_TO_OVERLAY_MS: N=$($sortedLatencies.Count) P50=$($sortedLatencies[$p50Index]) P95=$($sortedLatencies[$p95Index]) MAX=$($sortedLatencies[-1])"
+} else {
+    Write-Host "B9_REEL_TO_OVERLAY_MS: UNMEASURED (no matched detection/attachment pairs)"
+}
 
 Write-Host "`n=== FEATURE 1: FACEBOOK NON-REELS NEGATIVES ($FeedNegativeActions actions) ==="
 Wait-OverlayClear
