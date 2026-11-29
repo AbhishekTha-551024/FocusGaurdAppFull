@@ -544,6 +544,23 @@ object OemCompatibility {
         }
     }
 
+    fun isAutoRevokeWhitelisted(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true
+        return try {
+            context.packageManager.isAutoRevokeWhitelisted
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    fun openAppDetailsForAutoRevoke(context: Context): Boolean {
+        val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        return launchIntentSafe(context, intent)
+    }
+
     private fun toIntent(spec: IntentCandidateSpec): Intent {
         return Intent().apply {
             spec.action?.let { action = it }

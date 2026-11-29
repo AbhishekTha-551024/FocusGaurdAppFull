@@ -486,4 +486,16 @@
     <!-- Common actions (supplemental) -->
     <string name="common_apply">Apply</string>
     <string name="common_cancel">Cancel</string>
+
+    <!-- Security Tamper Evidence & Health Alerts (U6, H2, H4) -->
+    <string name="tamper_alert_skipped_boot_title">Protection gap detected</string>
+    <string name="tamper_alert_skipped_boot_body">Your device booted without FocusGuard running (e.g. Safe Mode or service disabled). Protection has been restored.</string>
+    <string name="tamper_alert_unbound_title">Service did not start after boot</string>
+    <string name="tamper_alert_unbound_body">Protection is enabled, but the Accessibility Service stayed unbound past the startup window. Please verify Accessibility permissions.</string>
+    <string name="tamper_alert_inert_title">ATTENTION: Accessibility Service inert</string>
+    <string name="tamper_alert_inert_body">FocusGuard is enabled in Settings, but Android has stopped delivering window events. Toggle Accessibility OFF and ON or check OEM background restrictions.</string>
+    <string name="oem_autorevoke_title">Step 4: Exempt from App Hibernation</string>
+    <string name="oem_autorevoke_desc">Disable \"Pause app activity if unused\" so Android does not auto-revoke permissions after months of quiet protection.</string>
+    <string name="oem_autorevoke_cta">Open App Info to Exempt</string>
+    <string name="oem_autorevoke_ok">Hibernation Exemption Active ✓</string>
 </resources>

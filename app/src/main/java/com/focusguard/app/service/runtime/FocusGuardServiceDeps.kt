@@ -76,5 +76,6 @@ class FocusGuardServiceDeps @Inject constructor(
     val scheduleLimitHandler: ScheduleLimitHandler,
     val oemScanDetector: OemScanDetector,
     val tamperResponseHandler: TamperResponseHandler,
-    val startupReadiness: ProtectionStartupReadiness
+    val startupReadiness: ProtectionStartupReadiness,
+    val tamperEvidenceStore: com.focusguard.app.core.datastore.TamperEvidenceStore
 )

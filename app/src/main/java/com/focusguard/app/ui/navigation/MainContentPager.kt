@@ -152,6 +152,7 @@ fun MainContentPager(
                         onChallengeSuccess = { ctx -> settingsViewModel.onChallengeSuccess(ctx) },
                         onCancelChallenge = { settingsViewModel.onCancelChallenge() },
                         onRefreshPermissions = { homeViewModel.refreshPermissions() },
+                        onDismissTamperAlert = { homeViewModel.dismissTamperAlert() },
                         onNavigateToOemGuidance = onNavigateToOemGuidance,
                         onToggleAdultContentBlock = { enable ->
                             gateEnable(enable, FocusFeature.ADULT_CONTENT, "Adult & NSFW Content Blocker") {

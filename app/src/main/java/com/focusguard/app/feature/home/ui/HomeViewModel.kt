@@ -5,11 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.focusguard.app.capability.Capability
 import com.focusguard.app.capability.CapabilityState
 import com.focusguard.app.capability.ProtectionHealthSummary
+import com.focusguard.app.core.datastore.TamperAlertState
+import com.focusguard.app.core.datastore.TamperEvidenceStore
 import com.focusguard.app.data.repository.ProtectionPermissionStatus
 import com.focusguard.app.feature.home.domain.repository.HomeDashboardCounts
 import com.focusguard.app.feature.home.domain.usecase.AcknowledgeOemGuidanceUseCase
 import com.focusguard.app.feature.home.domain.usecase.GetHomeDashboardUseCase
 import com.focusguard.app.feature.home.domain.usecase.RefreshPermissionsUseCase
+import com.focusguard.app.feature.settings.data.repository.ProtectionRepositoryImpl
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -47,7 +50,9 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     private val getHomeDashboardUseCase: GetHomeDashboardUseCase,
     private val refreshPermissionsUseCase: RefreshPermissionsUseCase,
-    private val acknowledgeOemGuidanceUseCase: AcknowledgeOemGuidanceUseCase
+    private val acknowledgeOemGuidanceUseCase: AcknowledgeOemGuidanceUseCase,
+    private val tamperEvidenceStore: TamperEvidenceStore,
+    private val protectionRepository: ProtectionRepositoryImpl
 ) : ViewModel() {
 
     private data class PermHealthState(
@@ -66,8 +71,9 @@ class HomeViewModel @Inject constructor(
             states: Map<Capability, CapabilityState> ->
             PermHealthState(perms, health, states)
         },
-        getHomeDashboardUseCase.dashboardCounts
-    ) { ph: PermHealthState, counts: HomeDashboardCounts ->
+        getHomeDashboardUseCase.dashboardCounts,
+        tamperEvidenceStore.activeAlert
+    ) { ph: PermHealthState, counts: HomeDashboardCounts, alert: TamperAlertState? ->
         HomeUiState(
             permissionStatus = ph.perms,
             isAccessibilityEnabled = ph.perms.isAccessibilityGranted,
@@ -81,7 +87,8 @@ class HomeViewModel @Inject constructor(
             blockedKeywordsCount = counts.blockedKeywordsCount,
             activeTimeLimitsCount = counts.activeTimeLimitsCount,
             activeSchedulesCount = counts.activeSchedulesCount,
-            todayImpulsesBlockedCount = counts.todayImpulsesBlockedCount
+            todayImpulsesBlockedCount = counts.todayImpulsesBlockedCount,
+            tamperAlert = alert
         )
     }.stateIn(
         viewModelScope,
@@ -116,6 +123,16 @@ class HomeViewModel @Inject constructor(
 
     fun refreshPermissions() {
         refreshPermissionsUseCase()
+        val perms = getHomeDashboardUseCase.permissionStatus.value
+        tamperEvidenceStore.evaluateServiceLiveness(
+            protectionWanted = protectionRepository.isFastUninstallProtectionEnabled(),
+            isEnabledInSettings = perms.isAccessibilityGranted,
+            isServiceBound = perms.isAccessibilityServiceConnected
+        )
+    }
+
+    fun dismissTamperAlert() {
+        tamperEvidenceStore.dismissAlert()
     }
 
     fun acknowledgeOemGuidance() {

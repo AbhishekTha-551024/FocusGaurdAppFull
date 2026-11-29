@@ -29,6 +29,7 @@ internal class AccessibilityEventRouter(
 
     fun process(event: AccessibilityEvent?) {
         val e = event ?: return
+        runtime.deps.tamperEvidenceStore.recordEventHeartbeat(SystemClock.elapsedRealtime())
         val rawPkg = e.packageName?.toString() ?: ""
         val className = e.className?.toString() ?: ""
 

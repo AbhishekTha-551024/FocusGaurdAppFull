@@ -92,7 +92,8 @@ fun HomeScreen(
     onProceedToSetupChallenge: () -> Unit = {},
     onCancelChallengeSetup: () -> Unit = {},
     onToggleAdultContentBlock: (Boolean) -> Unit = {},
-    onToggleShowExactMatchedWord: (Boolean) -> Unit = {}
+    onToggleShowExactMatchedWord: (Boolean) -> Unit = {},
+    onDismissTamperAlert: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
@@ -155,6 +156,12 @@ fun HomeScreen(
                 authUser = authUser,
                 onNavigateToSettings = onNavigateToSettings,
                 onNavigateToFocus = onNavigateToFocus
+            )
+
+            // Tamper Evidence & Service Liveness Alert Banner (U6 / H2)
+            com.focusguard.app.feature.home.ui.components.TamperAlertCard(
+                alert = uiState.tamperAlert,
+                onDismiss = onDismissTamperAlert
             )
 
             // Permissions Alert Banner

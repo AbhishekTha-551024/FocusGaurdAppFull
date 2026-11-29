@@ -3,6 +3,7 @@ package com.focusguard.app.feature.home.ui
 import com.focusguard.app.capability.Capability
 import com.focusguard.app.capability.CapabilityState
 import com.focusguard.app.capability.ProtectionHealthSummary
+import com.focusguard.app.core.datastore.TamperAlertState
 import com.focusguard.app.data.repository.ProtectionPermissionStatus
 
 /**
@@ -43,7 +44,8 @@ data class HomeUiState(
     val blockedKeywordsCount: Int = 0,
     val activeTimeLimitsCount: Int = 0,
     val activeSchedulesCount: Int = 0,
-    val todayImpulsesBlockedCount: Int = 0
+    val todayImpulsesBlockedCount: Int = 0,
+    val tamperAlert: TamperAlertState? = null
 ) {
     val hasMissingRequiredPermissions: Boolean
         get() = !isAccessibilityEnabled ||

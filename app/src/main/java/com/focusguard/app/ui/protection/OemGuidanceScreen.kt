@@ -40,6 +40,9 @@ fun OemGuidanceScreen(
     var isBatteryOptimizationIgnored by remember {
         mutableStateOf(OemCompatibility.isBatteryOptimizationIgnored(context))
     }
+    var isAutoRevokeWhitelisted by remember {
+        mutableStateOf(OemCompatibility.isAutoRevokeWhitelisted(context))
+    }
 
     FocusGuardTheme {
         val c = FocusTheme.colors
@@ -196,6 +199,57 @@ fun OemGuidanceScreen(
 
                     // Step 3: Recent Apps Lock Guidance & Heartbeat
                     OemGuidanceRecentAppsCard()
+
+                    // Step 4: Android Auto-Revoke / Hibernation Exemption (H4)
+                    Card(
+                        shape = RoundedCornerShape(FocusTheme.radii.card),
+                        colors = CardDefaults.cardColors(containerColor = c.surface1),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isAutoRevokeWhitelisted) c.success.copy(alpha = 0.4f) else c.warning.copy(alpha = 0.4f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(FocusTheme.spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(FocusTheme.spacing.md)
+                        ) {
+                            Text(
+                                text = androidx.compose.ui.res.stringResource(com.focusguard.app.R.string.oem_autorevoke_title),
+                                color = c.textPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = androidx.compose.ui.res.stringResource(com.focusguard.app.R.string.oem_autorevoke_desc),
+                                color = c.textSecondary,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp
+                            )
+                            Button(
+                                onClick = {
+                                    OemCompatibility.openAppDetailsForAutoRevoke(context)
+                                    isAutoRevokeWhitelisted = OemCompatibility.isAutoRevokeWhitelisted(context)
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
+                                shape = RoundedCornerShape(FocusTheme.radii.tile),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isAutoRevokeWhitelisted) c.successSoft else c.accent,
+                                    contentColor = if (isAutoRevokeWhitelisted) c.success else c.onAccent
+                                )
+                            ) {
+                                Text(
+                                    text = androidx.compose.ui.res.stringResource(
+                                        if (isAutoRevokeWhitelisted) com.focusguard.app.R.string.oem_autorevoke_ok
+                                        else com.focusguard.app.R.string.oem_autorevoke_cta
+                                    ),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

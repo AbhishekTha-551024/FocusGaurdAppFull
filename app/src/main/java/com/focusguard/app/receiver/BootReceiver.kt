@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.focusguard.app.core.database.entity.EventType
+import com.focusguard.app.core.datastore.TamperEvidenceStore
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.domain.policy.TamperEvidenceReason
 import com.focusguard.app.utils.AccessibilityStatusChecker
 import com.focusguard.app.worker.BatteryHealthScheduler
 import dagger.hilt.android.AndroidEntryPoint
@@ -28,6 +30,9 @@ class BootReceiver : BroadcastReceiver() {
     // Lazy on purpose: during LOCKED_BOOT_COMPLETED CE storage (Room/DataStore) is still locked.
     @Inject
     lateinit var repositoryProvider: dagger.Lazy<FocusGuardRepository>
+
+    @Inject
+    lateinit var tamperEvidenceStore: TamperEvidenceStore
 
     private val coroutineExceptionHandler = CoroutineExceptionHandler { _, throwable ->
         Log.e(TAG, "Unhandled coroutine exception in BootReceiver", throwable)
@@ -73,6 +78,15 @@ class BootReceiver : BroadcastReceiver() {
             scope.launch {
                 try {
                     repository.reconcilePendingChanges()
+                    val tamperReason = tamperEvidenceStore.evaluateOnBootOrStart(
+                        protectionWanted = repository.isFastUninstallProtectionEnabled()
+                    )
+                    if (tamperReason != TamperEvidenceReason.NONE) {
+                        repository.logEvent(
+                            type = EventType.SERVICE_ERROR,
+                            detail = "Tamper evidence: ${tamperReason.name} at ${System.currentTimeMillis()}"
+                        )
+                    }
                     repository.logEvent(
                         type = EventType.ADMIN_ENABLED,
                         detail = "BootReceiver processed $action: policies verified and pending changes reconciled"
