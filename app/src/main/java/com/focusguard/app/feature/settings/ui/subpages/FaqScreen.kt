@@ -212,5 +212,6 @@ private fun rememberFaqEntries(): List<FaqEntry> = listOf(
     FaqEntry("q5", "schedules", stringResource(R.string.faq_q5), stringResource(R.string.faq_a5)),
     FaqEntry("q6", "privacy", stringResource(R.string.faq_q6), stringResource(R.string.faq_a6)),
     FaqEntry("q7", "troubleshooting", stringResource(R.string.faq_q7), stringResource(R.string.faq_a7)),
-    FaqEntry("q8", "troubleshooting", stringResource(R.string.faq_q8), stringResource(R.string.faq_a8))
+    FaqEntry("q8", "troubleshooting", stringResource(R.string.faq_q8), stringResource(R.string.faq_a8)),
+    FaqEntry("q9", "protection", stringResource(R.string.faq_q9), stringResource(R.string.faq_a9))
 )

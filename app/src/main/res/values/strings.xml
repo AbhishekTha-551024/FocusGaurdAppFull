@@ -498,4 +498,6 @@
     <string name="oem_autorevoke_desc">Disable \"Pause app activity if unused\" so Android does not auto-revoke permissions after months of quiet protection.</string>
     <string name="oem_autorevoke_cta">Open App Info to Exempt</string>
     <string name="oem_autorevoke_ok">Hibernation Exemption Active ✓</string>
+    <string name="faq_q9">What Android OS limits cannot be blocked by any standard app?</string>
+    <string name="faq_a9">Without enterprise Device Owner provisioning, Android disables all third-party Accessibility Services in Safe Mode, allows ADB shell commands over USB/Wireless debugging, and isolates secondary users, Work Profiles, and Private Space. FocusGuard mitigates this by guarding creation/debugging pages in strict mode and recording local tamper evidence across skipped boots—but cannot block Safe Mode, factory reset, or encrypted DNS/VPN traffic.</string>
 </resources>
