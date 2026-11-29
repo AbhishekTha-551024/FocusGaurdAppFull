@@ -29,6 +29,14 @@ class OverlayPreferences @Inject constructor(
         it[PreferenceKeys.CUSTOM_BLOCK_MESSAGE] ?: ""
     }
 
+    val showBlockMessage: Flow<Boolean> = dataStore.data.map {
+        it[PreferenceKeys.SHOW_BLOCK_MESSAGE] ?: true
+    }
+
+    val showBlockDetails: Flow<Boolean> = dataStore.data.map {
+        it[PreferenceKeys.SHOW_BLOCK_DETAILS] ?: true
+    }
+
     val blockCountdownSeconds: Flow<Int> = dataStore.data.map {
         it[PreferenceKeys.BLOCK_COUNTDOWN_SECONDS] ?: 5
     }
@@ -36,6 +44,12 @@ class OverlayPreferences @Inject constructor(
     // ── Synchronous 0ms RAM Snapshot Getters ──
     val syncCustomBlockMessage: String
         get() = syncPrefs.getString("custom_block_message", "") ?: ""
+
+    val syncShowBlockMessage: Boolean
+        get() = syncPrefs.getBoolean("show_block_message", true)
+
+    val syncShowBlockDetails: Boolean
+        get() = syncPrefs.getBoolean("show_block_details", true)
 
     val syncBlockCountdownSeconds: Int
         get() = syncPrefs.getInt("block_countdown_seconds", 5)
@@ -74,6 +88,16 @@ class OverlayPreferences @Inject constructor(
         val trimmed = message.trim().take(120)
         syncPrefs.edit().putString("custom_block_message", trimmed).apply()
         dataStore.edit { it[PreferenceKeys.CUSTOM_BLOCK_MESSAGE] = trimmed }
+    }
+
+    suspend fun setShowBlockMessage(enabled: Boolean) {
+        syncPrefs.edit().putBoolean("show_block_message", enabled).apply()
+        dataStore.edit { it[PreferenceKeys.SHOW_BLOCK_MESSAGE] = enabled }
+    }
+
+    suspend fun setShowBlockDetails(enabled: Boolean) {
+        syncPrefs.edit().putBoolean("show_block_details", enabled).apply()
+        dataStore.edit { it[PreferenceKeys.SHOW_BLOCK_DETAILS] = enabled }
     }
 
     suspend fun setBlockCountdownSeconds(seconds: Int) {

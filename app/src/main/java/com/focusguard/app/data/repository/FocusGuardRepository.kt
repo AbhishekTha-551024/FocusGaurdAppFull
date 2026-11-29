@@ -106,6 +106,7 @@ class FocusGuardRepository @Inject constructor(
     fun getFastOverlayWallpaperPath(): String = overlaySettingsRepository.getFastOverlayWallpaperPath()
     fun getFastCustomBlockMessage(): String = overlaySettingsRepository.getFastCustomBlockMessage()
     fun getFastBlockCountdownSeconds(): Int = overlaySettingsRepository.getFastBlockCountdownSeconds()
+    fun getOverlayAppearance(): com.focusguard.app.domain.model.OverlayAppearance = overlaySettingsRepository.getOverlayAppearance()
 
     // ── Flows ──
     val blockedApps: Flow<List<BlockedAppEntity>> get() = appBlockerRepository.blockedApps
@@ -135,6 +136,8 @@ class FocusGuardRepository @Inject constructor(
     val overlayDimAlpha: Flow<Float> get() = overlaySettingsRepository.overlayDimAlpha
     val customBlockMessage: Flow<String> get() = overlaySettingsRepository.customBlockMessage
     val blockCountdownSeconds: Flow<Int> get() = overlaySettingsRepository.blockCountdownSeconds
+    val showBlockMessage: Flow<Boolean> get() = overlaySettingsRepository.showBlockMessage
+    val showBlockDetails: Flow<Boolean> get() = overlaySettingsRepository.showBlockDetails
     val challengeType: Flow<ChallengeType> get() = challengeRepository.challengeType
     val commitmentSentence: Flow<String> get() = challengeRepository.commitmentSentence
     val timeDelayHours: Flow<Int> get() = challengeRepository.timeDelayHours
@@ -188,6 +191,8 @@ class FocusGuardRepository @Inject constructor(
     suspend fun setOverlayPresetId(id: Int) = overlaySettingsRepository.setOverlayPresetId(id)
     suspend fun setOverlayDimAlpha(alpha: Float) = overlaySettingsRepository.setOverlayDimAlpha(alpha)
     suspend fun clearOverlayWallpaper() = overlaySettingsRepository.clearOverlayWallpaper()
+    suspend fun setShowBlockMessage(enabled: Boolean) = overlaySettingsRepository.setShowBlockMessage(enabled)
+    suspend fun setShowBlockDetails(enabled: Boolean) = overlaySettingsRepository.setShowBlockDetails(enabled)
     suspend fun setCustomBlockMessage(message: String) = overlaySettingsRepository.setCustomBlockMessage(message)
     suspend fun setBlockCountdownSeconds(seconds: Int) = overlaySettingsRepository.setBlockCountdownSeconds(seconds)
     suspend fun setChallengeType(type: ChallengeType) = challengeRepository.setChallengeType(type)
