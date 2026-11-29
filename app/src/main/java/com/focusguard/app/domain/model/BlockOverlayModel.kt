@@ -13,10 +13,6 @@ enum class BlockPrimaryAction {
     CLOSE_OVERLAY
 }
 
-enum class BlockSecondaryAction {
-    GO_BACK
-}
-
 /**
  * Pure reference to a localized Android string resource and optional format arguments.
  */
@@ -36,9 +32,8 @@ data class BlockOverlayModel(
     val title: LocalizedText,
     val summary: LocalizedText,
     val detailLines: List<BlockDetailLine>,
-    val nextStep: LocalizedText,
     val primaryAction: BlockPrimaryAction,
-    val secondaryAction: BlockSecondaryAction? = null
+    val appearance: OverlayAppearance = OverlayAppearance()
 )
 
 object MaskingUtils {

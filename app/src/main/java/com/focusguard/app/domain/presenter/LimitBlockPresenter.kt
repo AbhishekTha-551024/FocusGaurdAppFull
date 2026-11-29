@@ -26,7 +26,6 @@ internal object LimitBlockPresenter {
                 ),
                 settingName = LocalizedText(R.string.block_setting_app_blocker)
             ),
-            nextStep = LocalizedText(R.string.block_next_choose_another_app),
             primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }
@@ -60,7 +59,6 @@ internal object LimitBlockPresenter {
                     )
                 )
             ),
-            nextStep = LocalizedText(R.string.block_next_available_at, listOf(resetFormatted)),
             primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }
@@ -88,7 +86,6 @@ internal object LimitBlockPresenter {
                     )
                 )
             ),
-            nextStep = LocalizedText(R.string.block_next_available_at, listOf(endsFormatted)),
             primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }
@@ -112,7 +109,6 @@ internal object LimitBlockPresenter {
                 settingName = LocalizedText(R.string.block_setting_deep_focus),
                 extraLines = extra
             ),
-            nextStep = if (hint != null) LocalizedText(R.string.block_next_deep_focus_allowed, listOf(hint)) else LocalizedText(R.string.block_next_deep_focus_return),
             primaryAction = BlockPrimaryAction.LEAVE_APP
         )
     }
@@ -129,7 +125,6 @@ internal object LimitBlockPresenter {
                 triggeredBy = LocalizedText(R.string.block_trigger_app_surface, listOf(appName)),
                 settingName = LocalizedText(R.string.block_setting_mindful_apps)
             ),
-            nextStep = LocalizedText(R.string.block_next_mindful_pause),
             primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }
@@ -146,7 +141,6 @@ internal object LimitBlockPresenter {
                 triggeredBy = LocalizedText(R.string.block_trigger_app_surface, listOf(appName)),
                 settingName = LocalizedText(R.string.block_setting_mindful_apps)
             ),
-            nextStep = LocalizedText(R.string.block_next_choose_another_app),
             primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }
@@ -163,7 +157,6 @@ internal object LimitBlockPresenter {
                 triggeredBy = LocalizedText(R.string.block_trigger_app_surface, listOf(appName)),
                 settingName = LocalizedText(R.string.block_setting_new_app)
             ),
-            nextStep = LocalizedText(R.string.block_next_review_new_app),
             primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }
@@ -178,7 +171,6 @@ internal object LimitBlockPresenter {
             triggeredBy = LocalizedText(R.string.block_trigger_preview),
             settingName = LocalizedText(R.string.block_setting_overlay_style)
         ),
-        nextStep = LocalizedText(R.string.block_next_preview),
         primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
     )
 }

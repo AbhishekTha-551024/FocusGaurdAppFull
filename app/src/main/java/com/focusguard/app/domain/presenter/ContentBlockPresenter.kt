@@ -28,9 +28,7 @@ internal object ContentBlockPresenter {
                             BlockDetailLine(LocalizedText(R.string.block_detail_label_surface), LocalizedText(surfaceRes))
                         )
                     ),
-                    nextStep = LocalizedText(R.string.block_next_go_back_or_close),
-                    primaryAction = BlockPrimaryAction.CLOSE_OVERLAY,
-                    secondaryAction = BlockSecondaryAction.GO_BACK
+                    primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
                 )
             }
             KeywordMatchSource.BUILT_IN_ADULT_PROFILE -> {
@@ -54,9 +52,7 @@ internal object ContentBlockPresenter {
                             BlockDetailLine(LocalizedText(R.string.block_detail_label_surface), LocalizedText(surfaceRes))
                         )
                     ),
-                    nextStep = LocalizedText(R.string.block_next_go_back_or_close),
-                    primaryAction = BlockPrimaryAction.CLOSE_OVERLAY,
-                    secondaryAction = BlockSecondaryAction.GO_BACK
+                    primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
                 )
             }
         }
@@ -89,9 +85,7 @@ internal object ContentBlockPresenter {
                     BlockDetailLine(LocalizedText(R.string.block_detail_label_surface), LocalizedText(surfaceRes))
                 )
             ),
-            nextStep = LocalizedText(R.string.block_next_go_back_or_close),
-            primaryAction = BlockPrimaryAction.CLOSE_OVERLAY,
-            secondaryAction = BlockSecondaryAction.GO_BACK
+            primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }
 
@@ -110,7 +104,6 @@ internal object ContentBlockPresenter {
                 triggeredBy = LocalizedText(R.string.block_trigger_app_surface, listOf(appName)),
                 settingName = LocalizedText(R.string.block_setting_unsupported_browsers)
             ),
-            nextStep = LocalizedText(R.string.block_next_open_supported_browser),
             primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }
@@ -130,9 +123,7 @@ internal object ContentBlockPresenter {
                 triggeredBy = LocalizedText(R.string.block_trigger_incognito_tab, listOf(appName)),
                 settingName = LocalizedText(R.string.block_setting_incognito)
             ),
-            nextStep = LocalizedText(R.string.block_next_use_normal_tab),
-            primaryAction = BlockPrimaryAction.CLOSE_OVERLAY,
-            secondaryAction = BlockSecondaryAction.GO_BACK
+            primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }
 
@@ -168,9 +159,7 @@ internal object ContentBlockPresenter {
                     BlockDetailLine(LocalizedText(R.string.block_detail_label_surface), LocalizedText(shortSurfaceRes))
                 )
             ),
-            nextStep = LocalizedText(R.string.block_next_reels_go_back),
-            primaryAction = BlockPrimaryAction.CLOSE_OVERLAY,
-            secondaryAction = BlockSecondaryAction.GO_BACK
+            primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }
 }
