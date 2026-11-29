@@ -2,8 +2,6 @@ package com.focusguard.app.feature.mindful.ui.components
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import com.focusguard.app.core.model.ChallengeType
@@ -22,7 +20,6 @@ fun MindfulDialogsHost(
     showPermissionsDialog: Boolean,
     showDisclosureDialog: Boolean,
     isAccessibilityEnabled: Boolean,
-    isOverlayGranted: Boolean,
     onRefreshPermissions: () -> Unit,
     onOpenPermissions: () -> Unit,
     onClosePermissions: () -> Unit,
@@ -40,7 +37,7 @@ fun MindfulDialogsHost(
             app = appToAdd,
             onConfirm = {
                 onRefreshPermissions()
-                if (!isAccessibilityEnabled || !isOverlayGranted) {
+                if (!isAccessibilityEnabled) {
                     onOpenPermissions()
                     onDismissConfirmAddMindfulApp()
                 } else {
@@ -55,21 +52,9 @@ fun MindfulDialogsHost(
         FeaturePermissionsDialog(
             featureName = "Mindful Pause",
             isAccessibilityGranted = isAccessibilityEnabled,
-            isOverlayGranted = isOverlayGranted,
             onEnableAccessibility = {
                 onClosePermissions()
                 onOpenDisclosure()
-            },
-            onEnableOverlay = {
-                onClosePermissions()
-                val directIntent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                if (context.packageManager.resolveActivity(directIntent, PackageManager.MATCH_DEFAULT_ONLY) != null) {
-                    context.startActivity(directIntent)
-                } else {
-                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-                }
             },
             onDismiss = onClosePermissions
         )

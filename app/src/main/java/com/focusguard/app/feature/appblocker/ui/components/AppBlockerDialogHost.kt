@@ -2,8 +2,6 @@ package com.focusguard.app.feature.appblocker.ui.components
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import com.focusguard.app.core.model.ChallengeType
@@ -22,7 +20,6 @@ fun AppBlockerDialogHost(
     showPermissionsDialog: Boolean,
     showDisclosureDialog: Boolean,
     isAccessibilityEnabled: Boolean,
-    isOverlayGranted: Boolean,
     context: Context,
     onRefreshPermissions: () -> Unit,
     onRequestPermissions: () -> Unit,
@@ -41,7 +38,6 @@ fun AppBlockerDialogHost(
         AppPickerDialog(
             uiState = uiState,
             isAccessibilityEnabled = isAccessibilityEnabled,
-            isOverlayGranted = isOverlayGranted,
             onRefreshPermissions = onRefreshPermissions,
             onRequestPermissions = onRequestPermissions,
             onSearchQueryChange = onSearchQueryChange,
@@ -54,17 +50,7 @@ fun AppBlockerDialogHost(
         FeaturePermissionsDialog(
             featureName = "App Blocker",
             isAccessibilityGranted = isAccessibilityEnabled,
-            isOverlayGranted = isOverlayGranted,
             onEnableAccessibility = onOpenDisclosure,
-            onEnableOverlay = {
-                onClosePermissions()
-                val directIntent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-                if (context.packageManager.resolveActivity(directIntent, PackageManager.MATCH_DEFAULT_ONLY) != null) {
-                    context.startActivity(directIntent)
-                } else {
-                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-                }
-            },
             onDismiss = onClosePermissions
         )
     }

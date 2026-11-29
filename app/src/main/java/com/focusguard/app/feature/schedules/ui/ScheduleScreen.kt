@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.database.entity.ScheduleEntity
 import com.focusguard.app.feature.schedules.ui.components.*
-import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
+import com.focusguard.app.ui.components.rememberAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,9 +46,8 @@ fun ScheduleScreen(
         uiState.errorMessage?.let { snackbarHostState.showSnackbar(it) }
     }
 
-    val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
+    val permissionState = rememberAccessibilityPermissionState(context)
     val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
-    val isOverlayGranted = permissionState.isOverlayGranted
 
     FocusGuardTheme {
         val c = FocusTheme.colors
@@ -59,7 +58,7 @@ fun ScheduleScreen(
                 FloatingActionButton(
                     onClick = {
                         permissionState.refresh()
-                        if (!isAccessibilityEnabled || !isOverlayGranted) {
+                        if (!isAccessibilityEnabled) {
                             showPermissionsDialog = true
                         } else {
                             onOpenAddDialog()
@@ -97,7 +96,7 @@ fun ScheduleScreen(
                 } else if (uiState.schedules.isEmpty()) {
                     ScheduleEmptyState(onOpenAddDialog = {
                         permissionState.refresh()
-                        if (!isAccessibilityEnabled || !isOverlayGranted) showPermissionsDialog = true else onOpenAddDialog()
+                        if (!isAccessibilityEnabled) showPermissionsDialog = true else onOpenAddDialog()
                     })
                 } else {
                     ScheduleList(
@@ -113,7 +112,6 @@ fun ScheduleScreen(
                     showPermissionsDialog = showPermissionsDialog,
                     showDisclosureDialog = showDisclosureDialog,
                     isAccessibilityEnabled = isAccessibilityEnabled,
-                    isOverlayGranted = isOverlayGranted,
                     onCloseAddDialog = onCloseAddDialog,
                     onAddSchedule = onAddSchedule,
                     onClosePermissions = { showPermissionsDialog = false },

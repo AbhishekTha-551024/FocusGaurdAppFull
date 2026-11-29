@@ -33,6 +33,7 @@ class LauncherTargetResolver @Inject constructor() {
         private set
     private var lastFocusGuardPageIndicator: String? = null
     private var missingFocusGuardSince: Long = 0L
+    private var lastBoundsTraceTimestamp: Long = 0L
 
     fun clearCachedBounds(reason: String = "cleared") {
         if (lastFocusGuardIconBounds != null && BuildConfig.DEBUG) {
@@ -143,9 +144,10 @@ class LauncherTargetResolver @Inject constructor() {
         val changed = lastFocusGuardIconBounds != foundBounds
         lastFocusGuardIconBounds = foundBounds
         lastFocusGuardIconTimestamp = nowRealtime
-        if (changed && BuildConfig.DEBUG) {
-            Log.d(TAG, "Refreshed lastFocusGuardIconBounds: $foundBounds at $nowRealtime")
+        if (BuildConfig.DEBUG && (changed || nowRealtime - lastBoundsTraceTimestamp >= 1_000L)) {
+            if (changed) Log.d(TAG, "Refreshed lastFocusGuardIconBounds: $foundBounds at $nowRealtime")
             DebugTraceLog.d("Launcher.bounds rect=$foundBounds")
+            lastBoundsTraceTimestamp = nowRealtime
         }
     }
 

@@ -35,14 +35,6 @@ class CapabilityStateResolver @Inject constructor(
             }
         }
 
-        Capability.OVERLAY -> {
-            if (accessChecker.isOverlayGranted()) {
-                CapabilityState.ACTIVE
-            } else {
-                CapabilityState.NOT_NEEDED
-            }
-        }
-
         Capability.DEVICE_ADMIN -> {
             if (accessChecker.isDeviceAdminGranted()) {
                 CapabilityState.ACTIVE
@@ -153,21 +145,6 @@ class CapabilityStateResolver @Inject constructor(
                 ),
                 privacyPromise = "Usage data is stored only in your phone's local database and never transmitted to any external server.",
                 actionButtonText = "Enable Screen Time"
-            )
-
-            Capability.OVERLAY -> CapabilityDetails(
-                capability = capability,
-                state = currentState,
-                title = "Block Screen Overlay",
-                featureName = "Display Over Other Apps",
-                whyNeeded = "Allows FocusGuard to render the friction timer screen on top of restricted applications smoothly.",
-                benefits = listOf(
-                    "Smooth fullscreen block overlay",
-                    "Shows custom motivational wallpapers and quotes",
-                    "Provides graceful breathing pause allowance"
-                ),
-                privacyPromise = "Overlay is strictly used to display your custom block UI when an app is restricted.",
-                actionButtonText = "Enable Overlay"
             )
 
             Capability.DEVICE_ADMIN -> CapabilityDetails(

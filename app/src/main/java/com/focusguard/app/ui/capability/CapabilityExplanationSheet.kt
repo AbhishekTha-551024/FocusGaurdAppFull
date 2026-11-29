@@ -231,7 +231,6 @@ fun getCapabilityIcon(capability: Capability): Int {
     return when (capability) {
         Capability.ACCESSIBILITY -> FgIcons.Visibility
         Capability.USAGE_ACCESS -> FgIcons.Timer
-        Capability.OVERLAY -> FgIcons.Layers
         Capability.DEVICE_ADMIN -> FgIcons.Security
         Capability.NOTIFICATIONS -> FgIcons.Notifications
         Capability.BATTERY_OPTIMIZATION -> FgIcons.BatterySaver

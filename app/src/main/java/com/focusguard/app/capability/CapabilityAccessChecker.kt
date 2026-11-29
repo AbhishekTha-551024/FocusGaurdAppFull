@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
-import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import com.focusguard.app.core.datastore.FocusGuardPreferences
 import com.focusguard.app.receiver.FocusGuardDeviceAdminReceiver
@@ -43,32 +42,6 @@ class CapabilityAccessChecker @Inject constructor(
             )
         }
         return mode == AppOpsManager.MODE_ALLOWED
-    }
-
-    fun isOverlayGranted(): Boolean {
-        val canDrawViaSettings = Settings.canDrawOverlays(context)
-        if (!canDrawViaSettings) return false
-
-        return try {
-            val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                appOps.unsafeCheckOpNoThrow(
-                    AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW,
-                    Process.myUid(),
-                    context.packageName
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                appOps.checkOpNoThrow(
-                    AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW,
-                    Process.myUid(),
-                    context.packageName
-                )
-            }
-            mode == AppOpsManager.MODE_ALLOWED
-        } catch (_: Exception) {
-            canDrawViaSettings
-        }
     }
 
     fun isDeviceAdminGranted(): Boolean {

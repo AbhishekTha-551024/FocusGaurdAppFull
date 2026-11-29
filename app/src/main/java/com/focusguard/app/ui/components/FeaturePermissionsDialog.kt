@@ -25,10 +25,8 @@ import com.focusguard.app.core.designsystem.theme.*
 fun FeaturePermissionsDialog(
     featureName: String = "Blocking Protection",
     isAccessibilityGranted: Boolean,
-    isOverlayGranted: Boolean,
     isBatteryOptimizationIgnored: Boolean = true,
     onEnableAccessibility: () -> Unit,
-    onEnableOverlay: () -> Unit,
     onDisableBatteryOptimization: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
@@ -85,7 +83,7 @@ fun FeaturePermissionsDialog(
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "To use $featureName, FocusGuard needs active permissions to detect and display the focus block screen.",
+                                text = "To use $featureName, FocusGuard needs Accessibility access to detect blocked apps and display the focus block screen.",
                             color = c.textSecondary,
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center,
@@ -139,58 +137,6 @@ fun FeaturePermissionsDialog(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
                                         color = c.onDanger
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    if (!isOverlayGranted) {
-                        Card(
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = c.surface2),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, c.warning.copy(alpha = 0.4f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = FgIcons.Info),
-                                        contentDescription = null,
-                                        tint = c.warning,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "Display Over Other Apps",
-                                            color = c.textPrimary,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp
-                                        )
-                                        Text(
-                                            text = "Shows the block overlay over target apps",
-                                            color = c.textSecondary,
-                                            fontSize = 12.sp
-                                        )
-                                    }
-                                }
-                                Button(
-                                    onClick = onEnableOverlay,
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = c.warning, contentColor = c.onWarning),
-                                    modifier = Modifier.fillMaxWidth().height(40.dp)
-                                ) {
-                                    Text(
-                                        text = "Allow Overlay",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        color = c.onWarning
                                     )
                                 }
                             }

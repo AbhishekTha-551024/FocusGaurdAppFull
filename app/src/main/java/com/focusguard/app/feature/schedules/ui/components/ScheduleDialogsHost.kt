@@ -2,8 +2,6 @@ package com.focusguard.app.feature.schedules.ui.components
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import com.focusguard.app.core.model.ChallengeType
@@ -22,7 +20,6 @@ fun ScheduleDialogsHost(
     showPermissionsDialog: Boolean,
     showDisclosureDialog: Boolean,
     isAccessibilityEnabled: Boolean,
-    isOverlayGranted: Boolean,
     onCloseAddDialog: () -> Unit,
     onAddSchedule: (String, String?, String?, Int, Int, Int) -> Unit,
     onClosePermissions: () -> Unit,
@@ -45,21 +42,9 @@ fun ScheduleDialogsHost(
         FeaturePermissionsDialog(
             featureName = "Focus Schedules",
             isAccessibilityGranted = isAccessibilityEnabled,
-            isOverlayGranted = isOverlayGranted,
             onEnableAccessibility = {
                 onClosePermissions()
                 onOpenDisclosure()
-            },
-            onEnableOverlay = {
-                onClosePermissions()
-                val directIntent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                if (context.packageManager.resolveActivity(directIntent, PackageManager.MATCH_DEFAULT_ONLY) != null) {
-                    context.startActivity(directIntent)
-                } else {
-                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-                }
             },
             onDismiss = onClosePermissions
         )

@@ -60,6 +60,21 @@ class AppInfoPermissionGuardPolicyTest {
     }
 
     @Test
+    fun `JIT regrant grace does not allow FocusGuard app info page`() {
+        assertEquals(
+            AppInfoPermissionGuardMatch.FOCUSGUARD_APP_INFO,
+            AppInfoPermissionGuardPolicy.evaluate(
+                pkg = "com.android.settings",
+                className = "com.android.settings.applications.InstalledAppDetailsTop",
+                visibleText = "FocusGuard App info Force stop",
+                isFocusGuardIdentityVisible = true,
+                isProtectionActive = true,
+                isInReGrantGraceWindow = true
+            )
+        )
+    }
+
+    @Test
     fun `does not block when protection is off or its lock is expired`() {
         assertEquals(
             AppInfoPermissionGuardMatch.NONE,

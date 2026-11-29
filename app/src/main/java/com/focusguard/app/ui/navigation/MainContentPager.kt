@@ -1,8 +1,6 @@
 package com.focusguard.app.ui.navigation
 
 import android.content.Context
-import android.content.Intent
-import android.provider.Settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
@@ -65,6 +63,10 @@ fun MainContentPager(
         } else {
             jitGateViewModel.checkOrPrompt(feature, label, action)
         }
+    }
+
+    fun requestUsageAccess() {
+        jitGateViewModel.checkOrPrompt(FocusFeature.TIME_LIMITS, "Daily Time Limits") {}
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -152,6 +154,7 @@ fun MainContentPager(
                         onChallengeSuccess = { ctx -> settingsViewModel.onChallengeSuccess(ctx) },
                         onCancelChallenge = { settingsViewModel.onCancelChallenge() },
                         onRefreshPermissions = { homeViewModel.refreshPermissions() },
+                        onRequestUsagePermission = { requestUsageAccess() },
                         onDismissTamperAlert = { homeViewModel.dismissTamperAlert() },
                         onNavigateToOemGuidance = onNavigateToOemGuidance,
                         onToggleAdultContentBlock = { enable ->
@@ -212,16 +215,7 @@ fun MainContentPager(
                             timeLimitViewModel.toggleTimeLimit(app, currentLimit, isEnabled)
                         },
                         onSetTimeLimitMinutes = { app, minutes -> timeLimitViewModel.setTimeLimit(app, minutes) },
-                        onRequestUsagePermission = {
-                            val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
-                                data = android.net.Uri.parse("package:${context.packageName}")
-                            }
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: Exception) {
-                                context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                            }
-                        },
+                        onRequestUsagePermission = { requestUsageAccess() },
                         onTimeLimitRefresh = { timeLimitViewModel.refreshPermissions() },
                         onTimeLimitChallengeSuccess = { ctx -> timeLimitViewModel.onChallengeSuccess(ctx) },
                         onTimeLimitCancelChallenge = { timeLimitViewModel.onCancelChallenge() },

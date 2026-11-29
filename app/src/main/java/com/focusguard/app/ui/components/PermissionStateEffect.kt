@@ -1,7 +1,6 @@
 package com.focusguard.app.ui.components
 
 import android.content.Context
-import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -16,33 +15,29 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.focusguard.app.utils.AccessibilityStatusChecker
 
 @Stable
-class AccessibilityAndOverlayPermissionState(
+class AccessibilityPermissionState(
     private val context: Context,
     private val onAfterRefresh: () -> Unit = {}
 ) {
     var isAccessibilityEnabled by mutableStateOf(false)
         private set
-    var isOverlayGranted by mutableStateOf(false)
-        private set
-
     fun refresh() {
         isAccessibilityEnabled = AccessibilityStatusChecker.isAccessibilityConfiguredInSettings(context)
-        isOverlayGranted = Settings.canDrawOverlays(context)
         onAfterRefresh()
     }
 }
 
 /**
- * Tracks Accessibility Service + Draw Overlays permission state and refreshes automatically
+ * Tracks Accessibility Service state and refreshes automatically
  * on first composition and every ON_RESUME lifecycle event.
  */
 @Composable
-fun rememberOverlayAndAccessibilityPermissionState(
+fun rememberAccessibilityPermissionState(
     context: Context,
     onAfterRefresh: () -> Unit = {}
-): AccessibilityAndOverlayPermissionState {
+): AccessibilityPermissionState {
     val state = remember(context) {
-        AccessibilityAndOverlayPermissionState(context, onAfterRefresh)
+        AccessibilityPermissionState(context, onAfterRefresh)
     }
     LaunchedEffect(state) { state.refresh() }
 

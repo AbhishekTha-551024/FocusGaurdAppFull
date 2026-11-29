@@ -2,7 +2,6 @@ package com.focusguard.app.feature.home.ui.components
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -117,25 +116,10 @@ fun HomeDialogsContainer(
         FeaturePermissionsDialog(
             featureName = permFeature,
             isAccessibilityGranted = settingsUiState.permissionStatus.isAccessibilityGranted,
-            isOverlayGranted = settingsUiState.permissionStatus.isOverlayGranted,
             isBatteryOptimizationIgnored = com.focusguard.app.utils.BatteryOptimizationHelper.isBatteryOptimizationIgnored(context),
             onEnableAccessibility = {
                 onDismissPermissionsRequiredDialog()
                 onSetShowAccessibilityDisclosure(true)
-            },
-            onEnableOverlay = {
-                onDismissPermissionsRequiredDialog()
-                val directIntent = Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:${context.packageName}")
-                ).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-                if (context.packageManager.resolveActivity(directIntent, PackageManager.MATCH_DEFAULT_ONLY) != null) {
-                    context.startActivity(directIntent)
-                } else {
-                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    })
-                }
             },
             onDisableBatteryOptimization = {
                 com.focusguard.app.utils.BatteryOptimizationHelper.openDirectBatterySettings(context)
@@ -259,12 +243,6 @@ fun HomeDialogsContainer(
                         safeStartActivity(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK
                         })
-                    }
-                    Capability.OVERLAY -> {
-                        safeStartActivity(context, Intent(
-                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:${context.packageName}")
-                        ).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
                     }
                     Capability.NOTIFICATIONS -> {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

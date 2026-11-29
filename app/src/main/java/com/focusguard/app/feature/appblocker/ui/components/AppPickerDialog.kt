@@ -28,7 +28,6 @@ import com.focusguard.app.ui.components.SearchField
 fun AppPickerDialog(
     uiState: AppBlockerUiState,
     isAccessibilityEnabled: Boolean,
-    isOverlayGranted: Boolean,
     onRefreshPermissions: () -> Unit,
     onRequestPermissions: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
@@ -75,7 +74,7 @@ fun AppPickerDialog(
                 challengeTypeName = uiState.challengeType.name,
                 onConfirm = {
                     onRefreshPermissions()
-                    if (!isAccessibilityEnabled || !isOverlayGranted) {
+                    if (!isAccessibilityEnabled) {
                         onRequestPermissions()
                         appToConfirmBlock = null
                     } else {

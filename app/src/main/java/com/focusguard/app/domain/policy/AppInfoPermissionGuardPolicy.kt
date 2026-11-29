@@ -7,7 +7,7 @@ import com.focusguard.app.core.common.constants.OemPackages
  * that must be blocked while protection is active.
  */
 enum class AppInfoPermissionGuardMatch {
-    /** No guard is needed (protection off, grace window active, or screen is unrelated). */
+    /** No guard is needed (protection off, unrelated screen, or a permission page in JIT grace). */
     NONE,
 
     /**
@@ -157,7 +157,12 @@ object AppInfoPermissionGuardPolicy {
         }
         if (structuralMatch == AppInfoPermissionGuardMatch.NONE) return structuralMatch
         if (!isFocusGuardIdentityVisible) return AppInfoPermissionGuardMatch.NONE
-        if (isInReGrantGraceWindow) return AppInfoPermissionGuardMatch.NONE
+        if (
+            isInReGrantGraceWindow &&
+            structuralMatch == AppInfoPermissionGuardMatch.FOCUSGUARD_SPECIAL_ACCESS
+        ) {
+            return AppInfoPermissionGuardMatch.NONE
+        }
         return structuralMatch
     }
 

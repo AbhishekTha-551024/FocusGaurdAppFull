@@ -2,8 +2,6 @@ package com.focusguard.app.feature.timelimits.ui.components
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import com.focusguard.app.capability.Capability
@@ -31,7 +29,7 @@ import com.focusguard.app.ui.components.FeaturePermissionsDialog
  * ## 2. Hosted Dialogs & Flows:
  * 1. `CapabilityExplanationDialog`: Android "Usage Access" permission maangne se pehle
  *    user ko clearly explain karta hai ki privacy safe hai aur usage data device par hi rehta hai.
- * 2. `FeaturePermissionsDialog`: Accessibility aur System Alert Window (Overlay) permissions guide popup.
+ * 2. `FeaturePermissionsDialog`: Accessibility permission guide popup.
  * 3. `AccessibilityDisclosureDialog`: Google Play policy compliant disclosure statement.
  * 4. `AddLimitPickerDialog`: Full-screen app selector dialog with search and minute picker.
  * 5. `ChangeChallengeTypeDialog`: First-time limit setup accountability popup.
@@ -47,7 +45,6 @@ fun TimeLimitDialogsHost(
     showPermissionsDialog: Boolean,
     showDisclosureDialog: Boolean,
     isAccessibilityEnabled: Boolean,
-    isOverlayGranted: Boolean,
     onSearchQueryChange: (String) -> Unit,
     onSetTimeLimit: (AppInfo, Int) -> Unit,
     onRequestUsagePermission: () -> Unit,
@@ -92,21 +89,9 @@ fun TimeLimitDialogsHost(
         FeaturePermissionsDialog(
             featureName = "Daily Time Limits",
             isAccessibilityGranted = isAccessibilityEnabled,
-            isOverlayGranted = isOverlayGranted,
             onEnableAccessibility = {
                 onClosePermissions()
                 onOpenDisclosure()
-            },
-            onEnableOverlay = {
-                onClosePermissions()
-                val directIntent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                if (context.packageManager.resolveActivity(directIntent, PackageManager.MATCH_DEFAULT_ONLY) != null) {
-                    context.startActivity(directIntent)
-                } else {
-                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-                }
             },
             onDismiss = onClosePermissions
         )

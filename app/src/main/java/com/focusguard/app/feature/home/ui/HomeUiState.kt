@@ -20,21 +20,20 @@ import com.focusguard.app.data.repository.ProtectionPermissionStatus
  * 2. Key State Properties:
  *    - [permissionStatus]: Detailed multi-tier permission matrix (Accessibility, Device Admin,
  *      Overlay window, Usage access, Battery exemption).
- *    - Convenience boolean flags ([isAccessibilityEnabled], [isOverlayGranted], [isDeviceAdminActive], etc.)
+ *    - Convenience boolean flags ([isAccessibilityEnabled], [isDeviceAdminActive], etc.)
  *      for fast, clean reading in Composables.
  *    - [healthSummary]: Overall security health metrics (shields armed, watchdog status).
  *    - [capabilityStates]: Operational health map for all protection subsystems.
  *    - Focus Metrics: Counts of blocked apps, blocked keywords, active time limits, schedules, and impulses blocked.
  *
  * 3. Computed Helpers:
- *    - [hasMissingRequiredPermissions]: Quick boolean helper that flags if core permissions required
- *      for app blocking (Accessibility, Battery Ignore, System Overlay) are missing.
+ *    - [hasMissingRequiredPermissions]: Quick boolean helper for required Accessibility and
+ *      background reliability permissions.
  * =========================================================================================
  */
 data class HomeUiState(
     val permissionStatus: ProtectionPermissionStatus = ProtectionPermissionStatus(),
     val isAccessibilityEnabled: Boolean = permissionStatus.isAccessibilityGranted,
-    val isOverlayGranted: Boolean = permissionStatus.isOverlayGranted,
     val isDeviceAdminActive: Boolean = permissionStatus.isDeviceAdminGranted,
     val isUsageAccessGranted: Boolean = permissionStatus.isUsageAccessGranted,
     val isBatteryOptimizationIgnored: Boolean = permissionStatus.isBatteryOptimizationIgnored,
@@ -50,6 +49,5 @@ data class HomeUiState(
     val hasMissingRequiredPermissions: Boolean
         get() = !isAccessibilityEnabled ||
                 !permissionStatus.isAccessibilityServiceConnected ||
-                !isBatteryOptimizationIgnored ||
-                !isOverlayGranted
+                !isBatteryOptimizationIgnored
 }

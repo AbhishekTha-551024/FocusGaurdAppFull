@@ -16,7 +16,7 @@ import javax.inject.Inject
  * 2. Hardware / OS Audit:
  *    - Delegates to [HomeRepository.refreshPermissions], which directly queries system managers
  *      ([android.view.accessibility.AccessibilityManager], [android.app.admin.DevicePolicyManager],
- *      [android.provider.Settings.canDrawOverlays], and [android.os.PowerManager]).
+ *      [android.os.PowerManager]).
  *    - Instantly updates UI banners and warning cards to reflect newly granted or revoked permissions.
  * =========================================================================================
  */

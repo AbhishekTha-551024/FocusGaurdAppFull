@@ -5,7 +5,7 @@ import com.focusguard.app.domain.model.ProtectionState
 /**
  * Android system capabilities and special access permissions required by FocusGuard features.
  * Modeled as capabilities rather than raw runtime permissions to properly represent
- * Accessibility Services, AppOps, Device Policy, and System Overlays.
+ * Accessibility Services, AppOps, and Device Policy.
  */
 enum class Capability {
     /** Core Interceptor: Detects app launches and displays block screen in real-time */
@@ -13,9 +13,6 @@ enum class Capability {
 
     /** AppOps GET_USAGE_STATS: Measures daily app usage time and enforces daily caps */
     USAGE_ACCESS,
-
-    /** SYSTEM_ALERT_WINDOW: Allows displaying friction timer overlay above other apps */
-    OVERLAY,
 
     /** DevicePolicyManager: Prevents uninstallation or bypassing while protection is active */
     DEVICE_ADMIN,

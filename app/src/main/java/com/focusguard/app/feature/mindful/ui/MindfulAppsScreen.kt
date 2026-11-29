@@ -20,7 +20,7 @@ import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.feature.mindful.ui.components.*
-import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
+import com.focusguard.app.ui.components.rememberAccessibilityPermissionState
 
 @Composable
 fun MindfulAppsScreen(
@@ -38,9 +38,8 @@ fun MindfulAppsScreen(
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
 
-    val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
+    val permissionState = rememberAccessibilityPermissionState(context)
     val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
-    val isOverlayGranted = permissionState.isOverlayGranted
 
     Column(
         modifier = Modifier
@@ -75,7 +74,7 @@ fun MindfulAppsScreen(
                 uiState = uiState,
                 onCheckPermissionAndToggle = { app ->
                     permissionState.refresh()
-                    if (!isAccessibilityEnabled || !isOverlayGranted) {
+                    if (!isAccessibilityEnabled) {
                         showPermissionsDialog = true
                     } else {
                         onToggleMindfulApp(app, true)
@@ -93,7 +92,6 @@ fun MindfulAppsScreen(
         showPermissionsDialog = showPermissionsDialog,
         showDisclosureDialog = showDisclosureDialog,
         isAccessibilityEnabled = isAccessibilityEnabled,
-        isOverlayGranted = isOverlayGranted,
         onRefreshPermissions = { permissionState.refresh() },
         onOpenPermissions = { showPermissionsDialog = true },
         onClosePermissions = { showPermissionsDialog = false },

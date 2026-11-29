@@ -26,7 +26,7 @@ import com.focusguard.app.domain.model.FocusFeature
 import com.focusguard.app.ui.components.JitPermissionGateSheet
 import com.focusguard.app.ui.components.JitPermissionGateViewModel
 import com.focusguard.app.feature.timelimits.ui.components.*
-import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
+import com.focusguard.app.ui.components.rememberAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
 
 /**
@@ -78,12 +78,11 @@ fun TimeLimitScreen(
         uiState.errorMessage?.let { snackbarHostState.showSnackbar(it) }
     }
 
-    val permissionState = rememberOverlayAndAccessibilityPermissionState(
+    val permissionState = rememberAccessibilityPermissionState(
         context = context,
         onAfterRefresh = onRefreshPermissions
     )
     val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
-    val isOverlayGranted = permissionState.isOverlayGranted
 
     val configuredApps = remember(uiState.apps) {
         uiState.apps.filter { it.isLimitConfigured }
@@ -155,7 +154,6 @@ fun TimeLimitScreen(
                     showPermissionsDialog = showPermissionsDialog,
                     showDisclosureDialog = showDisclosureDialog,
                     isAccessibilityEnabled = isAccessibilityEnabled,
-                    isOverlayGranted = isOverlayGranted,
                     onSearchQueryChange = onSearchQueryChange,
                     onSetTimeLimit = onSetTimeLimit,
                     onRequestUsagePermission = onRequestUsagePermission,

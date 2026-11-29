@@ -26,7 +26,7 @@ import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.feature.keywordblocker.domain.model.BlockedKeyword
 import com.focusguard.app.feature.keywordblocker.ui.components.BlockedWebsiteRow
 import com.focusguard.app.feature.keywordblocker.ui.components.KeywordDialogHost
-import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
+import com.focusguard.app.ui.components.rememberAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
 
 /**
@@ -82,9 +82,8 @@ fun KeywordBlockerScreen(
         }
     }
 
-    val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
+    val permissionState = rememberAccessibilityPermissionState(context)
     val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
-    val isOverlayGranted = permissionState.isOverlayGranted
 
     FocusGuardTheme {
         val c = FocusTheme.colors
@@ -95,7 +94,7 @@ fun KeywordBlockerScreen(
                 FloatingActionButton(
                     onClick = {
                         permissionState.refresh()
-                        if (!isAccessibilityEnabled || !isOverlayGranted) {
+                        if (!isAccessibilityEnabled) {
                             showPermissionsDialog = true
                         } else {
                             isAddWebsiteDialogOpen = true
@@ -133,7 +132,7 @@ fun KeywordBlockerScreen(
                 } else if (uiState.blockedKeywords.isEmpty()) {
                     EmptyKeywordState(onBlockClick = {
                         permissionState.refresh()
-                        if (!isAccessibilityEnabled || !isOverlayGranted) {
+                        if (!isAccessibilityEnabled) {
                             showPermissionsDialog = true
                         } else {
                             isAddWebsiteDialogOpen = true
@@ -152,7 +151,6 @@ fun KeywordBlockerScreen(
                     showPermissionsDialog = showPermissionsDialog,
                     showDisclosureDialog = showDisclosureDialog,
                     isAccessibilityEnabled = isAccessibilityEnabled,
-                    isOverlayGranted = isOverlayGranted,
                     context = context,
                     onKeywordInputChange = onKeywordInputChange,
                     onAddKeyword = onAddKeyword,

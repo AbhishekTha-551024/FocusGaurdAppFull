@@ -1,11 +1,6 @@
 package com.focusguard.app.feature.home.ui.components
 import com.focusguard.app.core.designsystem.icons.FgIcons
 
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -36,11 +31,9 @@ import com.focusguard.app.utils.OemCompatibility
  *    - 1. ACCESSIBILITY (CRITICAL - RED):
  *         FocusGuard's engine cannot detect foreground app switches or inspect UI node trees
  *         without Accessibility. Directs user to disclosure modal then system accessibility screen.
- *    - 2. SYSTEM_ALERT_WINDOW / OVERLAY (AMBER):
- *         Required to display the blocking overlay over target applications on all OEM devices.
- *    - 3. USAGE STATS (AMBER):
+ *    - 2. USAGE STATS (AMBER):
  *         Required by [UsageStatsReader] to compute daily screen time limits per app.
- *    - 4. OEM BATTERY RESTRICTION & AUTO-START SHIELD (AMBER):
+ *    - 3. OEM BATTERY RESTRICTION & AUTO-START SHIELD (AMBER):
  *         Detects OEM-specific battery killers and deep-links directly into device battery settings
  *         ([BatteryOptimizationHelper.openDirectBatterySettings]) to exempt FocusGuard from sleep kills.
  * =========================================================================================
@@ -51,6 +44,7 @@ fun MissingPermissionsCard(
     onOpenAccessibilityDisclosure: () -> Unit,
     onRefreshPermissions: () -> Unit,
     onOpenOemProtectionDialog: () -> Unit,
+    onRequestUsagePermission: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -66,65 +60,7 @@ fun MissingPermissionsCard(
             onRefreshPermissions = onRefreshPermissions
         )
 
-        // ── 2. OVERLAY PERMISSION (AMBER) ──
-        AnimatedVisibility(
-            visible = !uiState.isOverlayGranted && !uiState.permissionStatus.isOverlayGranted,
-            enter = expandVertically(tween(250)) + fadeIn(tween(250)),
-            exit = shrinkVertically(tween(200)) + fadeOut(tween(200))
-        ) {
-            SmallPermissionAlertCard(
-                icon = FgIcons.Layers,
-                accentColor = Color(0xFFF59E0B),
-                title = "Display Over Other Apps OFF",
-                subtitle = "Block screen cannot appear over apps",
-                buttonText = "Allow",
-                onClick = {
-                    val directIntent = Intent(
-                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:${context.packageName}")
-                    ).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-
-                    val canResolve = context.packageManager.resolveActivity(
-                        directIntent, PackageManager.MATCH_DEFAULT_ONLY
-                    ) != null
-
-                    if (canResolve) {
-                        try {
-                            context.startActivity(directIntent)
-                        } catch (e: Exception) {
-                            android.util.Log.d("MissingPermissionsCard", "Direct overlay intent failed: ${e.message}")
-                        }
-                    } else {
-                        Toast.makeText(
-                            context,
-                            "Find \"FocusGuard\" in the list and enable \"Display over other apps\"",
-                            Toast.LENGTH_LONG
-                        ).show()
-                        try {
-                            context.startActivity(
-                                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
-                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                }
-                            )
-                        } catch (e: Exception) {
-                            android.util.Log.d("MissingPermissionsCard", "ACTION_MANAGE_OVERLAY_PERMISSION failed: ${e.message}")
-                            try {
-                                context.startActivity(
-                                    Intent(
-                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        Uri.parse("package:${context.packageName}")
-                                    ).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-                                )
-                            } catch (err: Exception) {
-                                android.util.Log.e("MissingPermissionsCard", "App details settings fallback failed: ${err.message}")
-                            }
-                        }
-                    }
-                }
-            )
-        }
-
-        // ── 2.5 USAGE ACCESS (AMBER - Just-In-Time: only warn when Time Limits are configured) ──
+        // ── 2. USAGE ACCESS (AMBER - only warn when Time Limits are configured) ──
         val isUsageGranted = uiState.isUsageAccessGranted || uiState.permissionStatus.isUsageAccessGranted
         AnimatedVisibility(
             visible = !isUsageGranted && uiState.activeTimeLimitsCount > 0,
@@ -137,22 +73,7 @@ fun MissingPermissionsCard(
                 title = "Usage Access is OFF",
                 subtitle = "Required to accurately track daily app time limits",
                 buttonText = "Allow",
-                onClick = {
-                    try {
-                        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                        })
-                    } catch (e: Exception) {
-                        try {
-                            context.startActivity(Intent(
-                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.parse("package:${context.packageName}")
-                            ).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-                        } catch (err: Exception) {
-                            android.util.Log.d("MissingPermissionsCard", "Settings fallback error: ${err.message}")
-                        }
-                    }
-                }
+                onClick = onRequestUsagePermission
             )
         }
 

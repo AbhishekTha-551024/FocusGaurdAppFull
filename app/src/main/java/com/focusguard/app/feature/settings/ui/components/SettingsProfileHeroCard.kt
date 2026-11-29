@@ -47,7 +47,7 @@ fun SettingsProfileHeroCard(
         uiState.challengeType == ChallengeType.TYPING -> stringResource(R.string.settings_row_challenge_active_typing)
         else -> stringResource(R.string.settings_row_challenge_active_partner)
     }
-    val allGuardsReady = uiState.permissionStatus.isAccessibilityGranted && uiState.permissionStatus.isOverlayGranted
+    val allGuardsReady = uiState.permissionStatus.isAccessibilityGranted
 
     SettingsGroupCard(modifier = modifier) {
         // 1. FocusGuard Profile Header Row
@@ -184,7 +184,7 @@ fun SettingsProfileHeroCard(
         // 3. Guard Services Readiness row
         SettingsActionRow(
             title = stringResource(R.string.settings_row_protection_readiness),
-            subtitle = if (allGuardsReady) "Accessibility & Display Overlay active" else "Tap to refresh service permissions",
+            subtitle = if (allGuardsReady) "Accessibility protection active" else "Tap to refresh service permissions",
             leadingIcon = FgIcons.VerifiedUser,
             leadingTint = if (allGuardsReady) c.success else c.danger,
             leadingBg = if (allGuardsReady) c.successSoft else c.dangerSoft,

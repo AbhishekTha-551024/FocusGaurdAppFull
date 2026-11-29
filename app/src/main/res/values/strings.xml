@@ -29,8 +29,6 @@
     <string name="jit_not_now">Not Now</string>
     <string name="jit_cap_accessibility_title">Accessibility Service</string>
     <string name="jit_cap_accessibility_desc">Detects when blocked apps, Reels, or restricted browsers open.</string>
-    <string name="jit_cap_overlay_title">Display Over Other Apps</string>
-    <string name="jit_cap_overlay_desc">Shows the blocking shield over distracting screens.</string>
     <string name="jit_cap_usage_title">Usage Access</string>
     <string name="jit_cap_usage_desc">Measures daily screen time accurately for per-app time limits.</string>
     <string name="jit_cap_admin_title">Device Administrator</string>
@@ -370,8 +368,8 @@
     <string name="faq_cat_privacy">Privacy</string>
     <string name="faq_cat_troubleshooting">Troubleshooting</string>
 
-    <string name="faq_q1">Why does FocusGuard need Accessibility and Display over other apps?</string>
-    <string name="faq_a1">Accessibility lets FocusGuard detect which app or browser URL is currently in the foreground so rules enforce instantaneously without polling. Display over other apps lets FocusGuard show the blocking curtain or Mindful pause screen on top of restricted apps.</string>
+    <string name="faq_q1">Why does FocusGuard need Accessibility access?</string>
+    <string name="faq_a1">Accessibility lets FocusGuard detect which app or browser URL is currently in the foreground and show the blocking curtain using Android\'s accessibility overlay. FocusGuard does not require the separate Display over other apps permission.</string>
     <string name="faq_q2">How does Uninstall &amp; Settings protection prevent impulsive bypasses?</string>
     <string name="faq_a2">When enabled, Device Admin and foreground tamper checks guard FocusGuard\'s own App Info, Accessibility toggle, and Admin deactivation screens, requiring your selected accountability challenge or delay before protection can be removed.</string>
     <string name="faq_q3">Which apps remain reachable during a Deep Focus session?</string>

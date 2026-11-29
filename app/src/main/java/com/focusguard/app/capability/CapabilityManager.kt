@@ -4,7 +4,6 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -61,8 +60,6 @@ class CapabilityManager @Inject constructor(
 
     fun isUsageAccessGranted(): Boolean = accessChecker.isUsageAccessGranted()
 
-    fun isOverlayGranted(): Boolean = accessChecker.isOverlayGranted()
-
     fun isDeviceAdminGranted(): Boolean = accessChecker.isDeviceAdminGranted()
 
     fun isNotificationsGranted(): Boolean = accessChecker.isNotificationsGranted()
@@ -88,7 +85,6 @@ class CapabilityManager @Inject constructor(
 
     fun getDomainGrantMap(): Map<GuardCapability, Boolean> = mapOf(
         GuardCapability.ACCESSIBILITY to isAccessibilityGranted(),
-        GuardCapability.OVERLAY to isOverlayGranted(),
         GuardCapability.USAGE_ACCESS to isUsageAccessGranted(),
         GuardCapability.DEVICE_ADMIN to isDeviceAdminGranted(),
         GuardCapability.NOTIFICATIONS to isNotificationsGranted(),
@@ -98,7 +94,6 @@ class CapabilityManager @Inject constructor(
 
     fun toPlatformCapability(cap: GuardCapability): Capability = when (cap) {
         GuardCapability.ACCESSIBILITY -> Capability.ACCESSIBILITY
-        GuardCapability.OVERLAY -> Capability.OVERLAY
         GuardCapability.USAGE_ACCESS -> Capability.USAGE_ACCESS
         GuardCapability.DEVICE_ADMIN -> Capability.DEVICE_ADMIN
         GuardCapability.NOTIFICATIONS -> Capability.NOTIFICATIONS
@@ -133,8 +128,6 @@ class CapabilityManager @Inject constructor(
             Capability.USAGE_ACCESS -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
-
-            Capability.OVERLAY -> buildOverlayPermissionIntent()
 
             Capability.DEVICE_ADMIN -> {
                 com.focusguard.app.service.FocusGuardAccessibilityService.allowAdminActivationWindow()
@@ -173,35 +166,4 @@ class CapabilityManager @Inject constructor(
         }
     }
 
-    /**
-     * Builds the best-effort overlay permission intent for any Android device.
-     *
-     * On some OEM ROMs `Settings.ACTION_MANAGE_OVERLAY_PERMISSION` with `package:` URI
-     * opens a generic list or cannot resolve directly, so we check `resolveActivity` first
-     * and fall back to the standard overlay list intent.
-     */
-    private fun buildOverlayPermissionIntent(): Intent {
-        val directIntent = Intent(
-            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            Uri.parse("package:${context.packageName}")
-        ).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-
-        // Check if a resolver exists for the direct-package intent.
-        val pm = context.packageManager
-        val canResolve = pm.resolveActivity(
-            directIntent,
-            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
-        ) != null
-
-        return if (canResolve) {
-            directIntent
-        } else {
-            // Generic fallback: opens the full overlay-apps list
-            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-        }
-    }
 }

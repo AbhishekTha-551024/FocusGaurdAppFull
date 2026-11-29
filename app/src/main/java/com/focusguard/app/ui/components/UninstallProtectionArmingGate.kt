@@ -1,7 +1,6 @@
 package com.focusguard.app.ui.components
 
 import android.content.Context
-import android.provider.Settings
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -23,8 +22,8 @@ import com.focusguard.app.utils.AccessibilityStatusChecker
 
 /**
  * Shared arming gate for Uninstall Protection.
- * Verifies the three permissions required for uninstall protection (Accessibility Service,
- * Display Over Other Apps, and Device Admin) and opens the duration picker once granted.
+ * Verifies the permissions required for uninstall protection (Accessibility Service and
+ * Device Admin) and opens the duration picker once granted.
  */
 @Composable
 fun UninstallProtectionArmingGate(
@@ -81,7 +80,6 @@ fun UninstallProtectionArmingGate(
 
 private fun findMissingRequirement(context: Context): String? = when {
     !AccessibilityStatusChecker.isAccessibilityActive(context) -> "Accessibility Service"
-    !Settings.canDrawOverlays(context) -> "Display Over Other Apps permission"
     !FocusGuardDeviceAdminReceiver.isDeviceAdminActive(context) -> "Device Admin"
     else -> null
 }

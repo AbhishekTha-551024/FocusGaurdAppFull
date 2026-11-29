@@ -18,7 +18,6 @@ class EvaluatePermissionGateUseCaseTest {
             feature = FocusFeature.REELS_BLOCKING,
             grantedCapabilities = mapOf(
                 GuardCapability.ACCESSIBILITY to true,
-                GuardCapability.OVERLAY to true,
                 GuardCapability.USAGE_ACCESS to false // Not needed for Reels!
             )
         )
@@ -26,12 +25,11 @@ class EvaluatePermissionGateUseCaseTest {
     }
 
     @Test
-    fun `time limits requires Usage Access in addition to Accessibility and Overlay`() {
+    fun `time limits requires Usage Access in addition to Accessibility`() {
         val result = useCase(
             feature = FocusFeature.TIME_LIMITS,
             grantedCapabilities = mapOf(
                 GuardCapability.ACCESSIBILITY to true,
-                GuardCapability.OVERLAY to true,
                 GuardCapability.USAGE_ACCESS to false
             )
         )
@@ -46,8 +44,7 @@ class EvaluatePermissionGateUseCaseTest {
         val result = useCase(
             feature = FocusFeature.APP_BLOCKING,
             grantedCapabilities = mapOf(
-                GuardCapability.ACCESSIBILITY to false,
-                GuardCapability.OVERLAY to true
+                GuardCapability.ACCESSIBILITY to false
             ),
             acknowledgedRationales = setOf(GuardCapability.ACCESSIBILITY),
             sdkInt = 34,
@@ -74,8 +71,7 @@ class EvaluatePermissionGateUseCaseTest {
         val revoked = useCase(
             feature = FocusFeature.UNSUPPORTED_BROWSERS,
             grantedCapabilities = mapOf(
-                GuardCapability.ACCESSIBILITY to true,
-                GuardCapability.OVERLAY to false
+                GuardCapability.ACCESSIBILITY to false
             )
         )
         assertFalse(revoked is PermissionGateResult.Granted)
@@ -84,7 +80,6 @@ class EvaluatePermissionGateUseCaseTest {
             feature = FocusFeature.UNINSTALL_PROTECTION,
             grantedCapabilities = mapOf(
                 GuardCapability.ACCESSIBILITY to true,
-                GuardCapability.OVERLAY to true,
                 GuardCapability.DEVICE_ADMIN to false
             ),
             deviceAdminSupported = false
@@ -93,12 +88,11 @@ class EvaluatePermissionGateUseCaseTest {
     }
 
     @Test
-    fun `adult content feature requires Accessibility and Overlay without any VPN capability`() {
+    fun `adult content feature requires Accessibility without any VPN capability`() {
         val rationale = useCase(
             feature = FocusFeature.ADULT_CONTENT,
             grantedCapabilities = mapOf(
-                GuardCapability.ACCESSIBILITY to false,
-                GuardCapability.OVERLAY to true
+                GuardCapability.ACCESSIBILITY to false
             )
         )
         assertEquals(PermissionGateResult.NeedsRationale(listOf(GuardCapability.ACCESSIBILITY)), rationale)
@@ -106,8 +100,7 @@ class EvaluatePermissionGateUseCaseTest {
         val granted = useCase(
             feature = FocusFeature.ADULT_CONTENT,
             grantedCapabilities = mapOf(
-                GuardCapability.ACCESSIBILITY to true,
-                GuardCapability.OVERLAY to true
+                GuardCapability.ACCESSIBILITY to true
             )
         )
         assertEquals(PermissionGateResult.Granted, granted)

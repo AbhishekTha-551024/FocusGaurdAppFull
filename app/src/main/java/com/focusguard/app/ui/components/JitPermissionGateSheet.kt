@@ -177,7 +177,6 @@ private fun DisclosureCard(title: String, body: String) {
 @Composable
 private fun capabilityTitle(cap: GuardCapability): String = when (cap) {
     GuardCapability.ACCESSIBILITY -> stringResource(R.string.jit_cap_accessibility_title)
-    GuardCapability.OVERLAY -> stringResource(R.string.jit_cap_overlay_title)
     GuardCapability.USAGE_ACCESS -> stringResource(R.string.jit_cap_usage_title)
     GuardCapability.DEVICE_ADMIN -> stringResource(R.string.jit_cap_admin_title)
     GuardCapability.NOTIFICATIONS -> stringResource(R.string.jit_cap_notifications_title)
@@ -188,7 +187,6 @@ private fun capabilityTitle(cap: GuardCapability): String = when (cap) {
 @Composable
 private fun capabilityDesc(cap: GuardCapability): String = when (cap) {
     GuardCapability.ACCESSIBILITY -> stringResource(R.string.jit_cap_accessibility_desc)
-    GuardCapability.OVERLAY -> stringResource(R.string.jit_cap_overlay_desc)
     GuardCapability.USAGE_ACCESS -> stringResource(R.string.jit_cap_usage_desc)
     GuardCapability.DEVICE_ADMIN -> stringResource(R.string.jit_cap_admin_desc)
     GuardCapability.NOTIFICATIONS -> stringResource(R.string.jit_cap_notifications_desc)

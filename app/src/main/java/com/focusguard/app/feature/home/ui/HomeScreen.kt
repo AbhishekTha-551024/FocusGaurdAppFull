@@ -87,6 +87,7 @@ fun HomeScreen(
     onSignInWithGoogle: () -> Unit = {},
     onSendPartnerInvite: (String) -> Unit = {},
     onRefreshPermissions: () -> Unit = {},
+    onRequestUsagePermission: () -> Unit = {},
     onNavigateToOemGuidance: () -> Unit = {},
     onRequireSignIn: (String, () -> Unit) -> Unit = { _, _ -> },
     onProceedToSetupChallenge: () -> Unit = {},
@@ -169,7 +170,8 @@ fun HomeScreen(
                 uiState = uiState,
                 onOpenAccessibilityDisclosure = { showAccessibilityDisclosure = true },
                 onRefreshPermissions = onRefreshPermissions,
-                onOpenOemProtectionDialog = { showOemProtectionDialog = true }
+                onOpenOemProtectionDialog = { showOemProtectionDialog = true },
+                onRequestUsagePermission = onRequestUsagePermission
             )
 
             // Distraction Feed Control

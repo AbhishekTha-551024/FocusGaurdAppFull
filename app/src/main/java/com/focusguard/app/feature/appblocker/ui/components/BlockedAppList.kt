@@ -24,7 +24,6 @@ import com.focusguard.app.feature.appblocker.ui.AppBlockerUiState
 fun BlockedAppList(
     uiState: AppBlockerUiState,
     isAccessibilityEnabled: Boolean,
-    isOverlayGranted: Boolean,
     onOpenPermissions: () -> Unit,
     onToggleBlock: (AppInfo, Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -35,7 +34,7 @@ fun BlockedAppList(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        if (!isAccessibilityEnabled || !isOverlayGranted) {
+        if (!isAccessibilityEnabled) {
             item {
                 Surface(
                     color = c.warningSoft,
@@ -50,7 +49,7 @@ fun BlockedAppList(
                     ) {
                         Icon(painter = painterResource(id = FgIcons.Info), contentDescription = null, tint = c.warning, modifier = Modifier.size(18.dp))
                         Text(
-                            text = "App Blocking requires Accessibility & Overlay access. Tap to grant.",
+                            text = "App Blocking requires Accessibility access. Tap to enable it.",
                             color = c.textPrimary,
                             fontSize = 12.sp,
                             modifier = Modifier.weight(1f)

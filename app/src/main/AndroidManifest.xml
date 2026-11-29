@@ -36,18 +36,6 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <!--
-        Display Over Other Apps (SYSTEM_ALERT_WINDOW)
-        =============================================
-        FocusGuard's block overlay uses TYPE_ACCESSIBILITY_OVERLAY (does not require this),
-        but this declaration is REQUIRED so that:
-         1. FocusGuard appears in "Display over other apps" settings list on all OEMs
-            (Vivo/ColorOS, MIUI, Samsung — without it the app is invisible in that list)
-         2. AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW can be queried to verify actual grant state
-         3. The system treats overlay-over-apps intents correctly on Android 10+
-    -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-
-    <!--
         WRITE_SECURE_SETTINGS
         Allows instant, programmatic zero-interaction re-enabling of Accessibility Service
         on reboot when granted via ADB, Shizuku, or Device Owner.

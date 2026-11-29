@@ -20,7 +20,6 @@ import javax.inject.Singleton
 data class ProtectionPermissionStatus(
     val isAccessibilityGranted: Boolean = false,
     val isAccessibilityServiceConnected: Boolean = false,
-    val isOverlayGranted: Boolean = false,
     val isDeviceAdminGranted: Boolean = false,
     val isUsageAccessGranted: Boolean = false,
     val isUsbShieldProtected: Boolean = true,
@@ -31,7 +30,6 @@ data class ProtectionPermissionStatus(
         get() {
             var count = 0
             if (!isAccessibilityGranted || !isAccessibilityServiceConnected) count++
-            if (!isOverlayGranted) count++
             if (!isDeviceAdminGranted) count++
             if (!isUsageAccessGranted) count++
             if (!isUsbShieldProtected) count++
@@ -83,14 +81,6 @@ class PermissionStatusRepository @Inject constructor(
                     refresh()
                 }
             }
-            appOps?.startWatchingMode(
-                AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW,
-                context.packageName
-            ) { _, _ ->
-                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    refresh()
-                }
-            }
         } catch (e: Exception) {
             android.util.Log.e("PermissionStatusRepo", "Failed to register observers", e)
         }
@@ -99,7 +89,6 @@ class PermissionStatusRepository @Inject constructor(
     fun computeStatus(): ProtectionPermissionStatus {
         val isA11y = capabilityManager.isAccessibilityGranted()
         val isAccessibilityConnected = capabilityManager.isAccessibilityServiceConnected()
-        val isOverlay = capabilityManager.isOverlayGranted()
         val isAdmin = capabilityManager.isDeviceAdminGranted()
         val isUsage = capabilityManager.isUsageAccessGranted()
 
@@ -114,7 +103,6 @@ class PermissionStatusRepository @Inject constructor(
         return ProtectionPermissionStatus(
             isAccessibilityGranted = isA11y,
             isAccessibilityServiceConnected = isAccessibilityConnected,
-            isOverlayGranted = isOverlay,
             isDeviceAdminGranted = isAdmin,
             isUsageAccessGranted = isUsage,
             isUsbShieldProtected = isUsbShieldProtected,

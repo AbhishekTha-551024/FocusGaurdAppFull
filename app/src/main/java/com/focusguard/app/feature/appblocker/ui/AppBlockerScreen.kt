@@ -25,7 +25,7 @@ import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.feature.appblocker.ui.components.AppBlockerDialogHost
 import com.focusguard.app.feature.appblocker.ui.components.BlockedAppList
 import com.focusguard.app.ui.components.AppListSkeleton
-import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
+import com.focusguard.app.ui.components.rememberAccessibilityPermissionState
 import com.focusguard.app.ui.theme.FocusGuardTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,9 +44,8 @@ fun AppBlockerScreen(
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
 
-    val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
+    val permissionState = rememberAccessibilityPermissionState(context)
     val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
-    val isOverlayGranted = permissionState.isOverlayGranted
 
     FocusGuardTheme {
         val c = FocusTheme.colors
@@ -56,7 +55,7 @@ fun AppBlockerScreen(
                 FloatingActionButton(
                     onClick = {
                         permissionState.refresh()
-                        if (!isAccessibilityEnabled || !isOverlayGranted) {
+                        if (!isAccessibilityEnabled) {
                             showPermissionsDialog = true
                         } else {
                             isAppPickerOpen = true
@@ -86,13 +85,12 @@ fun AppBlockerScreen(
                 if (uiState.blockedApps.isEmpty() && uiState.pendingReviewApps.isEmpty() && uiState.unblockedApps.isNotEmpty()) {
                     EmptyAppBlockerState(onSelectAppsClick = {
                         permissionState.refresh()
-                        if (!isAccessibilityEnabled || !isOverlayGranted) showPermissionsDialog = true else isAppPickerOpen = true
+                        if (!isAccessibilityEnabled) showPermissionsDialog = true else isAppPickerOpen = true
                     })
                 } else {
                     BlockedAppList(
                         uiState = uiState,
                         isAccessibilityEnabled = isAccessibilityEnabled,
-                        isOverlayGranted = isOverlayGranted,
                         onOpenPermissions = {
                             permissionState.refresh()
                             showPermissionsDialog = true
@@ -107,7 +105,6 @@ fun AppBlockerScreen(
                     showPermissionsDialog = showPermissionsDialog,
                     showDisclosureDialog = showDisclosureDialog,
                     isAccessibilityEnabled = isAccessibilityEnabled,
-                    isOverlayGranted = isOverlayGranted,
                     context = context,
                     onRefreshPermissions = { permissionState.refresh() },
                     onRequestPermissions = { showPermissionsDialog = true },

@@ -3,8 +3,6 @@ import com.focusguard.app.core.designsystem.icons.FgIcons
 import androidx.compose.ui.res.painterResource
 
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -35,7 +33,7 @@ import com.focusguard.app.domain.policy.AllowedAppPreset
 import com.focusguard.app.feature.session.ui.components.*
 import com.focusguard.app.ui.components.AccessibilityDisclosureDialog
 import com.focusguard.app.ui.components.FeaturePermissionsDialog
-import com.focusguard.app.ui.components.rememberOverlayAndAccessibilityPermissionState
+import com.focusguard.app.ui.components.rememberAccessibilityPermissionState
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -65,7 +63,7 @@ fun DeepFocusScreen(
         feedback?.warmup()
     }
 
-    val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
+    val permissionState = rememberAccessibilityPermissionState(context)
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
     var showFineTuneDialog by remember { mutableStateOf(false) }
@@ -169,7 +167,7 @@ fun DeepFocusScreen(
                         if (!isStarting) {
                             isStarting = true
                             permissionState.refresh()
-                            if (!permissionState.isAccessibilityEnabled || !permissionState.isOverlayGranted) {
+                            if (!permissionState.isAccessibilityEnabled) {
                                 isStarting = false
                                 showPermissionsDialog = true
                             } else {
@@ -186,19 +184,9 @@ fun DeepFocusScreen(
         FeaturePermissionsDialog(
             featureName = "Deep Focus Kiosk",
             isAccessibilityGranted = permissionState.isAccessibilityEnabled,
-            isOverlayGranted = permissionState.isOverlayGranted,
             onEnableAccessibility = {
                 showPermissionsDialog = false
                 showDisclosureDialog = true
-            },
-            onEnableOverlay = {
-                showPermissionsDialog = false
-                val directIntent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-                if (context.packageManager.resolveActivity(directIntent, PackageManager.MATCH_DEFAULT_ONLY) != null) {
-                    context.startActivity(directIntent)
-                } else {
-                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK })
-                }
             },
             onDismiss = { showPermissionsDialog = false }
         )

@@ -77,7 +77,6 @@ class HomeViewModel @Inject constructor(
         HomeUiState(
             permissionStatus = ph.perms,
             isAccessibilityEnabled = ph.perms.isAccessibilityGranted,
-            isOverlayGranted = ph.perms.isOverlayGranted,
             isDeviceAdminActive = ph.perms.isDeviceAdminGranted,
             isUsageAccessGranted = ph.perms.isUsageAccessGranted,
             isBatteryOptimizationIgnored = ph.perms.isBatteryOptimizationIgnored,
@@ -99,7 +98,6 @@ class HomeViewModel @Inject constructor(
             HomeUiState(
                 permissionStatus = initialPerms,
                 isAccessibilityEnabled = initialPerms.isAccessibilityGranted,
-                isOverlayGranted = initialPerms.isOverlayGranted,
                 isDeviceAdminActive = initialPerms.isDeviceAdminGranted,
                 isUsageAccessGranted = initialPerms.isUsageAccessGranted,
                 isBatteryOptimizationIgnored = initialPerms.isBatteryOptimizationIgnored,

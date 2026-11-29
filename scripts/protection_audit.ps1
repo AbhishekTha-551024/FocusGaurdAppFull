@@ -51,13 +51,10 @@ $fgTagRegex = "FG:Launcher|FG:Settings|FG:Installer|FG:Service|FG:Trace|FocusGua
 function Get-PermStatus {
     $a11y = ((Invoke-Adb @("shell", "settings", "--user", "0", "get", "secure", "enabled_accessibility_services")) -join "").Trim()
     $admin = (Invoke-Adb @("shell", "dumpsys", "device_policy") | Select-String -Pattern "com\.focusguard\.app/\.receiver\.FocusGuardDeviceAdminReceiver")
-    $overlay = (Invoke-Adb @("shell", "cmd", "appops", "get", "com.focusguard.app", "SYSTEM_ALERT_WINDOW")) -join " "
     [pscustomobject]@{
         A11yOn = ($a11y -like "*com.focusguard.app*")
         A11yRaw = $a11y
         AdminOn = ($null -ne $admin -and $admin.Count -gt 0)
-        OverlayOn = ($overlay -match "allow")
-        OverlayRaw = $overlay
     }
 }
 
@@ -167,7 +164,7 @@ $devAdminCoords = Resolve-DeviceAdminRowCoords -OutFile (Join-Path $outDir "deva
 Write-Host "RESOLVED_DEVADMIN_COORDS: Neighbor=($($devAdminCoords.Neighbor[0]),$($devAdminCoords.Neighbor[1])) [$($devAdminCoords.NeighborLabel)] FocusGuard=($($devAdminCoords.FocusGuard[0]),$($devAdminCoords.FocusGuard[1]))"
 
 $perms = Get-PermStatus
-Write-Host "PERMS_AFTER_INSTALL: A11y=$($perms.A11yOn) Admin=$($perms.AdminOn) Overlay=$($perms.OverlayOn)"
+Write-Host "PERMS_AFTER_INSTALL: A11y=$($perms.A11yOn) Admin=$($perms.AdminOn)"
 
 # Rebind after fixture uiautomator dump (or dropped A11y after update) before running CANARY and measured batches
 Rebind-FocusGuardA11y
@@ -186,7 +183,7 @@ if ($canary.Count -eq 0) {
     exit 2
 }
 
-$fgPoint = @(918, 280)
+$fgPoint = $null
 $boundsMatch = ($canary.Trace | Select-String -Pattern "Launcher\.bounds rect=Rect\((\d+),\s*(\d+)\s*-\s*(\d+),\s*(\d+)\)" | Select-Object -Last 1)
 if ($boundsMatch) {
     $l = [int]$boundsMatch.Matches[0].Groups[1].Value
@@ -194,19 +191,25 @@ if ($boundsMatch) {
     $r = [int]$boundsMatch.Matches[0].Groups[3].Value
     $b = [int]$boundsMatch.Matches[0].Groups[4].Value
     $fgPoint = @([int](($l + $r) / 2), [int](($t + $b) / 2))
+} elseif (-not $SkipLauncherBatches) {
+    Write-Host "BATCH_INVALID: FocusGuard launcher icon bounds were not observed in the canary trace."
+    exit 2
 }
-Write-Host "RESOLVED_FG_COORDS=($($fgPoint[0]),$($fgPoint[1]))"
+if ($fgPoint) {
+    Write-Host "RESOLVED_FG_COORDS=($($fgPoint[0]),$($fgPoint[1]))"
+}
 
+$launcherScoreFailed = $false
 if (-not $SkipLauncherBatches) {
     Clear-FgTrace
     Go-Page3
     $hBlocked = 0
     for ($i = 1; $i -le $LauncherHoldRuns; $i++) {
-        $prevBlocks = ((Get-FgTrace) | Select-String -Pattern "Overlay\.addView SUCCESS|Launcher\.handle").Count
+        $prevBlocks = ((Get-FgTrace) | Select-String -Pattern "Overlay\.onAttached isAttached=True").Count
         Invoke-Adb @("shell", "input", "swipe", "$($fgPoint[0])", "$($fgPoint[1])", "$($fgPoint[0])", "$($fgPoint[1])", "850") | Out-Null
         Start-Sleep -Milliseconds 1400
         $traceNow = Get-FgTrace
-        $nowBlocks = ($traceNow | Select-String -Pattern "Overlay\.addView SUCCESS|Launcher\.handle").Count
+        $nowBlocks = ($traceNow | Select-String -Pattern "Overlay\.onAttached isAttached=True").Count
         $hit = ($nowBlocks -gt $prevBlocks)
         if ($hit) { $hBlocked++ }
         Write-Host "H[$i/$LauncherHoldRuns]=$(if($hit){'BLOCKED'}else{'MISS'})"
@@ -237,10 +240,10 @@ if (-not $SkipLauncherBatches) {
         $slotFalse = 0
         for ($j = 1; $j -le $NeighborHoldRunsPerApp; $j++) {
             $nTotal++
-            $prevBlocks = ((Get-FgTrace) | Select-String -Pattern "Overlay\.addView SUCCESS|Launcher\.handle").Count
+            $prevBlocks = ((Get-FgTrace) | Select-String -Pattern "Overlay\.onAttached isAttached=True").Count
             Invoke-Adb @("shell", "input", "swipe", "$($slot[0])", "$($slot[1])", "$($slot[0])", "$($slot[1])", "850") | Out-Null
             Start-Sleep -Milliseconds 1100
-            $nowBlocks = ((Get-FgTrace) | Select-String -Pattern "Overlay\.addView SUCCESS|Launcher\.handle").Count
+            $nowBlocks = ((Get-FgTrace) | Select-String -Pattern "Overlay\.onAttached isAttached=True").Count
             if ($nowBlocks -gt $prevBlocks) { $slotFalse++; $nFalse++ }
             Invoke-Adb @("shell", "input", "keyevent", "4") | Out-Null
             Start-Sleep -Milliseconds 450
@@ -252,10 +255,10 @@ if (-not $SkipLauncherBatches) {
     $p1False = 0
     for ($k = 1; $k -le $NeighborHoldRunsPerApp; $k++) {
         $nTotal++
-        $prevBlocks = ((Get-FgTrace) | Select-String -Pattern "Overlay\.addView SUCCESS|Launcher\.handle").Count
+        $prevBlocks = ((Get-FgTrace) | Select-String -Pattern "Overlay\.onAttached isAttached=True").Count
         Invoke-Adb @("shell", "input", "swipe", "918", "280", "918", "280", "850") | Out-Null
         Start-Sleep -Milliseconds 1100
-        $nowBlocks = ((Get-FgTrace) | Select-String -Pattern "Overlay\.addView SUCCESS|Launcher\.handle").Count
+        $nowBlocks = ((Get-FgTrace) | Select-String -Pattern "Overlay\.onAttached isAttached=True").Count
         if ($nowBlocks -gt $prevBlocks) { $p1False++; $nFalse++ }
         Invoke-Adb @("shell", "input", "keyevent", "4") | Out-Null
         Start-Sleep -Milliseconds 450
@@ -266,12 +269,15 @@ if (-not $SkipLauncherBatches) {
     $nTrace = Get-FgTrace
     $nTrace | Out-File -Encoding utf8 (Join-Path $outDir "n_trace.txt")
     $watchdogHits = (($nTrace + (Get-Content (Join-Path $outDir "h_trace.txt"))) | Select-String -Pattern "WATCHDOG").Count
-    Write-Host "SCORE_LAUNCHER: H=$hBlocked/$LauncherHoldRuns N_FALSE=$nFalse/$nTotal WATCHDOG=$watchdogHits"
+    $launcherScore = if ($LauncherHoldRuns -gt 0) { [Math]::Round(100.0 * $hBlocked / $LauncherHoldRuns, 1) } else { 0 }
+    Write-Host "SCORE_LAUNCHER: H=$hBlocked/$LauncherHoldRuns H_SCORE=$launcherScore% N_FALSE=$nFalse/$nTotal WATCHDOG=$watchdogHits"
+    if ($launcherScore -lt 95) { $launcherScoreFailed = $true }
 }
 
 # A: Accessibility Settings (Neighbor Alarmy (500,720) + FocusGuard (500,1100))
 Wait-OverlayClear
 Go-Page1
+
 Clear-FgTrace
 Invoke-Adb @("shell", "am start -W -S -a android.settings.ACCESSIBILITY_SETTINGS") | Out-Null
 Start-Sleep -Milliseconds 1100
@@ -322,3 +328,8 @@ $fgAdminBlocked = $fgAdminOverlay -or ($fgAdminFocus -match "Launcher")
 Write-Host "D_NEIGHBOR_FALSE=$nAdminBlocked (N_FOCUS=$nAdminFocus) | D_FG_BLOCKED=$fgAdminBlocked | D_OVERLAY=$fgAdminOverlay | WAKE=$wake | KEYGUARD=$keyguard | D_FOCUS=$fgAdminFocus"
 Wait-OverlayClear
 Go-Page1
+
+if ($launcherScoreFailed) {
+    Write-Host "AUDIT_FAIL: launcher-hold score is below the required 95%."
+    exit 3
+}
