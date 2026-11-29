@@ -70,9 +70,9 @@ class SupportCodeRepositoryImpl @Inject constructor(
         when (result) {
             is SupportVerificationResult.Success -> prefs.resetSupportCodeWrongAttempts()
             is SupportVerificationResult.InvalidCode -> {
-                val cooldownEnd = prefs.recordSupportCodeWrongAttempt()
-                if (cooldownEnd > 0L) {
-                    val remainingMins = ((cooldownEnd - System.currentTimeMillis()) / 60_000L) + 1
+                val remainingSecs = prefs.recordSupportCodeWrongAttempt()
+                if (remainingSecs > 0L) {
+                    val remainingMins = (remainingSecs / 60L) + 1L
                     return SupportVerificationResult.RateLimited(remainingMins.coerceAtLeast(1L))
                 }
             }

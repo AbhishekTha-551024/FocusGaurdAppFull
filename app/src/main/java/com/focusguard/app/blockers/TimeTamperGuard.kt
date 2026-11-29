@@ -1,108 +1,106 @@
 package com.focusguard.app.blockers
 
+import android.content.Context
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
+import com.focusguard.app.domain.policy.TimeSample
+import com.focusguard.app.domain.policy.TimeTamperPolicy
+import com.focusguard.app.domain.policy.TimeTamperVerdict
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * TimeTamperGuard:
- * Clock Rollback & Time Manipulation Shield.
+ * Clock Rollback & Manual Time Manipulation Shield.
  *
- * Prevents users from bypassing daily app limits, focus schedules, and Deep Focus
- * lockdowns by manually setting the phone's clock backward or jumping it forward.
- *
- * Uses monotonic CPU hardware boot time (SystemClock.elapsedRealtime()) which
- * continuously increments and cannot be modified by user settings, timezone shifts,
- * or manual date adjustments.
+ * Delegates evaluation to pure-Kotlin [TimeTamperPolicy] using monotonic
+ * `SystemClock.elapsedRealtime()` + `Settings.Global.BOOT_COUNT` + `AUTO_TIME`.
+ * Automatic NTP syncs and travel timezone hops do not false-trigger; manual jumps
+ * when auto-time is off are caught even if `ACTION_TIME_CHANGED` fires.
  */
 object TimeTamperGuard {
     private const val TAG = "TimeTamperGuard"
 
-    // Monotonic boot elapsed realtime (immune to clock changes)
-    private val lastRecordedBootRealtimeMs = AtomicLong(0L)
-    // Wall clock time (System.currentTimeMillis())
-    private val lastRecordedWallClockTimeMs = AtomicLong(0L)
-    // Active tamper state flag
+    private val baselineSample = AtomicReference<TimeSample?>(null)
     private val isTamperFlagged = AtomicBoolean(false)
 
-    // Thresholds:
-    // Clock rollback: wall clock moved backward by more than 30 seconds
-    private const val ROLLBACK_THRESHOLD_MS = -com.focusguard.app.core.common.constants.Timings.TAMPER_CHECK_INTERVAL_MS
-    // Time jump forward: wall clock jumped forward without matching hardware elapsed time.
-    // Set to 60s to safely accommodate cellular NTP network sync, timezone shifts, and Doze wakeups.
-    private const val DRIFT_TOLERANCE_MS = com.focusguard.app.core.common.constants.Timings.ONE_MINUTE_MS
+    @Volatile
+    private var appContext: Context? = null
 
-    /**
-     * Resets the hardware baseline when the system broadcasts an official time or timezone change,
-     * preventing legitimate carrier time synchronization from falsely triggering the tamper flag.
-     */
-    fun onSystemTimeOrTimeZoneChanged() {
-        val currentReal = SystemClock.elapsedRealtime()
-        val currentWall = System.currentTimeMillis()
-        lastRecordedBootRealtimeMs.set(currentReal)
-        lastRecordedWallClockTimeMs.set(currentWall)
-        Log.i(TAG, "System time or timezone change handled: resynchronized hardware baselines (real=$currentReal, wall=$currentWall).")
+    fun init(context: Context) {
+        appContext = context.applicationContext
     }
 
-    /**
-     * Checks if system time was rolled back or artificially modified.
-     *
-     * @return true if clock tampering is detected, false otherwise.
-     */
+    private fun readCurrentSample(
+        isAutoTimeOverride: Boolean? = null,
+        isAutoTzOverride: Boolean? = null
+    ): TimeSample {
+        val ctx = appContext
+        val bootCount = if (ctx != null) readBootCount(ctx) else -1
+        val autoTime = isAutoTimeOverride ?: if (ctx != null) readGlobalFlag(ctx, Settings.Global.AUTO_TIME) else true
+        val autoTz = isAutoTzOverride ?: if (ctx != null) readGlobalFlag(ctx, Settings.Global.AUTO_TIME_ZONE) else true
+        return TimeSample(
+            wallMs = System.currentTimeMillis(),
+            elapsedRealtimeMs = SystemClock.elapsedRealtime(),
+            bootCount = bootCount,
+            isAutoTimeEnabled = autoTime,
+            isAutoTimeZoneEnabled = autoTz
+        )
+    }
+
+    fun onSystemTimeOrTimeZoneChanged(context: Context? = null, isTimeZoneOnly: Boolean = false) {
+        if (context != null && appContext == null) appContext = context.applicationContext
+        val current = readCurrentSample()
+        val eval = TimeTamperPolicy.onSystemBroadcast(
+            baseline = baselineSample.get(),
+            current = current,
+            wasTampered = isTamperFlagged.get(),
+            isTimeZoneOnly = isTimeZoneOnly
+        )
+        baselineSample.set(eval.updatedBaseline)
+        if (eval.isTampered) {
+            isTamperFlagged.set(true)
+            Log.e(TAG, "CRITICAL: Manual clock tamper detected on broadcast (${eval.verdict})")
+        } else {
+            Log.i(TAG, "Time/timezone broadcast handled cleanly (${eval.verdict}, autoTime=${current.isAutoTimeEnabled}).")
+        }
+    }
+
     fun checkAndValidateTime(): Boolean {
-        val currentReal = SystemClock.elapsedRealtime()
-        val currentWall = System.currentTimeMillis()
-
-        val lastReal = lastRecordedBootRealtimeMs.get()
-        val lastWall = lastRecordedWallClockTimeMs.get()
-
-        if (lastReal == 0L || lastWall == 0L) {
-            // Initialize baseline on first check
-            lastRecordedBootRealtimeMs.set(currentReal)
-            lastRecordedWallClockTimeMs.set(currentWall)
-            return false
+        val current = readCurrentSample()
+        val eval = TimeTamperPolicy.evaluate(
+            baseline = baselineSample.get(),
+            current = current,
+            wasTampered = isTamperFlagged.get()
+        )
+        baselineSample.set(eval.updatedBaseline)
+        if (eval.verdict == TimeTamperVerdict.TAMPERED_ROLLBACK ||
+            eval.verdict == TimeTamperVerdict.TAMPERED_MANUAL_JUMP
+        ) {
+            Log.e(TAG, "CRITICAL: Clock tamper detected (${eval.verdict})")
         }
-
-        // Did the phone reboot since the last observation?
-        if (currentReal < lastReal) {
-            Log.i(TAG, "Device reboot detected: resetting time tracking baselines.")
-            lastRecordedBootRealtimeMs.set(currentReal)
-            lastRecordedWallClockTimeMs.set(currentWall)
-            isTamperFlagged.set(false)
-            return false
-        }
-
-        val deltaReal = currentReal - lastReal
-        val deltaWall = currentWall - lastWall
-
-        // 1. Rollback Detection: Wall clock moved backwards
-        if (deltaWall < ROLLBACK_THRESHOLD_MS) {
-            Log.e(TAG, "CRITICAL: System clock rollback detected! deltaWall=$deltaWall ms, deltaReal=$deltaReal ms")
-            isTamperFlagged.set(true)
-            return true
-        }
-
-        // 2. Artificial Time-Jump Detection: Wall clock jumped ahead without hardware elapsed time
-        val drift = deltaWall - deltaReal
-        if (drift > DRIFT_TOLERANCE_MS) {
-            Log.e(TAG, "CRITICAL: System clock jump detected! drift=$drift ms (wall jumped $deltaWall ms, real elapsed $deltaReal ms)")
-            isTamperFlagged.set(true)
-            return true
-        }
-
-        // Normal progression: update checkpoints
-        lastRecordedBootRealtimeMs.set(currentReal)
-        lastRecordedWallClockTimeMs.set(currentWall)
-        return isTamperFlagged.get()
+        isTamperFlagged.set(eval.isTampered)
+        return eval.isTampered
     }
 
     fun isTampered(): Boolean = isTamperFlagged.get()
 
     fun resetTamperFlag() {
-        lastRecordedBootRealtimeMs.set(SystemClock.elapsedRealtime())
-        lastRecordedWallClockTimeMs.set(System.currentTimeMillis())
+        baselineSample.set(readCurrentSample())
         isTamperFlagged.set(false)
         Log.i(TAG, "TimeTamperGuard flag reset.")
+    }
+
+    fun readBootCount(context: Context): Int = try {
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+    } catch (_: Exception) {
+        -1
+    }
+
+    private fun readGlobalFlag(context: Context, key: String): Boolean = try {
+        Settings.Global.getInt(context.contentResolver, key, 1) == 1
+    } catch (_: Exception) {
+        true
     }
 }

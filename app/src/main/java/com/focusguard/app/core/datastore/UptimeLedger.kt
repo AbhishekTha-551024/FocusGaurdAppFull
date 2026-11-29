@@ -3,9 +3,12 @@ package com.focusguard.app.core.datastore
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import com.focusguard.app.core.common.constants.Timings
+import com.focusguard.app.domain.policy.UptimeLedgerPolicy
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -49,11 +52,20 @@ class UptimeLedger @Inject constructor(
     /** Boot identity (wall clock at boot) paired with the anchor. */
     private val anchorBootIdMs = AtomicLong(0L)
 
+    /** OS boot count paired with the anchor (-1 if unavailable). */
+    private val anchorBootCount = AtomicInteger(-1)
+
     /** Ledger total when the timed lock was armed. */
     private val armedAtMs = AtomicLong(NOT_HYDRATED)
 
     /** Wall clock reading of when this boot started: changes on reboot or a clock move. */
     private fun bootId(nowWallMs: Long, realtimeMs: Long): Long = nowWallMs - realtimeMs
+
+    private fun readBootCount(): Int = try {
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+    } catch (_: Exception) {
+        -1
+    }
 
     private fun hydrate() {
         if (totalMs.get() != NOT_HYDRATED && armedAtMs.get() != NOT_HYDRATED) return
@@ -63,6 +75,7 @@ class UptimeLedger @Inject constructor(
                 totalMs.set(sp.getLong(KEY_TOTAL_MS, 0L))
                 anchorRealtimeMs.set(sp.getLong(KEY_ANCHOR_REALTIME_MS, NO_ANCHOR))
                 anchorBootIdMs.set(sp.getLong(KEY_ANCHOR_BOOT_ID_MS, 0L))
+                anchorBootCount.set(sp.getInt(KEY_ANCHOR_BOOT_COUNT, -1))
             }
             if (armedAtMs.get() == NOT_HYDRATED) {
                 armedAtMs.set(sp.getLong(KEY_PROTECTION_ARMED_AT_MS, NO_ARM_STAMP))
@@ -78,27 +91,31 @@ class UptimeLedger @Inject constructor(
     fun currentUptimeMs(): Long = synchronized(this) {
         hydrate()
         val realtime = SystemClock.elapsedRealtime()
-        val boot = bootId(System.currentTimeMillis(), realtime)
+        val wall = System.currentTimeMillis()
+        val bootCount = readBootCount()
+        val boot = bootId(wall, realtime)
         val storedTotal = totalMs.get()
         val storedAnchor = anchorRealtimeMs.get()
         val storedBoot = anchorBootIdMs.get()
+        val storedBootCount = anchorBootCount.get()
 
-        val accrued = when {
-            // Never anchored (fresh install or first read of a new epoch): this boot counts.
-            storedAnchor == NO_ANCHOR -> realtime
-            // Chain intact: same boot identity and elapsedRealtime still moving forward.
-            storedBoot == boot && realtime >= storedAnchor -> realtime - storedAnchor
-            // Rebooted or clock moved: credit one capped step, never the unverifiable gap.
-            else -> Timings.UPTIME_LEDGER_MAX_STEP_MS.coerceAtMost(realtime.coerceAtLeast(0L))
-        }
+        val result = UptimeLedgerPolicy.computeAccrual(
+            storedAnchorRealtimeMs = storedAnchor,
+            storedAnchorBootIdMs = storedBoot,
+            storedAnchorBootCount = storedBootCount,
+            currentRealtimeMs = realtime,
+            currentWallMs = wall,
+            currentBootCount = bootCount,
+            maxRebootCreditMs = Timings.UPTIME_LEDGER_MAX_STEP_MS,
+            persistStepMs = Timings.UPTIME_LEDGER_PERSIST_STEP_MS
+        )
 
-        val total = storedTotal + accrued
-        val reanchored = storedAnchor == NO_ANCHOR || storedBoot != boot ||
-            accrued >= Timings.UPTIME_LEDGER_PERSIST_STEP_MS
-        if (reanchored) {
+        val total = storedTotal + result.accruedMs
+        if (result.shouldReanchor) {
             totalMs.set(maxOf(total, storedTotal))
             anchorRealtimeMs.set(realtime)
             anchorBootIdMs.set(boot)
+            anchorBootCount.set(bootCount)
             persistLedger()
         }
         total
@@ -148,12 +165,50 @@ class UptimeLedger @Inject constructor(
         }
     }
 
+    fun recordPendingChangeDelay(changeId: Long, delayMs: Long) {
+        if (delayMs <= 0L) return
+        val targetUptime = currentUptimeMs() + delayMs
+        try {
+            dePrefs.edit().putLong(KEY_PENDING_PREFIX + changeId, targetUptime).apply()
+        } catch (e: Exception) {
+            Log.w(TAG, "UptimeLedger pending target persist failed: ${e.message}")
+        }
+    }
+
+    fun isPendingChangeMonotonicallyDue(changeId: Long, fallbackDelayMs: Long): Boolean {
+        val key = KEY_PENDING_PREFIX + changeId
+        val target = try {
+            dePrefs.getLong(key, NOT_HYDRATED)
+        } catch (_: Exception) {
+            NOT_HYDRATED
+        }
+        val now = currentUptimeMs()
+        if (target == NOT_HYDRATED) {
+            // Pre-existing change before monotonic tracking: pin remaining delay now (fail closed).
+            if (fallbackDelayMs > 0L) {
+                recordPendingChangeDelay(changeId, fallbackDelayMs)
+                return false
+            }
+            return true
+        }
+        return now >= target
+    }
+
+    fun clearPendingChangeDelay(changeId: Long) {
+        try {
+            dePrefs.edit().remove(KEY_PENDING_PREFIX + changeId).apply()
+        } catch (e: Exception) {
+            Log.w(TAG, "UptimeLedger pending target clear failed: ${e.message}")
+        }
+    }
+
     private fun persistLedger() {
         try {
             dePrefs.edit()
                 .putLong(KEY_TOTAL_MS, totalMs.get())
                 .putLong(KEY_ANCHOR_REALTIME_MS, anchorRealtimeMs.get())
                 .putLong(KEY_ANCHOR_BOOT_ID_MS, anchorBootIdMs.get())
+                .putInt(KEY_ANCHOR_BOOT_COUNT, anchorBootCount.get())
                 .apply()
         } catch (e: Exception) {
             Log.w(TAG, "UptimeLedger persist failed: ${e.message}")
@@ -181,6 +236,11 @@ class UptimeLedger @Inject constructor(
 
         /** Boot identity (wall clock at boot) paired with the anchor. */
         const val KEY_ANCHOR_BOOT_ID_MS = "uptime_ledger_anchor_boot_id"
+
+        /** OS boot count paired with the anchor. */
+        const val KEY_ANCHOR_BOOT_COUNT = "uptime_ledger_anchor_boot_count"
+
+        private const val KEY_PENDING_PREFIX = "pending_uptime_target_"
 
         /** Ledger total at the instant the timed uninstall lock was armed. */
         const val KEY_PROTECTION_ARMED_AT_MS = "protection_uptime_at_arm_ms"

@@ -20,7 +20,8 @@ private val ISO_DATE_REGEX = Regex("""\d{4}-\d{2}-\d{2}""")
 
 @Singleton
 class OnboardingPreferences @Inject constructor(
-    private val core: PreferencesCore
+    private val core: PreferencesCore,
+    private val uptimeLedger: UptimeLedger
 ) {
     private val dataStore = core.dataStore
     private val syncPrefs get() = core.syncPrefs
@@ -166,33 +167,34 @@ class OnboardingPreferences @Inject constructor(
     }
 
     fun getSupportCooldownRemainingSeconds(): Long {
-        val until = syncPrefs.getLong("support_cooldown_until_ms", 0L)
-        val now = System.currentTimeMillis()
-        return if (until > now) (until - now + 999L) / 1000L else 0L
+        val untilUptime = syncPrefs.getLong("support_cooldown_until_ms", 0L)
+        if (untilUptime <= 0L) return 0L
+        val nowUptime = uptimeLedger.currentUptimeMs()
+        return if (untilUptime > nowUptime) (untilUptime - nowUptime + 999L) / 1000L else 0L
     }
 
     fun recordSupportCodeWrongAttempt(): Long {
         val attempts = syncPrefs.getInt("support_wrong_attempts", 0) + 1
-        var cooldownUntil = syncPrefs.getLong("support_cooldown_until_ms", 0L)
+        var cooldownUntilUptime = syncPrefs.getLong("support_cooldown_until_ms", 0L)
+        val nowUptime = uptimeLedger.currentUptimeMs()
         if (attempts >= 5) {
-            cooldownUntil = System.currentTimeMillis() + 60_000L
+            cooldownUntilUptime = nowUptime + 60_000L
         }
         syncPrefs.edit()
             .putInt("support_wrong_attempts", attempts)
-            .putLong("support_cooldown_until_ms", cooldownUntil)
+            .putLong("support_cooldown_until_ms", cooldownUntilUptime)
             .apply()
         prefScope.launch {
             try {
                 dataStore.edit {
                     it[PreferenceKeys.SUPPORT_WRONG_ATTEMPTS] = attempts
-                    it[PreferenceKeys.SUPPORT_COOLDOWN_UNTIL_MS] = cooldownUntil
+                    it[PreferenceKeys.SUPPORT_COOLDOWN_UNTIL_MS] = cooldownUntilUptime
                 }
             } catch (e: Exception) {
                 android.util.Log.d("OnboardingPrefs", "Failed to update wrong attempts: ${e.message}")
             }
         }
-        val now = System.currentTimeMillis()
-        return if (cooldownUntil > now) (cooldownUntil - now + 999L) / 1000L else 0L
+        return if (cooldownUntilUptime > nowUptime) (cooldownUntilUptime - nowUptime + 999L) / 1000L else 0L
     }
 
     fun resetSupportCodeWrongAttempts() {

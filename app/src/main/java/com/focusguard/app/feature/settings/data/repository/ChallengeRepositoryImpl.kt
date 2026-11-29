@@ -1,8 +1,10 @@
 package com.focusguard.app.feature.settings.data.repository
 
 import android.util.Log
+import com.focusguard.app.blockers.TimeTamperGuard
 import com.focusguard.app.core.database.dao.PendingChangeDao
 import com.focusguard.app.core.database.dao.SecurityEventDao
+import com.focusguard.app.core.datastore.UptimeLedger
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.database.entity.EventType
@@ -53,6 +55,7 @@ class ChallengeRepositoryImpl @Inject constructor(
     private val distractionFeedRepository: DistractionFeedRepositoryImpl,
     private val overlaySettingsRepository: OverlaySettingsRepositoryImpl,
     private val ceStorageGate: CeStorageGate,
+    private val uptimeLedger: UptimeLedger,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
     private val repoScope = CoroutineScope(SupervisorJob() + ioDispatcher)
@@ -103,16 +106,24 @@ class ChallengeRepositoryImpl @Inject constructor(
         ChallengeSettings(type, sentence, hours, active)
     }
 
+    private fun isPendingChangeDueNow(change: PendingChangeEntity, nowWallMs: Long): Boolean {
+        val applyAt = change.scheduledApplyAt ?: return false
+        if (applyAt > nowWallMs) return false
+        if (TimeTamperGuard.isTampered()) return false
+        val delayMs = (applyAt - change.requestedAt).coerceAtLeast(0L)
+        return uptimeLedger.isPendingChangeMonotonicallyDue(change.id, delayMs)
+    }
+
     val pendingChanges: Flow<List<PendingChangeEntity>> = pendingChangeDao.watchPendingChanges()
         .transform { list ->
             val now = System.currentTimeMillis()
-            val due = list.filter { it.scheduledApplyAt != null && it.scheduledApplyAt <= now }
+            val due = list.filter { isPendingChangeDueNow(it, now) }
             if (due.isNotEmpty()) {
                 repoScope.launch {
                     reconcilePendingChanges()
                 }
             }
-            emit(list.filter { it.scheduledApplyAt == null || it.scheduledApplyAt > now })
+            emit(list.filter { !isPendingChangeDueNow(it, now) })
         }
 
     // ── Challenge Preferences ──
@@ -129,16 +140,20 @@ class ChallengeRepositoryImpl @Inject constructor(
         targetPayload: String? = null,
         scheduledApplyAt: Long? = null
     ): PendingChangeEntity = withContext(ioDispatcher) {
+        val requestedAt = System.currentTimeMillis()
         val entity = PendingChangeEntity(
             changeType = changeType,
             targetId = targetId,
             targetName = targetName,
             targetPayload = targetPayload,
-            requestedAt = System.currentTimeMillis(),
+            requestedAt = requestedAt,
             scheduledApplyAt = scheduledApplyAt,
             status = PendingStatus.PENDING
         )
         val id = pendingChangeDao.insert(entity)
+        if (scheduledApplyAt != null) {
+            uptimeLedger.recordPendingChangeDelay(id, (scheduledApplyAt - requestedAt).coerceAtLeast(0L))
+        }
         entity.copy(id = id)
     }
 
@@ -221,6 +236,7 @@ class ChallengeRepositoryImpl @Inject constructor(
 
             pendingChangeDao.updateStatus(pendingChange.id, PendingStatus.APPLIED)
             pendingChangeDao.deleteById(pendingChange.id)
+            uptimeLedger.clearPendingChangeDelay(pendingChange.id)
             logEvent(EventType.APP_UNBLOCKED, "Pending change applied: ${pendingChange.changeType} on ${pendingChange.targetName}")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to apply pending change: ${e.message}", e)
@@ -229,13 +245,15 @@ class ChallengeRepositoryImpl @Inject constructor(
 
     suspend fun cancelPendingChange(id: Long) = withContext(ioDispatcher) {
         pendingChangeDao.deleteById(id)
+        uptimeLedger.clearPendingChangeDelay(id)
         logEvent(EventType.APP_BLOCKED, "Pending change cancelled (id=$id)")
     }
 
     suspend fun reconcilePendingChanges() = withContext(ioDispatcher) {
         val now = System.currentTimeMillis()
         val dueList = pendingChangeDao.getDuePendingChanges(now)
-        Log.i(TAG, "Reconciling pending changes: found ${dueList.size} due changes")
+            .filter { isPendingChangeDueNow(it, now) }
+        Log.i(TAG, "Reconciling pending changes: found ${dueList.size} monotonically due changes")
         for (change in dueList) {
             applyPendingChange(change)
         }

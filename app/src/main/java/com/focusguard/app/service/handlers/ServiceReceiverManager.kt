@@ -43,7 +43,11 @@ class ServiceReceiverManager @Inject constructor(
 
     private val timeChangeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            com.focusguard.app.blockers.TimeTamperGuard.onSystemTimeOrTimeZoneChanged()
+            val isTzOnly = intent?.action == Intent.ACTION_TIMEZONE_CHANGED
+            com.focusguard.app.blockers.TimeTamperGuard.onSystemTimeOrTimeZoneChanged(
+                context = context,
+                isTimeZoneOnly = isTzOnly
+            )
         }
     }
     private var isTimeReceiverRegistered = false
@@ -57,6 +61,7 @@ class ServiceReceiverManager @Inject constructor(
      * and Direct Boot checks begin.
      */
     fun registerEarlyReceivers(context: Context) {
+        com.focusguard.app.blockers.TimeTamperGuard.init(context)
         if (!isTimeReceiverRegistered) {
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_TIME_CHANGED)
