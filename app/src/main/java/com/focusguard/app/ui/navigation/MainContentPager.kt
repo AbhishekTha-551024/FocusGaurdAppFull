@@ -27,6 +27,7 @@ import com.focusguard.app.feature.mindful.ui.MindfulAppsViewModel
 import com.focusguard.app.feature.schedules.ui.ScheduleViewModel
 import com.focusguard.app.feature.settings.ui.SettingsScreen
 import com.focusguard.app.feature.settings.ui.SettingsViewModel
+import com.focusguard.app.feature.settings.ui.subpages.SettingsSubPage
 import com.focusguard.app.feature.timelimits.ui.TimeLimitViewModel
 import com.focusguard.app.ui.block.BlockParentScreen
 import com.focusguard.app.ui.limits.LimitsParentScreen
@@ -50,6 +51,7 @@ fun MainContentPager(
     onNavigateToOemGuidance: () -> Unit,
     onNavigateToTab: (Int, Int) -> Unit,
     onNavigateToSettings: () -> Unit,
+    onOpenSettingsSubPage: (SettingsSubPage) -> Unit,
     onRequireSignIn: (String, () -> Unit) -> Unit
 ) {
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
@@ -135,13 +137,6 @@ fun MainContentPager(
                                 settingsViewModel.toggleAutoBlockNewApps(enable)
                             }
                         },
-                        onPickWallpaper = { uri -> settingsViewModel.saveWallpaperFromUri(uri) },
-                        onClearWallpaper = { settingsViewModel.clearWallpaper() },
-                        onSetPreset = { id -> settingsViewModel.setPreset(id) },
-                        onSetDimAlpha = { alpha -> settingsViewModel.setDimAlpha(alpha) },
-                        onSetCustomBlockMessage = { msg -> settingsViewModel.setCustomBlockMessage(msg) },
-                        onSetBlockCountdownSeconds = { sec -> settingsViewModel.setBlockCountdownSeconds(sec) },
-                        onPreviewOverlay = { settingsViewModel.previewOverlay() },
                         onRequestRemoveChallenge = { settingsViewModel.requestRemoveChallenge() },
                         onRequestChangeChallenge = { type, sentence, delay ->
                             if (type == ChallengeType.PARTNER) {
@@ -250,6 +245,7 @@ fun MainContentPager(
                 MainTab.SETTINGS -> {
                     SettingsScreen(
                         uiState = settingsState,
+                        onOpenSubPage = onOpenSettingsSubPage,
                         onRequestChangeChallenge = { type, sentence, hours ->
                             if (type == ChallengeType.PARTNER) {
                                 onRequireSignIn("Accountability Challenge") {
