@@ -36,9 +36,13 @@ import com.focusguard.app.R
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.domain.model.BlockOverlayModel
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+
 /**
- * Center stack of the block overlay showing WHAT was blocked, WHERE/WHY, NEXT STEP,
+ * Center stack of the block overlay showing WHAT was blocked, rationale,
  * and an expandable "Why am I seeing this?" structured details card.
+ * Respects OverlayAppearance controls (showMessage, showDetails).
  */
 @Composable
 internal fun BlockOverlayCenter(
@@ -52,12 +56,18 @@ internal fun BlockOverlayCenter(
 ) {
     var detailsExpanded by remember(revision) { mutableStateOf(false) }
     val c = FocusTheme.colors
+    val titleText = model.title.resolve()
+    val summaryText = model.summary.resolve()
+    val fullA11yDescription = "$titleText. $summaryText"
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp)
+        verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 18.dp),
+        modifier = Modifier.semantics {
+            contentDescription = fullA11yDescription
+        }
     ) {
-        // Category Pill
+        // Category & App Indicator Pill
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = accentColor.copy(alpha = 0.16f),
@@ -90,127 +100,107 @@ internal fun BlockOverlayCenter(
             accentColor = accentColor
         )
 
-        // WHAT + WHERE/WHY
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 8.dp)
-        ) {
-            Text(
-                text = model.title.resolve(),
-                color = c.textPrimary,
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                lineHeight = 27.sp
-            )
-
-            Text(
-                text = model.summary.resolve(),
-                color = c.textSecondary,
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center,
-                lineHeight = 20.sp
-            )
-        }
-
-        // NEXT STEP Callout
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = c.surface2,
-            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+        // Block Message (Title + Summary) - conditionally rendered per appearance policy
+        if (model.appearance.showMessage) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 12.dp)
             ) {
                 Text(
-                    text = "${stringResource(R.string.block_next_prefix)} ${model.nextStep.resolve()}",
+                    text = titleText,
                     color = c.textPrimary,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
-                    lineHeight = 18.sp,
-                    modifier = Modifier.fillMaxWidth()
+                    lineHeight = 27.sp
+                )
+
+                Text(
+                    text = summaryText,
+                    color = c.textSecondary,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 20.sp
                 )
             }
         }
 
-        // Expandable "Why am I seeing this?"
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier
-                    .clickable { detailsExpanded = !detailsExpanded }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
+        // Expandable "Why am I seeing this?" - conditionally rendered per appearance policy
+        if (model.appearance.showDetails && model.detailLines.isNotEmpty()) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = stringResource(
-                        if (detailsExpanded) R.string.block_hide_details
-                        else R.string.block_why_seeing_this
-                    ),
-                    color = c.textMuted,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Icon(
-                    painter = painterResource(id = if (detailsExpanded) FgIcons.ChevronUp else FgIcons.ChevronDown),
-                    contentDescription = null,
-                    tint = c.textMuted,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-
-            AnimatedVisibility(
-                visible = detailsExpanded,
-                enter = expandVertically(),
-                exit = shrinkVertically()
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = c.surface1,
-                    border = BorderStroke(1.dp, c.borderSubtle),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp)
+                        .clickable { detailsExpanded = !detailsExpanded }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    Text(
+                        text = stringResource(
+                            if (detailsExpanded) R.string.block_hide_details
+                            else R.string.block_why_seeing_this
+                        ),
+                        color = c.textMuted,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Icon(
+                        painter = painterResource(id = if (detailsExpanded) FgIcons.ChevronUp else FgIcons.ChevronDown),
+                        contentDescription = null,
+                        tint = c.textMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = detailsExpanded,
+                    enter = expandVertically(),
+                    exit = shrinkVertically()
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = c.surface1,
+                        border = BorderStroke(1.dp, c.borderSubtle),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
                     ) {
-                        model.detailLines.forEachIndexed { index, line ->
-                            if (index > 0) {
-                                HorizontalDivider(
-                                    color = c.divider,
-                                    thickness = 0.5.dp
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Text(
-                                    text = line.label.resolve(),
-                                    color = c.textMuted,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.padding(end = 12.dp)
-                                )
-                                Text(
-                                    text = line.value.resolve(),
-                                    color = c.textPrimary,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    textAlign = TextAlign.End,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
+                        Column(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            model.detailLines.forEachIndexed { index, line ->
+                                if (index > 0) {
+                                    HorizontalDivider(
+                                        color = c.divider,
+                                        thickness = 0.5.dp
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Text(
+                                        text = line.label.resolve(),
+                                        color = c.textMuted,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.padding(end = 12.dp)
+                                    )
+                                    Text(
+                                        text = line.value.resolve(),
+                                        color = c.textPrimary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        textAlign = TextAlign.End,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                }
                             }
                         }
                     }

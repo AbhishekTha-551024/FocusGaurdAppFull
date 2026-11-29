@@ -46,21 +46,20 @@ internal object OverlayWindowHelper {
 
     fun buildStandardOverlayContent(
         stateFlow: StateFlow<ActiveBlockOverlayState?>,
-        wallpaperBitmapProvider: () -> Bitmap?,
+        wallpaperSnapshotFlow: StateFlow<Bitmap?>,
         presetIdProvider: () -> Int,
         dimAlphaProvider: () -> Float,
-        onDismiss: () -> Unit,
-        onGoBack: () -> Unit
+        onDismiss: () -> Unit
     ): @Composable () -> Unit = {
         val activeState by stateFlow.collectAsState()
+        val liveWallpaper by wallpaperSnapshotFlow.collectAsState()
         activeState?.let { state ->
             BlockOverlayContent(
                 activeState = state,
-                wallpaperBitmap = wallpaperBitmapProvider(),
+                wallpaperBitmap = liveWallpaper,
                 presetId = presetIdProvider(),
                 dimAlpha = dimAlphaProvider(),
-                onDismiss = onDismiss,
-                onGoBack = onGoBack
+                onDismiss = onDismiss
             )
         }
     }
