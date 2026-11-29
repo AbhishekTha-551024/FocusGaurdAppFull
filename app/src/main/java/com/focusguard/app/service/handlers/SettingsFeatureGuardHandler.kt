@@ -23,6 +23,8 @@ class SettingsFeatureGuardHandler @Inject constructor(
     private val repository: FocusGuardRepository,
     private val sessionBlockManager: SessionBlockManager
 ) {
+    @Volatile
+    var debugBypassDevOptions: Boolean = false
 
     fun process(
         rootNode: AccessibilityNodeInfo?,
@@ -102,7 +104,9 @@ class SettingsFeatureGuardHandler @Inject constructor(
             visibleText = visibleText,
             targetsFocusGuard = SafeNodeUtils.containsTargetText(visibleText),
             isProtectionActive = protectionWanted || sessionBlockManager.isSessionCurrentlyActive(),
-            isStrictModeActive = isStrictMode
+            isStrictModeActive = isStrictMode,
+            isDebugBuild = com.focusguard.app.BuildConfig.DEBUG,
+            debugBypassDevOptions = com.focusguard.app.BuildConfig.DEBUG && debugBypassDevOptions
         )
         if (featureMatch != SettingsFeatureGuardMatch.NONE) {
             Log.w(TAG, "GUARDING Settings feature ($featureMatch) on $pkg - $className")

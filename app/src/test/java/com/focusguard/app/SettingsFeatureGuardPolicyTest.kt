@@ -87,4 +87,45 @@ class SettingsFeatureGuardPolicyTest {
             SettingsTamperPolicy.classifyClickedAction(true, "com.android.settings:id/clear_data", false)
         )
     }
+
+    @Test
+    fun `S5 developer options guarded in strict mode and release variant never allows bypass`() {
+        // Guarded in strict mode
+        assertEquals(
+            SettingsFeatureGuardMatch.DEVELOPER_OPTIONS_SETTINGS,
+            SettingsFeatureGuardPolicy.evaluate(
+                className = "com.android.settings.Settings\$DevelopmentSettingsDashboardActivity",
+                visibleText = "Developer options",
+                targetsFocusGuard = false,
+                isProtectionActive = true,
+                isStrictModeActive = true,
+                isDebugBuild = false,
+                debugBypassDevOptions = true // Release ignores bypass!
+            )
+        )
+        // Debug-only kill switch works ONLY when isDebugBuild == true
+        assertEquals(
+            SettingsFeatureGuardMatch.NONE,
+            SettingsFeatureGuardPolicy.evaluate(
+                className = "com.android.settings.Settings\$DevelopmentSettingsDashboardActivity",
+                visibleText = "Developer options",
+                targetsFocusGuard = false,
+                isProtectionActive = true,
+                isStrictModeActive = true,
+                isDebugBuild = true,
+                debugBypassDevOptions = true
+            )
+        )
+        // Not guarded when strict mode is OFF
+        assertEquals(
+            SettingsFeatureGuardMatch.NONE,
+            SettingsFeatureGuardPolicy.evaluate(
+                className = "com.android.settings.Settings\$DevelopmentSettingsDashboardActivity",
+                visibleText = "Developer options",
+                targetsFocusGuard = false,
+                isProtectionActive = false,
+                isStrictModeActive = false
+            )
+        )
+    }
 }

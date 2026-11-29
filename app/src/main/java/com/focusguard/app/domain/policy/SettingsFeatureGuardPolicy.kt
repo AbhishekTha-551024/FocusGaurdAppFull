@@ -3,6 +3,7 @@ package com.focusguard.app.domain.policy
 enum class SettingsFeatureGuardMatch {
     NONE,
     DATE_TIME_SETTINGS,
+    DEVELOPER_OPTIONS_SETTINGS,
     SPECIAL_APP_ACCESS_FOCUSGUARD,
     USERS_OR_RESET_OR_DEFAULT_HOME
 }
@@ -74,15 +75,47 @@ object SettingsFeatureGuardPolicy {
         "إعادة ضبط المصنع"
     )
 
+    private val DEVELOPER_OPTIONS_CLASSES = listOf(
+        "DevelopmentSettings",
+        "WirelessDebugging",
+        "AdbSettings"
+    )
+
+    private val DEVELOPER_OPTIONS_TEXTS = listOf(
+        "developer options",
+        "usb debugging",
+        "wireless debugging",
+        "disable permission monitoring",
+        "विकासकर्ता विकल्प",
+        "यूएसबी डीबगिंग",
+        "वायरलेस डीबगिंग",
+        "خيارات المطور",
+        "تصحيح أخطاء usb",
+        "تصحيح الأخطاء اللاسلكي"
+    )
+
     fun evaluate(
         className: String,
         visibleText: String,
         targetsFocusGuard: Boolean,
         isProtectionActive: Boolean,
-        isStrictModeActive: Boolean
+        isStrictModeActive: Boolean,
+        isDebugBuild: Boolean = false,
+        debugBypassDevOptions: Boolean = false
     ): SettingsFeatureGuardMatch {
         if (!isProtectionActive && !isStrictModeActive) return SettingsFeatureGuardMatch.NONE
         val lowerText = visibleText.lowercase()
+
+        // S5: Developer options / USB debugging / Wireless debugging (strict mode only;
+        // debug-only kill switch is stripped in release builds when isDebugBuild == false).
+        val effectiveDevBypass = isDebugBuild && debugBypassDevOptions
+        if (isStrictModeActive && !effectiveDevBypass) {
+            if (DEVELOPER_OPTIONS_CLASSES.any { className.contains(it, ignoreCase = true) } ||
+                DEVELOPER_OPTIONS_TEXTS.any { lowerText.contains(it) }
+            ) {
+                return SettingsFeatureGuardMatch.DEVELOPER_OPTIONS_SETTINGS
+            }
+        }
 
         // T9: Date & Time guarded in strict mode only
         if (isStrictModeActive) {
