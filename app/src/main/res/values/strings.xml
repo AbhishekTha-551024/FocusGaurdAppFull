@@ -474,4 +474,16 @@
     <string name="overlay_preview_wallpaper_desc">Selected overlay background preview</string>
     <string name="overlay_preview_badge">FocusGuard · Preview</string>
     <string name="overlay_preview_sample_summary">Distracting app paused to protect your focus.</string>
+
+    <!-- Countdown dialogs (kept as modals) -->
+    <string name="overlay_countdown_dialog_title">Auto-dismiss Timing</string>
+    <string name="overlay_countdown_dialog_body">Choose how many seconds the overlay stays on screen before it closes automatically.</string>
+    <string name="overlay_countdown_increase_title">Increase Countdown?</string>
+    <string name="overlay_countdown_increase_body">Raising the timeout from %1$s to %2$s gives you more time to dismiss the overlay, which may reduce focus friction.</string>
+    <string name="overlay_countdown_increase_body_challenge">Raising the timeout from %1$s to %2$s while a Challenge is active means the overlay will stay longer. Your partner\'s verification is still required.</string>
+    <string name="overlay_countdown_increase_confirm">Yes, increase</string>
+
+    <!-- Common actions (supplemental) -->
+    <string name="common_apply">Apply</string>
+    <string name="common_cancel">Cancel</string>
 </resources>
