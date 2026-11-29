@@ -59,6 +59,15 @@ class NewAppInstallReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         receiverScope.launch {
             try {
+                // D5: Verify the package is actually installed in PackageManager before mutating state
+                // so a crafted external broadcast cannot spoof a non-existent package.
+                val appInfo = try {
+                    context.packageManager.getApplicationInfo(installedPackageName, 0)
+                } catch (_: Exception) {
+                    Log.w(TAG, "Ignoring PACKAGE_ADDED for non-installed package: $installedPackageName")
+                    return@launch
+                }
+
                 // Clear any stale review state for this newly installed package
                 appBlockingRepository.clearAppReviewed(installedPackageName)
 
@@ -67,8 +76,7 @@ class NewAppInstallReceiver : BroadcastReceiver() {
 
                 if (isEnabled) {
                     val appName = try {
-                        val pm = context.packageManager
-                        pm.getApplicationLabel(pm.getApplicationInfo(installedPackageName, 0)).toString()
+                        context.packageManager.getApplicationLabel(appInfo).toString()
                     } catch (e: Exception) {
                         installedPackageName
                     }

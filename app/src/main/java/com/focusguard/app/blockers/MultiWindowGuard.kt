@@ -72,8 +72,6 @@ object MultiWindowGuard {
         // In Deep Focus, FocusGuard's own UI paired in split-screen with any other app IS multi-window!
         val distinctAppPackages = HashSet<String>()
         for (w in applicationWindows) {
-            val parent = try { w.parent } catch (_: Exception) { null }
-            if (parent != null) continue
             val rootNode = try { w.root } catch (_: Exception) { null }
             val pkg = try { rootNode?.packageName?.toString() } catch (_: Exception) { null }
             SafeNodeUtils.safeRecycle(rootNode)

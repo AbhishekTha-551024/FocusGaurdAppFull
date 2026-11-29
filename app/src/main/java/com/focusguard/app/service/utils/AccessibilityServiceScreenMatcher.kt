@@ -61,7 +61,8 @@ object AccessibilityServiceScreenMatcher {
         "फ़ोर्स स्टॉप",
         "forcer l'arrêt",
         "forzar detención",
-        "erzwungenes beenden"
+        "erzwungenes beenden",
+        "إيقاف إجباري"
     )
 
     private val LIST_PAGE_EXCLUSIONS = listOf(
@@ -94,7 +95,8 @@ object AccessibilityServiceScreenMatcher {
         "डाउनलोड की गई सेवाएं",
         "servicios descargados",
         "services téléchargés",
-        "heruntergeladene dienste"
+        "heruntergeladene dienste",
+        "الخدمات التي تم تنزيلها"
     )
 
     private val DETAIL_CONTEXT_CUES = listOf(
@@ -112,7 +114,9 @@ object AccessibilityServiceScreenMatcher {
         "utiliser",
         "dienst verwenden",
         "gunakan layanan",
-        "aktifkan"
+        "aktifkan",
+        "استخدام الخدمة",
+        "اختصار"
     )
 
     fun isFocusGuardServiceDetailScreen(

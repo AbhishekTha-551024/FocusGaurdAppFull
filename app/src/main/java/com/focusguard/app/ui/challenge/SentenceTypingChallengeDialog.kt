@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -49,7 +50,7 @@ fun SentenceTypingChallengeDialog(
     onConfirm: () -> Unit,
     onCancel: () -> Unit
 ) {
-    var activeSentence   by remember {
+    var activeSentence   by rememberSaveable {
         mutableStateOf(
             if (targetSentence.trim().length >= 500) {
                 CommitmentChallengeGenerator.ensureMinLengthAndSymbols(targetSentence)
@@ -58,12 +59,12 @@ fun SentenceTypingChallengeDialog(
             }
         )
     }
-    var timerStarted     by remember { mutableStateOf(false) }
-    var secondsLeft      by remember { mutableIntStateOf(CHALLENGE_TOTAL_SECONDS) }
-    var isPenaltyActive  by remember { mutableStateOf(false) }
-    var penaltyLeft      by remember { mutableIntStateOf(0) }
-    var typedText        by remember { mutableStateOf("") }
-    var previousLength   by remember { mutableIntStateOf(0) }
+    var timerStarted     by rememberSaveable { mutableStateOf(false) }
+    var secondsLeft      by rememberSaveable { mutableIntStateOf(CHALLENGE_TOTAL_SECONDS) }
+    var isPenaltyActive  by rememberSaveable { mutableStateOf(false) }
+    var penaltyLeft      by rememberSaveable { mutableIntStateOf(0) }
+    var typedText        by rememberSaveable { mutableStateOf("") }
+    var previousLength   by rememberSaveable { mutableIntStateOf(0) }
     val isExactMatch     = typedText.trim() == activeSentence.trim()
     val haptic           = LocalHapticFeedback.current
 

@@ -8,6 +8,8 @@ import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.domain.model.ClonerDetectionSource
 import com.focusguard.app.domain.model.TriggerAppInfo
+import com.focusguard.app.domain.policy.SettingsFeatureGuardMatch
+import com.focusguard.app.domain.policy.SettingsFeatureGuardPolicy
 import com.focusguard.app.utils.SafeNodeUtils
 import java.util.ArrayDeque
 import javax.inject.Inject
@@ -91,6 +93,27 @@ class SettingsFeatureGuardHandler @Inject constructor(
                     return true
                 }
             }
+        }
+
+        val visibleText = SafeNodeUtils.extractScreenTextFast(rootNode)
+        val isStrictMode = repository.isFastChallengeActive() || protectionWanted
+        val featureMatch = SettingsFeatureGuardPolicy.evaluate(
+            className = className,
+            visibleText = visibleText,
+            targetsFocusGuard = SafeNodeUtils.containsTargetText(visibleText),
+            isProtectionActive = protectionWanted || sessionBlockManager.isSessionCurrentlyActive(),
+            isStrictModeActive = isStrictMode
+        )
+        if (featureMatch != SettingsFeatureGuardMatch.NONE) {
+            Log.w(TAG, "GUARDING Settings feature ($featureMatch) on $pkg - $className")
+            onHandleSecurityTamper(
+                BlockReason.SettingsTamper.HideAppsBlocked(
+                    sourceApp = TriggerAppInfo(pkg, getCachedAppLabel(pkg)),
+                    inSystemSettings = true
+                ),
+                null
+            )
+            return true
         }
 
         return false
