@@ -45,6 +45,8 @@ class FocusGuardPreferences @Inject constructor(
         val overlayWallpaperPath: String = "",
         val overlayPresetId: Int = 0,
         val overlayDimAlpha: Float = 0.55f,
+        val showBlockMessage: Boolean = true,
+        val showBlockDetails: Boolean = true,
         val customBlockMessage: String = "",
         val blockCountdownSeconds: Int = 5
     )
@@ -58,6 +60,8 @@ class FocusGuardPreferences @Inject constructor(
     val overlayWallpaperPath: Flow<String> get() = overlay.overlayWallpaperPath
     val overlayPresetId: Flow<Int> get() = overlay.overlayPresetId
     val overlayDimAlpha: Flow<Float> get() = overlay.overlayDimAlpha
+    val showBlockMessage: Flow<Boolean> get() = overlay.showBlockMessage
+    val showBlockDetails: Flow<Boolean> get() = overlay.showBlockDetails
     val isUninstallProtectionEnabled: Flow<Boolean> get() = protection.isUninstallProtectionEnabled
     val uninstallProtectionExpiryTimestamp: Flow<Long> get() = protection.uninstallProtectionExpiryTimestamp
     val uninstallProtectionDays: Flow<Int> get() = protection.uninstallProtectionDays
@@ -117,6 +121,8 @@ class FocusGuardPreferences @Inject constructor(
     val syncOverlayPresetId: Int get() = overlay.syncOverlayPresetId
     val syncOverlayDimAlpha: Float get() = overlay.syncOverlayDimAlpha
     val syncOverlayWallpaperPath: String get() = overlay.syncOverlayWallpaperPath
+    val syncShowBlockMessage: Boolean get() = overlay.syncShowBlockMessage
+    val syncShowBlockDetails: Boolean get() = overlay.syncShowBlockDetails
     val syncBlockedAppsCount: Int get() = onboarding.syncBlockedAppsCount
     val syncBlockedKeywordsCount: Int get() = onboarding.syncBlockedKeywordsCount
     val syncActiveTimeLimitsCount: Int get() = onboarding.syncActiveTimeLimitsCount
@@ -152,6 +158,8 @@ class FocusGuardPreferences @Inject constructor(
     suspend fun setOverlayWallpaperPath(path: String) = overlay.setOverlayWallpaperPath(path)
     suspend fun setOverlayPresetId(id: Int) = overlay.setOverlayPresetId(id)
     suspend fun setOverlayDimAlpha(alpha: Float) = overlay.setOverlayDimAlpha(alpha)
+    suspend fun setShowBlockMessage(enabled: Boolean) = overlay.setShowBlockMessage(enabled)
+    suspend fun setShowBlockDetails(enabled: Boolean) = overlay.setShowBlockDetails(enabled)
     suspend fun clearOverlayWallpaper() = overlay.clearOverlayWallpaper()
     suspend fun startTimedUninstallProtection(days: Int) = protection.startTimedUninstallProtection(days)
     override suspend fun reArmRestoredTimedProtection(days: Int, expiryWallMs: Long, repinUptimeAnchor: Boolean) =
