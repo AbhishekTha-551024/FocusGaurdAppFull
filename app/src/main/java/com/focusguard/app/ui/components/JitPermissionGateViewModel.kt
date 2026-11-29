@@ -8,6 +8,7 @@ import com.focusguard.app.data.repository.PermissionStatusRepository
 import com.focusguard.app.domain.model.FocusFeature
 import com.focusguard.app.domain.model.GuardCapability
 import com.focusguard.app.domain.model.PermissionGateResult
+import com.focusguard.app.domain.policy.PermissionReGrantGrace
 import com.focusguard.app.domain.usecase.EvaluatePermissionGateUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +28,8 @@ data class JitGateUiState(
 class JitPermissionGateViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val permissionStatusRepository: PermissionStatusRepository,
-    private val evaluatePermissionGateUseCase: EvaluatePermissionGateUseCase
+    private val evaluatePermissionGateUseCase: EvaluatePermissionGateUseCase,
+    private val permissionReGrantGrace: PermissionReGrantGrace
 ) : ViewModel() {
 
     private companion object {
@@ -86,6 +88,7 @@ class JitPermissionGateViewModel @Inject constructor(
         permissionStatusRepository.refresh()
         val updated = evaluate(feature)
         if (updated is PermissionGateResult.Granted) {
+            permissionReGrantGrace.cancel()
             val action = pendingContinuation
             clearPending()
             if (action != null) {
@@ -101,6 +104,16 @@ class JitPermissionGateViewModel @Inject constructor(
     fun intentFor(capability: GuardCapability): Intent {
         val cm = permissionStatusRepository.capabilityManager
         return cm.getIntentForCapability(cm.toPlatformCapability(capability))
+    }
+
+    fun onGrantRequested(capability: GuardCapability) {
+        val result = _uiState.value.result as? PermissionGateResult.NeedsSettings ?: return
+        if (capability !in result.missing) return
+        if (capability == GuardCapability.ACCESSIBILITY ||
+            capability == GuardCapability.USAGE_ACCESS
+        ) {
+            permissionReGrantGrace.startGraceWindow()
+        }
     }
 
     fun appInfoIntent(): Intent = permissionStatusRepository.capabilityManager.getAppInfoIntent()

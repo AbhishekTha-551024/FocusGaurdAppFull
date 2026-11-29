@@ -103,7 +103,10 @@ fun JitPermissionGateSheet(
                             body = stringResource(R.string.jit_restricted_settings_body)
                         )
                         OutlinedButton(
-                            onClick = { context.startActivity(viewModel.appInfoIntent()) },
+                            onClick = {
+                                viewModel.onGrantRequested(GuardCapability.ACCESSIBILITY)
+                                context.startActivity(viewModel.appInfoIntent())
+                            },
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(stringResource(R.string.jit_open_app_info), color = c.warning)
@@ -112,6 +115,7 @@ fun JitPermissionGateSheet(
                     result.missing.forEach { cap ->
                         Button(
                             onClick = {
+                                viewModel.onGrantRequested(cap)
                                 if (cap == GuardCapability.NOTIFICATIONS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                     notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 } else {

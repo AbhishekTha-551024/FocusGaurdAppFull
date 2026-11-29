@@ -14,6 +14,7 @@ import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.domain.policy.AccessibilityDisableDecision
 import com.focusguard.app.domain.policy.AccessibilityDisablePolicy
 import com.focusguard.app.domain.policy.DeviceAdminDeactivationDecision
+import com.focusguard.app.domain.policy.PermissionReGrantGrace
 import com.focusguard.app.domain.policy.UninstallAttemptDecision
 import com.focusguard.app.domain.usecase.ShouldBlockAccessibilityDetailAccessUseCase
 import com.focusguard.app.domain.usecase.ShouldBlockDeviceAdminDeactivationUseCase
@@ -44,7 +45,8 @@ class SettingsEventHandler @Inject constructor(
     private val featureGuardHandler: SettingsFeatureGuardHandler,
     private val shouldBlockUninstallAttemptUseCase: ShouldBlockUninstallAttemptUseCase,
     private val shouldBlockDeviceAdminDeactivationUseCase: ShouldBlockDeviceAdminDeactivationUseCase,
-    private val shouldBlockAccessibilityDetailAccessUseCase: ShouldBlockAccessibilityDetailAccessUseCase
+    private val shouldBlockAccessibilityDetailAccessUseCase: ShouldBlockAccessibilityDetailAccessUseCase,
+    private val permissionReGrantGrace: PermissionReGrantGrace
 ) {
     private var lastSettingsContentScanTimestamp: Long = 0L
     private var lastSelfA11yContestTimestamp: Long = 0L
@@ -114,7 +116,9 @@ class SettingsEventHandler @Inject constructor(
         )
         val isFocusGuardA11yEnabled = AccessibilityStatusChecker.isAccessibilityConfiguredInSettings(service)
         val isAuthorizedTeardownNow = nowRealtime < FocusGuardAccessibilityService.authorizedAdminTeardownUntil
-        val isWithinGrace = !isOnboardingComplete || (nowRealtime < FocusGuardAccessibilityService.adminActivationAllowedUntil)
+        val isWithinGrace = !isOnboardingComplete ||
+                nowRealtime < FocusGuardAccessibilityService.adminActivationAllowedUntil ||
+                permissionReGrantGrace.isActive()
         val earlyA11yDecision = shouldBlockAccessibilityDetailAccessUseCase(
             isFocusGuardAccessibilityEnabled = isFocusGuardA11yEnabled,
             isFocusGuardServiceDetailScreen = isFocusGuardA11yDetail,

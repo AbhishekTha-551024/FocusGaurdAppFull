@@ -1,6 +1,6 @@
 package com.focusguard.app.domain.policy
 
-import com.focusguard.app.utils.SafeNodeUtils
+import com.focusguard.app.core.common.constants.OemPackages
 
 /**
  * Result of evaluating whether the current screen is a FocusGuard App-info or permission page
@@ -28,20 +28,8 @@ enum class AppInfoPermissionGuardMatch {
  * Pure-Kotlin structural policy that decides whether to block access to FocusGuard's own
  * App-info or permission-management pages in OS Settings and OEM permission managers.
  *
- * Key design decisions
- * --------------------
- * 1. STRUCTURAL FIRST: class-name matching is the primary signal – class names are robust to
- *    language, font scale, and display size.
- * 2. FocusGuard IDENTITY REQUIRED: a class-name match alone is NOT enough.  We also require
- *    FocusGuard's label or package id to appear in the visible node text, so we never
- *    false-positive on a neighbour app's identical-class page.
- * 3. OEM COVERAGE: matches Vivo/iQOO (VivoSubSettings), AOSP Settings, Google PermController,
- *    Xiaomi, Oppo/Realme, Samsung, OnePlus, and Huawei/Honor class patterns.
- * 4. RE-GRANT GRACE WINDOW: if the caller signals that the grace window is active (opened
- *    exclusively from FocusGuard's own JIT "Fix" button), the policy returns NONE so the user
- *    can re-grant a revoked permission without being trapped.
- * 5. NEVER BLOCKS OTHER APPS: visibility of the word "FocusGuard" / package id in the
- *    accessibility tree is a mandatory gating condition.
+ * Structural matching is preferred so language and font scale do not affect detection. The
+ * caller supplies the identity check from the accessibility tree, keeping this policy pure Kotlin.
  */
 object AppInfoPermissionGuardPolicy {
 
@@ -61,9 +49,15 @@ object AppInfoPermissionGuardPolicy {
         "UsageAccessDetails",
         "NotificationAccessDetails",
         "OverlaySettingsActivity",
+        "ManageOverlayPermission",
+        "ManageAppAllFilesAccess",
+        "ManageExternalStorage",
+        "AppPermissionDetails",
+        "AppPermissionFragment",
         "AppPermissionsFragment",
         "AppOpsDetails",
         "AppBatterySettings",
+        "Hibernation",
         // Samsung One UI
         "SamsungAccessibilitySettings",
         // Generic "permission" or "special access" detail fragments
@@ -83,35 +77,38 @@ object AppInfoPermissionGuardPolicy {
         "ApplicationDetail" // some OEM skins
     )
 
-    /**
-     * OEM / Google package prefixes/substrings whose events should be fed through this policy.
-     * Any package matching ONE of these triggers the structural check.
-     */
-    private val GUARDED_PACKAGE_SUBSTRINGS = listOf(
-        // Stock AOSP and Google
-        "com.android.settings",
+    private val GUARDED_PACKAGES = setOf(
+        OemPackages.SETTINGS,
         "com.google.android.permissioncontroller",
-        "com.android.permissioncontroller",
-        // Vivo / iQOO
-        "com.vivo.permissionmanager",
-        "com.vivo.imanager",
-        "com.vivo.abe",
-        "com.iqoo.secure",
-        // Xiaomi / MIUI / HyperOS
-        "com.miui.securitycenter",
-        "com.miui.securityadd",
-        // Oppo / ColorOS / Realme / Oplus
-        "com.coloros.safecenter",
-        "com.oppo.safe",
-        "com.oplus.safecenter",
-        // OnePlus / OxygenOS
-        "com.oneplus.security",
-        // Samsung / One UI
-        "com.samsung.android.lool",
-        "com.samsung.android.sm",
-        // Huawei / Honor / HarmonyOS
-        "com.huawei.systemmanager",
-        "com.hihonor.systemmanager"
+        "com.android.permissioncontroller"
+    ) + OemPackages.OEM_SECURITY_PACKAGES
+
+    private val APP_INFO_TEXT_CUES = listOf(
+        "app info",
+        "app details",
+        "application info",
+        "ऐप जानकारी",
+        "ऐप की जानकारी",
+        "अनुप्रयोग जानकारी"
+    )
+
+    private val SPECIAL_ACCESS_TEXT_CUES = listOf(
+        "display over other apps",
+        "appear on top",
+        "usage access",
+        "usage data access",
+        "notification access",
+        "install unknown apps",
+        "all files access",
+        "pause app activity if unused",
+        "special app access",
+        "अन्य ऐप्स के ऊपर दिखाएं",
+        "दूसरे ऐप्स के ऊपर दिखाएं",
+        "उपयोग डेटा एक्सेस",
+        "सूचनाओं तक पहुंच",
+        "विशेष ऐप एक्सेस",
+        "अज्ञात ऐप इंस्टॉल",
+        "सभी फ़ाइलों तक पहुंच"
     )
 
     // ── Public entry point ───────────────────────────────────────────────────────────────────────
@@ -130,36 +127,38 @@ object AppInfoPermissionGuardPolicy {
     fun evaluate(
         pkg: String,
         className: String,
-        visibleText: String,          // caller should pass SafeNodeUtils.extractScreenTextFast() output (already lowercase)
+        visibleText: String,
+        isFocusGuardIdentityVisible: Boolean,
         isProtectionActive: Boolean,
         isInReGrantGraceWindow: Boolean = false
     ): AppInfoPermissionGuardMatch {
         if (!isProtectionActive) return AppInfoPermissionGuardMatch.NONE
 
-        // 1. Quick package gate – skip unrelated packages entirely
         val lowerPkg = pkg.lowercase()
-        val isGuardedPackage = GUARDED_PACKAGE_SUBSTRINGS.any { lowerPkg.contains(it) }
+        val isGuardedPackage = GUARDED_PACKAGES.any {
+            lowerPkg == it || lowerPkg.startsWith("$it.")
+        }
         if (!isGuardedPackage) return AppInfoPermissionGuardMatch.NONE
 
-        // 2. FocusGuard identity check – REQUIRED before any structural match
-        val identityFound = SafeNodeUtils.containsTargetText(visibleText)
-        if (!identityFound) return AppInfoPermissionGuardMatch.NONE
-
         val lowerClass = className.lowercase()
-
-        // 3. App-info page (force stop / uninstall / clear data) – block unconditionally
-        if (APP_INFO_CLASS_FRAGMENTS.any { lowerClass.contains(it.lowercase()) }) {
-            return AppInfoPermissionGuardMatch.FOCUSGUARD_APP_INFO
+        val lowerText = visibleText.lowercase()
+        val structuralMatch = when {
+            APP_INFO_CLASS_FRAGMENTS.any { lowerClass.contains(it.lowercase()) } ->
+                AppInfoPermissionGuardMatch.FOCUSGUARD_APP_INFO
+            SPECIAL_ACCESS_DETAIL_CLASS_FRAGMENTS.any { lowerClass.contains(it.lowercase()) } ->
+                AppInfoPermissionGuardMatch.FOCUSGUARD_SPECIAL_ACCESS
+            else -> when {
+                APP_INFO_TEXT_CUES.any(lowerText::contains) ->
+                    AppInfoPermissionGuardMatch.FOCUSGUARD_APP_INFO
+                SPECIAL_ACCESS_TEXT_CUES.any(lowerText::contains) ->
+                    AppInfoPermissionGuardMatch.FOCUSGUARD_SPECIAL_ACCESS
+                else -> AppInfoPermissionGuardMatch.NONE
+            }
         }
-
-        // 4. Special-access permission toggle page
-        if (SPECIAL_ACCESS_DETAIL_CLASS_FRAGMENTS.any { lowerClass.contains(it.lowercase()) }) {
-            // Grace window allows user to re-grant through FocusGuard's own JIT gate
-            if (isInReGrantGraceWindow) return AppInfoPermissionGuardMatch.NONE
-            return AppInfoPermissionGuardMatch.FOCUSGUARD_SPECIAL_ACCESS
-        }
-
-        return AppInfoPermissionGuardMatch.NONE
+        if (structuralMatch == AppInfoPermissionGuardMatch.NONE) return structuralMatch
+        if (!isFocusGuardIdentityVisible) return AppInfoPermissionGuardMatch.NONE
+        if (isInReGrantGraceWindow) return AppInfoPermissionGuardMatch.NONE
+        return structuralMatch
     }
 
     /**
@@ -168,6 +167,6 @@ object AppInfoPermissionGuardPolicy {
      */
     fun isMonitoredPackage(pkg: String): Boolean {
         val lower = pkg.lowercase()
-        return GUARDED_PACKAGE_SUBSTRINGS.any { lower.contains(it) }
+        return GUARDED_PACKAGES.any { lower == it || lower.startsWith("$it.") }
     }
 }

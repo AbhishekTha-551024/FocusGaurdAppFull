@@ -102,7 +102,8 @@ object SettingsFeatureGuardPolicy {
         isProtectionActive: Boolean,
         isStrictModeActive: Boolean,
         isDebugBuild: Boolean = false,
-        debugBypassDevOptions: Boolean = false
+        debugBypassDevOptions: Boolean = false,
+        isInReGrantGraceWindow: Boolean = false
     ): SettingsFeatureGuardMatch {
         if (!isProtectionActive && !isStrictModeActive) return SettingsFeatureGuardMatch.NONE
         val lowerText = visibleText.lowercase()
@@ -128,7 +129,7 @@ object SettingsFeatureGuardPolicy {
         }
 
         // S6: Special app access / battery / hibernation targeting FocusGuard
-        if (isProtectionActive && targetsFocusGuard) {
+        if (isProtectionActive && targetsFocusGuard && !isInReGrantGraceWindow) {
             if (SPECIAL_ACCESS_CLASSES.any { className.contains(it, ignoreCase = true) } &&
                 SPECIAL_ACCESS_TEXTS.any { lowerText.contains(it) }
             ) {

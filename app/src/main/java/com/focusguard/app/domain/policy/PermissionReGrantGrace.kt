@@ -1,6 +1,5 @@
 package com.focusguard.app.domain.policy
 
-import android.os.SystemClock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -9,9 +8,8 @@ import javax.inject.Singleton
  *
  * Purpose
  * -------
- * When a critical FocusGuard permission (overlay, usage access, accessibility) is revoked,
- * the UI shows a "Fix" button in [MissingPermissionsCard] / JitPermissionGateSheet.
- * Tapping "Fix" calls [startGraceWindow], opening a 90-second window during which the
+ * When a critical FocusGuard permission (usage access or accessibility) is revoked, the
+ * just-in-time permission gate can open a 90-second window during which the
  * [AppInfoPermissionGuardPolicy] returns NONE for the matching permission settings page –
  * allowing the user to navigate there and re-grant the permission WITHOUT being blocked.
  *
@@ -19,13 +17,15 @@ import javax.inject.Singleton
  * -------------------
  * - Grace window ONLY starts from inside FocusGuard via [startGraceWindow].
  *   It cannot be started by external apps, ADB intents, or any other component.
- * - Duration is bounded: 90 s max, enforced by monotonic [SystemClock.elapsedRealtime].
+ * - Duration is bounded to 90 seconds and uses an injected monotonic clock.
  * - Thread-safe: `@Volatile` on the backing field prevents visibility gaps.
  * - Never traps the user: if protection is ON but permission is already revoked, the user
  *   can still fix the permission via this gate (the guard returns NONE while grace is active).
  */
 @Singleton
-class PermissionReGrantGrace @Inject constructor() {
+class PermissionReGrantGrace @Inject constructor(
+    private val clock: MonotonicClock
+) {
 
     companion object {
         const val DEFAULT_GRACE_MS = 90_000L // 90 seconds
@@ -35,18 +35,17 @@ class PermissionReGrantGrace @Inject constructor() {
     private var graceUntilElapsedMs: Long = 0L
 
     /**
-     * Opens the re-grant grace window.  Call this ONLY from FocusGuard's own UI
-     * (e.g. the "Fix" button in MissingPermissionsCard or JitPermissionGateSheet).
+     * Opens the re-grant grace window. Call only from the just-in-time permission gate.
      */
     fun startGraceWindow(durationMs: Long = DEFAULT_GRACE_MS) {
-        graceUntilElapsedMs = SystemClock.elapsedRealtime() + durationMs
+        require(durationMs in 1L..DEFAULT_GRACE_MS)
+        graceUntilElapsedMs = clock.elapsedRealtimeMs() + durationMs
     }
 
     /**
-     * Returns true while the grace window is open (i.e. within [durationMs] after the last
-     * [startGraceWindow] call).  Thread-safe read.
+     * Returns true while the grace deadline has not elapsed. Thread-safe read.
      */
-    fun isActive(): Boolean = SystemClock.elapsedRealtime() < graceUntilElapsedMs
+    fun isActive(): Boolean = clock.elapsedRealtimeMs() < graceUntilElapsedMs
 
     /**
      * Cancels the grace window immediately (called on successful permission grant or

@@ -8,6 +8,9 @@ import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.domain.model.ClonerDetectionSource
 import com.focusguard.app.domain.model.TriggerAppInfo
+import com.focusguard.app.domain.policy.AppInfoPermissionGuardMatch
+import com.focusguard.app.domain.policy.AppInfoPermissionGuardPolicy
+import com.focusguard.app.domain.policy.PermissionReGrantGrace
 import com.focusguard.app.domain.policy.SettingsFeatureGuardMatch
 import com.focusguard.app.domain.policy.SettingsFeatureGuardPolicy
 import com.focusguard.app.utils.SafeNodeUtils
@@ -21,7 +24,8 @@ private const val SETTINGS_SCAN_NODE_LIMIT = 150
 @Singleton
 class SettingsFeatureGuardHandler @Inject constructor(
     private val repository: FocusGuardRepository,
-    private val sessionBlockManager: SessionBlockManager
+    private val sessionBlockManager: SessionBlockManager,
+    private val permissionReGrantGrace: PermissionReGrantGrace
 ) {
     @Volatile
     var debugBypassDevOptions: Boolean = false
@@ -98,15 +102,37 @@ class SettingsFeatureGuardHandler @Inject constructor(
         }
 
         val visibleText = SafeNodeUtils.extractScreenTextFast(rootNode)
+        val isProtectionActive = protectionWanted || sessionBlockManager.isSessionCurrentlyActive()
+        val appInfoPermissionMatch = AppInfoPermissionGuardPolicy.evaluate(
+            pkg = pkg,
+            className = className,
+            visibleText = visibleText,
+            isFocusGuardIdentityVisible = SafeNodeUtils.containsTargetText(visibleText),
+            isProtectionActive = isProtectionActive,
+            isInReGrantGraceWindow = permissionReGrantGrace.isActive()
+        )
+        if (appInfoPermissionMatch != AppInfoPermissionGuardMatch.NONE) {
+            Log.w(TAG, "GUARDING FocusGuard App-info/permission page ($appInfoPermissionMatch) on $pkg - $className")
+            onHandleSecurityTamper(
+                BlockReason.SettingsTamper.HideAppsBlocked(
+                    sourceApp = TriggerAppInfo(pkg, getCachedAppLabel(pkg)),
+                    inSystemSettings = true
+                ),
+                null
+            )
+            return true
+        }
+
         val isStrictMode = repository.getCurrentSettingsSnapshot().isChallengeActive || protectionWanted
         val featureMatch = SettingsFeatureGuardPolicy.evaluate(
             className = className,
             visibleText = visibleText,
             targetsFocusGuard = SafeNodeUtils.containsTargetText(visibleText),
-            isProtectionActive = protectionWanted || sessionBlockManager.isSessionCurrentlyActive(),
+            isProtectionActive = isProtectionActive,
             isStrictModeActive = isStrictMode,
             isDebugBuild = com.focusguard.app.BuildConfig.DEBUG,
-            debugBypassDevOptions = com.focusguard.app.BuildConfig.DEBUG && debugBypassDevOptions
+            debugBypassDevOptions = com.focusguard.app.BuildConfig.DEBUG && debugBypassDevOptions,
+            isInReGrantGraceWindow = permissionReGrantGrace.isActive()
         )
         if (featureMatch != SettingsFeatureGuardMatch.NONE) {
             Log.w(TAG, "GUARDING Settings feature ($featureMatch) on $pkg - $className")
