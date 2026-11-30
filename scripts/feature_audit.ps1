@@ -13,7 +13,8 @@ function Invoke-Adb {
 
 function Clear-Trace {
     Invoke-Adb @("logcat", "-c") | Out-Null
-    Invoke-Adb @("shell", "run-as com.focusguard.app sh -c 'rm -f files/fg_trace.log && touch files/fg_trace.log'") | Out-Null
+    Invoke-Adb @("shell", "run-as", "com.focusguard.app", "rm", "-f", "files/fg_trace.log") | Out-Null
+    Invoke-Adb @("shell", "run-as", "com.focusguard.app", "touch", "files/fg_trace.log") | Out-Null
 }
 
 function Get-Trace {
@@ -107,11 +108,11 @@ for ($i = 1; $i -le $ReelsRuns; $i++) {
     $hit = (($trace | Select-String -Pattern "Reel\.blocked|Overlay\.addView SUCCESS").Count -gt 0)
     if ($hit) { $reelsBlocked++ }
     $reelEvent = $trace | Select-String -Pattern '^(\d+) \| Reel\.blocked' | Select-Object -First 1
-    $overlayAttached = $trace | Select-String -Pattern '^(\d+) \| Overlay\.onAttached isAttached=True' | Select-Object -First 1
-    if ($reelEvent -and $overlayAttached) {
+    $overlayAdded = $trace | Select-String -Pattern '^(\d+) \| Overlay\.addView SUCCESS' | Select-Object -First 1
+    if ($reelEvent -and $overlayAdded) {
         $eventMs = [long]$reelEvent.Matches[0].Groups[1].Value
-        $attachedMs = [long]$overlayAttached.Matches[0].Groups[1].Value
-        if ($attachedMs -ge $eventMs) { $reelLatenciesMs += ($attachedMs - $eventMs) }
+        $addedMs = [long]$overlayAdded.Matches[0].Groups[1].Value
+        if ($addedMs -ge $eventMs) { $reelLatenciesMs += ($addedMs - $eventMs) }
     }
     Write-Host "REEL[$i/$ReelsRuns]=$hit"
     Wait-OverlayClear
@@ -121,9 +122,9 @@ if ($reelLatenciesMs.Count -gt 0) {
     $sortedLatencies = @($reelLatenciesMs | Sort-Object)
     $p95Index = [Math]::Ceiling(0.95 * $sortedLatencies.Count) - 1
     $p50Index = [Math]::Ceiling(0.50 * $sortedLatencies.Count) - 1
-    Write-Host "B9_REEL_TO_OVERLAY_MS: N=$($sortedLatencies.Count) P50=$($sortedLatencies[$p50Index]) P95=$($sortedLatencies[$p95Index]) MAX=$($sortedLatencies[-1])"
+    Write-Host "B9_REEL_TO_WINDOW_ADD_MS: N=$($sortedLatencies.Count) P50=$($sortedLatencies[$p50Index]) P95=$($sortedLatencies[$p95Index]) MAX=$($sortedLatencies[-1])"
 } else {
-    Write-Host "B9_REEL_TO_OVERLAY_MS: UNMEASURED (no matched detection/attachment pairs)"
+    Write-Host "B9_REEL_TO_WINDOW_ADD_MS: UNMEASURED (no matched detection/addView pairs)"
 }
 
 Write-Host "`n=== FEATURE 1: FACEBOOK NON-REELS NEGATIVES ($FeedNegativeActions actions) ==="

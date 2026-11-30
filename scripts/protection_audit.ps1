@@ -79,7 +79,8 @@ function Enable-FgDebugLogs {
 }
 
 function Clear-FgTrace {
-    Invoke-Adb @("shell", "run-as com.focusguard.app sh -c 'rm -f files/fg_trace.log && touch files/fg_trace.log'") | Out-Null
+    Invoke-Adb @("shell", "run-as", "com.focusguard.app", "rm", "-f", "files/fg_trace.log") | Out-Null
+    Invoke-Adb @("shell", "run-as", "com.focusguard.app", "touch", "files/fg_trace.log") | Out-Null
 }
 
 function Get-FgTrace {
