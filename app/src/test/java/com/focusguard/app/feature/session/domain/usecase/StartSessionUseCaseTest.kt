@@ -20,7 +20,7 @@ class StartSessionUseCaseTest {
         var startedPackages: Set<String>? = null
 
         override val sessionStateFlow: Flow<SessionBlockManager.SessionUiState> = emptyFlow()
-        override fun getInstalledApps(): Flow<List<AppInfo>> = emptyFlow()
+        override fun getInstalledApps(forceRefresh: Boolean): Flow<List<AppInfo>> = emptyFlow()
         override fun getEssentialApps(): List<EssentialAppEntry> = emptyList()
         override fun getSyncSuitcasePackages(): Set<String> = emptySet()
         override fun getSyncSessionTotalMinutes(): Int = 25
