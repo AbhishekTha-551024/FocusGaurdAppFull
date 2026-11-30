@@ -196,36 +196,6 @@ internal fun BlockExitButton(
 }
 
 @Composable
-internal fun BlockSecondaryActionButton(
-    label: String,
-    onClick: () -> Unit
-) {
-    val c = FocusTheme.colors
-    OutlinedButton(
-        onClick = onClick,
-        border = BorderStroke(1.dp, c.borderStrong),
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier
-            .fillMaxWidth(0.78f)
-            .height(44.dp)
-    ) {
-        Icon(
-            painter = painterResource(id = FgIcons.ArrowBack),
-            contentDescription = null,
-            tint = c.textPrimary,
-            modifier = Modifier.size(16.dp)
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = label,
-            color = c.textPrimary,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp
-        )
-    }
-}
-
-@Composable
 internal fun BreathingDots(accentColor: Color) {
     val infiniteTransition = rememberInfiniteTransition(label = "breathing")
     val alpha1 by infiniteTransition.animateFloat(

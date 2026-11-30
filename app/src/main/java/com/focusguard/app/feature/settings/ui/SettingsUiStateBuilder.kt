@@ -80,6 +80,8 @@ object SettingsUiStateBuilder {
             overlayPresetId = settings.overlayPresetId,
             overlayDimAlpha = settings.overlayDimAlpha,
             hasCustomWallpaper = settings.overlayWallpaperPath.isNotEmpty(),
+            showBlockMessage = settings.showBlockMessage,
+            showBlockDetails = settings.showBlockDetails,
             customBlockMessage = settings.customBlockMessage,
             blockCountdownSeconds = settings.blockCountdownSeconds
         )

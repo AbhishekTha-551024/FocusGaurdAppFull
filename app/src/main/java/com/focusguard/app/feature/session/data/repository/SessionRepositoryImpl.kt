@@ -30,8 +30,8 @@ class SessionRepositoryImpl @Inject constructor(
     override val sessionStateFlow: Flow<SessionBlockManager.SessionUiState> =
         sessionBlockManager.sessionStateFlow
 
-    override fun getInstalledApps(): Flow<List<AppInfo>> =
-        getInstalledAppsUseCase.execute()
+    override fun getInstalledApps(forceRefresh: Boolean): Flow<List<AppInfo>> =
+        getInstalledAppsUseCase.execute(forceRefresh)
 
     override fun getEssentialApps(): List<EssentialAppEntry> =
         EssentialAppsResolver.resolveEssentialApps(context)

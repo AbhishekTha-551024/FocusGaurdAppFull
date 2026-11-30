@@ -26,7 +26,6 @@ import com.focusguard.app.core.model.AuthUser
 import com.focusguard.app.feature.home.ui.components.*
 import com.focusguard.app.receiver.FocusGuardDeviceAdminReceiver
 import com.focusguard.app.feature.settings.ui.components.DistractionFeedControlCard
-import com.focusguard.app.feature.settings.ui.components.OverlayWallpaperCard
 import com.focusguard.app.feature.settings.ui.SettingsUiState
 
 /**
@@ -48,7 +47,6 @@ import com.focusguard.app.feature.settings.ui.SettingsUiState
  *    - [AccountabilityChallengeCard]: Visual commitment barrier status (Self-Commitment typing mode
  *      vs True Hard Mode with Accountability Partner).
  *    - [UninstallProtectionCard]: Anti-tamper Device Admin protection with real-time countdown progress.
- *    - [OverlayWallpaperCard]: Custom block screen preview, background customization, and preset styling.
  *    - [HomeDialogsContainer]: Centralized modal layer for system permission disclosures and challenge confirmations.
  *
  * 3. Lifecycle & Intent Management:
@@ -84,13 +82,6 @@ fun HomeScreen(
     onSetCommitmentSentence: (String) -> Unit = {},
     onChallengeSuccess: (Context) -> Unit = {},
     onCancelChallenge: () -> Unit = {},
-    onPickWallpaper: (Uri) -> Unit = {},
-    onClearWallpaper: () -> Unit = {},
-    onSetPreset: (Int) -> Unit = {},
-    onSetDimAlpha: (Float) -> Unit = {},
-    onSetCustomBlockMessage: (String) -> Unit = {},
-    onSetBlockCountdownSeconds: (Int) -> Unit = {},
-    onPreviewOverlay: () -> Unit = {},
     authUser: AuthUser? = null,
     isAuthLoading: Boolean = false,
     onSignInWithGoogle: () -> Unit = {},
@@ -147,12 +138,6 @@ fun HomeScreen(
                 android.util.Log.d("HomeScreen", "Security settings fallback failed: ${err.message}")
             }
         }
-    }
-
-    val galleryLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) onPickWallpaper(uri)
     }
 
     FocusGuardTheme {
@@ -216,22 +201,6 @@ fun HomeScreen(
                 uninstallProtectionExpiryTimestamp = settingsUiState.uninstallProtectionExpiryTimestamp,
                 uninstallProtectionDays = settingsUiState.uninstallProtectionDays,
                 onRequestToggleUninstallProtection = onRequestToggleUninstallProtection
-            )
-
-            // Block Overlay & Behavior
-            OverlayWallpaperCard(
-                uiState = settingsUiState,
-                onPickGallery = {
-                    galleryLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
-                },
-                onClearWallpaper = onClearWallpaper,
-                onSetPreset = onSetPreset,
-                onSetDimAlpha = onSetDimAlpha,
-                onSetCustomMessage = onSetCustomBlockMessage,
-                onSetCountdown = onSetBlockCountdownSeconds,
-                onPreviewOverlay = onPreviewOverlay
             )
         }
 

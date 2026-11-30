@@ -2,6 +2,7 @@ package com.focusguard.app.feature.settings.data.repository
 
 import com.focusguard.app.core.datastore.FocusGuardPreferences
 import com.focusguard.app.core.di.IoDispatcher
+import com.focusguard.app.domain.model.OverlayAppearance
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -20,16 +21,13 @@ class OverlaySettingsRepositoryImpl @Inject constructor(
     private val repoScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     // ── Single Owner of In-Memory Overlay Caches ──
-    private val cachedOverlayPresetId = AtomicInteger(0)
-    private val cachedOverlayDimAlpha = AtomicReference<Float>(0.55f)
-    private val cachedOverlayWallpaperPath = AtomicReference<String>("")
-    private val cachedCustomBlockMessage = AtomicReference<String>("")
+    private val cachedAppearance = AtomicReference(OverlayAppearance())
     private val cachedBlockCountdownSeconds = AtomicInteger(5)
 
     init {
         repoScope.launch {
             prefs.customBlockMessage.collect { msg ->
-                cachedCustomBlockMessage.set(msg)
+                cachedAppearance.updateAndGet { it.copy(customMessage = msg.takeIf(String::isNotBlank)) }
             }
         }
         repoScope.launch {
@@ -39,27 +37,41 @@ class OverlaySettingsRepositoryImpl @Inject constructor(
         }
         repoScope.launch {
             prefs.overlayPresetId.collect { id ->
-                cachedOverlayPresetId.set(id)
+                cachedAppearance.updateAndGet { it.copy(presetId = id) }
             }
         }
         repoScope.launch {
             prefs.overlayDimAlpha.collect { dim ->
-                cachedOverlayDimAlpha.set(dim)
+                cachedAppearance.updateAndGet { it.copy(dimAlpha = dim) }
             }
         }
         repoScope.launch {
             prefs.overlayWallpaperPath.collect { path ->
-                cachedOverlayWallpaperPath.set(path)
+                cachedAppearance.updateAndGet { it.copy(wallpaperPath = path.takeIf(String::isNotBlank)) }
+            }
+        }
+        repoScope.launch {
+            prefs.showBlockMessage.collect { show ->
+                cachedAppearance.updateAndGet { it.copy(showMessage = show) }
+            }
+        }
+        repoScope.launch {
+            prefs.showBlockDetails.collect { show ->
+                cachedAppearance.updateAndGet { it.copy(showDetails = show) }
             }
         }
     }
 
     // ── Fast In-Memory Checks (< 0.01ms Hot Path for Accessibility Overlay) ──
-    fun getFastOverlayPresetId(): Int = cachedOverlayPresetId.get()
-    fun getFastOverlayDimAlpha(): Float = cachedOverlayDimAlpha.get() ?: 0.55f
-    fun getFastOverlayWallpaperPath(): String = cachedOverlayWallpaperPath.get() ?: ""
-    fun getFastCustomBlockMessage(): String = cachedCustomBlockMessage.get()
+    fun getFastOverlayPresetId(): Int = cachedAppearance.get().presetId
+    fun getFastOverlayDimAlpha(): Float = cachedAppearance.get().dimAlpha
+    fun getFastOverlayWallpaperPath(): String = cachedAppearance.get().wallpaperPath.orEmpty()
+    fun getFastCustomBlockMessage(): String = cachedAppearance.get().customMessage.orEmpty()
     fun getFastBlockCountdownSeconds(): Int = cachedBlockCountdownSeconds.get()
+    fun getFastShowBlockMessage(): Boolean = cachedAppearance.get().showMessage
+    fun getFastShowBlockDetails(): Boolean = cachedAppearance.get().showDetails
+
+    fun getOverlayAppearance(): OverlayAppearance = cachedAppearance.get()
 
     // ── Flows ──
     val overlayWallpaperPath: Flow<String> get() = prefs.overlayWallpaperPath
@@ -67,31 +79,43 @@ class OverlaySettingsRepositoryImpl @Inject constructor(
     val overlayDimAlpha: Flow<Float> get() = prefs.overlayDimAlpha
     val customBlockMessage: Flow<String> get() = prefs.customBlockMessage
     val blockCountdownSeconds: Flow<Int> get() = prefs.blockCountdownSeconds
+    val showBlockMessage: Flow<Boolean> get() = prefs.showBlockMessage
+    val showBlockDetails: Flow<Boolean> get() = prefs.showBlockDetails
 
     // ── Mutations ──
     suspend fun setOverlayWallpaperPath(path: String) {
         prefs.setOverlayWallpaperPath(path)
-        cachedOverlayWallpaperPath.set(path)
+        cachedAppearance.updateAndGet { it.copy(wallpaperPath = path.takeIf(String::isNotBlank)) }
     }
 
     suspend fun setOverlayPresetId(id: Int) {
         prefs.setOverlayPresetId(id)
-        cachedOverlayPresetId.set(id)
+        cachedAppearance.updateAndGet { it.copy(presetId = id) }
     }
 
     suspend fun setOverlayDimAlpha(alpha: Float) {
         prefs.setOverlayDimAlpha(alpha)
-        cachedOverlayDimAlpha.set(alpha)
+        cachedAppearance.updateAndGet { it.copy(dimAlpha = alpha) }
+    }
+
+    suspend fun setShowBlockMessage(enabled: Boolean) {
+        prefs.setShowBlockMessage(enabled)
+        cachedAppearance.updateAndGet { it.copy(showMessage = enabled) }
+    }
+
+    suspend fun setShowBlockDetails(enabled: Boolean) {
+        prefs.setShowBlockDetails(enabled)
+        cachedAppearance.updateAndGet { it.copy(showDetails = enabled) }
     }
 
     suspend fun clearOverlayWallpaper() {
         prefs.clearOverlayWallpaper()
-        cachedOverlayWallpaperPath.set("")
+        cachedAppearance.updateAndGet { it.copy(wallpaperPath = null) }
     }
 
     suspend fun setCustomBlockMessage(message: String) {
         prefs.setCustomBlockMessage(message)
-        cachedCustomBlockMessage.set(message)
+        cachedAppearance.updateAndGet { it.copy(customMessage = message.takeIf(String::isNotBlank)) }
     }
 
     suspend fun setBlockCountdownSeconds(seconds: Int) {

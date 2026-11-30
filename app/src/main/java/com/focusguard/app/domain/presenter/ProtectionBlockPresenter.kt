@@ -66,7 +66,6 @@ internal object ProtectionBlockPresenter {
                 triggeredBy = triggeredBy,
                 settingName = LocalizedText(R.string.block_setting_uninstall_protection)
             ),
-            nextStep = LocalizedText(R.string.block_next_complete_challenge),
             primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }
@@ -87,7 +86,6 @@ internal object ProtectionBlockPresenter {
                 triggeredBy = LocalizedText(R.string.block_trigger_device_admin, listOf(appName)),
                 settingName = LocalizedText(R.string.block_setting_uninstall_protection)
             ),
-            nextStep = LocalizedText(R.string.block_next_complete_challenge),
             primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }
@@ -105,7 +103,6 @@ internal object ProtectionBlockPresenter {
                 triggeredBy = LocalizedText(if (isToggle) R.string.block_trigger_a11y_toggle else R.string.block_trigger_a11y_detail, listOf(appName)),
                 settingName = LocalizedText(R.string.block_setting_uninstall_protection)
             ),
-            nextStep = LocalizedText(R.string.block_next_complete_challenge),
             primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }
@@ -127,7 +124,6 @@ internal object ProtectionBlockPresenter {
                     triggeredBy = LocalizedText(R.string.block_trigger_app_surface, listOf(appName)),
                     settingName = LocalizedText(R.string.block_setting_uninstall_protection)
                 ),
-                nextStep = LocalizedText(R.string.block_next_complete_challenge),
                 primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
             )
             is BlockReason.SettingsTamper.ClockTamperDetected -> BlockOverlayModel(
@@ -140,7 +136,6 @@ internal object ProtectionBlockPresenter {
                     triggeredBy = LocalizedText(R.string.block_trigger_app_surface, listOf(appName)),
                     settingName = LocalizedText(R.string.block_setting_uninstall_protection)
                 ),
-                nextStep = LocalizedText(R.string.block_next_restore_auto_time),
                 primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
             )
         }
@@ -162,7 +157,6 @@ internal object ProtectionBlockPresenter {
                     BlockDetailLine(LocalizedText(R.string.block_detail_label_detection), LocalizedText(srcRes))
                 )
             ),
-            nextStep = LocalizedText(R.string.block_next_use_original_app),
             primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
         )
     }

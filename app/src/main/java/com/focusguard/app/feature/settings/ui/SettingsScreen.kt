@@ -20,14 +20,17 @@ import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.designsystem.theme.focusPageBackground
 import com.focusguard.app.core.model.AuthUser
 import com.focusguard.app.core.model.ChallengeType
+import com.focusguard.app.domain.model.ThemeMode
 import com.focusguard.app.feature.settings.domain.NoticeUnreadPolicy
 import com.focusguard.app.feature.settings.ui.components.*
+import com.focusguard.app.feature.settings.ui.subpages.SettingsSubPage
 import com.focusguard.app.security.SupportVerificationResult
 import com.focusguard.app.ui.challenge.ChangeChallengeTypeDialog
 
 @Composable
 fun SettingsScreen(
     uiState: SettingsUiState,
+    onOpenSubPage: (SettingsSubPage) -> Unit,
     onRequestChangeChallenge: (ChallengeType, String, Int) -> Unit,
     onChallengeSuccess: (Context) -> Unit,
     onCancelChallenge: () -> Unit,
@@ -58,12 +61,17 @@ fun SettingsScreen(
     val c = FocusTheme.colors
     val sp = FocusTheme.spacing
     var showChangeChallengeModal by remember { mutableStateOf(false) }
-    var activeInfoDialog by remember { mutableStateOf<SettingsInfoDialog?>(null) }
 
     val hapticsEnabled by appearanceViewModel.dialHapticsEnabled.collectAsStateWithLifecycle()
     val soundsEnabled by appearanceViewModel.dialSoundEnabled.collectAsStateWithLifecycle()
     val themeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
     val lastReadNoticeVersion by appearanceViewModel.lastReadNoticeVersion.collectAsStateWithLifecycle()
+
+    val themeLabel = when (themeMode) {
+        ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
+        ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
+        ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
+    }
 
     Column(
         modifier = modifier
@@ -97,29 +105,32 @@ fun SettingsScreen(
         Column(modifier = Modifier.fillMaxWidth()) {
             SettingsSectionHeader(title = stringResource(R.string.settings_section_experience))
             SettingsGroupCard {
-                ThemeSelectorCard(
-                    selectedMode = themeMode,
-                    onSelectMode = appearanceViewModel::setThemeMode
-                )
-                SettingsGroupDivider()
-                SettingsToggleRow(
-                    title = stringResource(R.string.settings_row_haptics_title),
-                    subtitle = stringResource(R.string.settings_row_haptics_subtitle),
-                    leadingIcon = FgIcons.Vibration,
+                SettingsActionRow(
+                    title = stringResource(R.string.settings_theme_title),
+                    subtitle = stringResource(R.string.settings_theme_subtitle),
+                    leadingIcon = FgIcons.Layers,
                     leadingTint = c.accent,
                     leadingBg = c.accentSoft,
-                    checked = hapticsEnabled,
-                    onCheckedChange = appearanceViewModel::setDialHaptics
+                    trailingValue = themeLabel,
+                    onClick = { onOpenSubPage(SettingsSubPage.THEME) }
                 )
                 SettingsGroupDivider()
-                SettingsToggleRow(
-                    title = stringResource(R.string.settings_row_sounds_title),
-                    subtitle = stringResource(R.string.settings_row_sounds_subtitle),
+                SettingsActionRow(
+                    title = stringResource(R.string.settings_sound_page_title),
+                    subtitle = stringResource(R.string.settings_sound_page_subtitle),
                     leadingIcon = FgIcons.SoundWave,
                     leadingTint = c.success,
                     leadingBg = c.successSoft,
-                    checked = soundsEnabled,
-                    onCheckedChange = appearanceViewModel::setDialSound
+                    onClick = { onOpenSubPage(SettingsSubPage.SOUND) }
+                )
+                SettingsGroupDivider()
+                SettingsActionRow(
+                    title = stringResource(R.string.overlay_settings_title),
+                    subtitle = stringResource(R.string.overlay_settings_subtitle),
+                    leadingIcon = FgIcons.Wallpaper,
+                    leadingTint = c.warning,
+                    leadingBg = c.warningSoft,
+                    onClick = { onOpenSubPage(SettingsSubPage.OVERLAY) }
                 )
             }
         }
@@ -130,24 +141,15 @@ fun SettingsScreen(
             lastReadNoticeVersion = lastReadNoticeVersion,
             onOpenNotice = {
                 appearanceViewModel.markNoticesRead(NoticeUnreadPolicy.latestVersion)
-                activeInfoDialog = SettingsInfoDialog.NOTICE
+                onOpenSubPage(SettingsSubPage.NOTICE)
             },
-            onOpenFaq = { activeInfoDialog = SettingsInfoDialog.FAQ },
-            onOpenFeedback = { activeInfoDialog = SettingsInfoDialog.FEEDBACK },
-            onOpenCopyrightReport = { activeInfoDialog = SettingsInfoDialog.COPYRIGHT },
-            onOpenAbout = { activeInfoDialog = SettingsInfoDialog.ABOUT }
+            onOpenFaq = { onOpenSubPage(SettingsSubPage.FAQ) },
+            onOpenFeedback = { onOpenSubPage(SettingsSubPage.FEEDBACK) },
+            onOpenCopyrightReport = { onOpenSubPage(SettingsSubPage.COPYRIGHT) },
+            onOpenAbout = { onOpenSubPage(SettingsSubPage.ABOUT) }
         )
 
         Spacer(Modifier.height(sp.xxl))
-    }
-
-    when (activeInfoDialog) {
-        SettingsInfoDialog.NOTICE -> NoticesDialog(onDismiss = { activeInfoDialog = null })
-        SettingsInfoDialog.FAQ -> FaqDialog(onDismiss = { activeInfoDialog = null })
-        SettingsInfoDialog.FEEDBACK -> SendFeedbackDialog(onDismiss = { activeInfoDialog = null })
-        SettingsInfoDialog.COPYRIGHT -> CopyrightReportDialog(onDismiss = { activeInfoDialog = null })
-        SettingsInfoDialog.ABOUT -> AboutDialog(onDismiss = { activeInfoDialog = null })
-        null -> Unit
     }
 
     if (showChangeChallengeModal) {
@@ -194,12 +196,4 @@ fun SettingsScreen(
         onConfirmEnableUninstallProtection = onConfirmEnableUninstallProtection,
         onDismissUninstallDurationDialog = onDismissUninstallDurationDialog
     )
-}
-
-private enum class SettingsInfoDialog {
-    NOTICE,
-    FAQ,
-    FEEDBACK,
-    COPYRIGHT,
-    ABOUT
 }

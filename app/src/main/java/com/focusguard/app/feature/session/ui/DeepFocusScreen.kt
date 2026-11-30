@@ -2,6 +2,7 @@ package com.focusguard.app.feature.session.ui
 import com.focusguard.app.core.designsystem.icons.FgIcons
 import androidx.compose.ui.res.painterResource
 
+import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -87,6 +88,7 @@ fun DeepFocusScreen(
     }
 
     if (sessionState.showPackingDialog && !sessionState.isActive) {
+        BackHandler(onBack = onClosePacking)
         SuitcasePackingDialog(
             availableApps = availableApps,
             essentialApps = sessionState.essentialApps,
@@ -97,6 +99,7 @@ fun DeepFocusScreen(
             onApplyPreset = onApplyPreset,
             onDismiss = onClosePacking
         )
+        return
     }
 
     val c = FocusTheme.colors
@@ -143,7 +146,7 @@ fun DeepFocusScreen(
                         onMinutesChange = { onSelectDuration(it) },
                         presets = listOf(2, 15, 25, 45, 60, 90),
                         dialSize = dialSize,
-                        onCenterTap = { showFineTuneDialog = true }
+                        onOpenStepper = { showFineTuneDialog = true }
                     )
                 }
 

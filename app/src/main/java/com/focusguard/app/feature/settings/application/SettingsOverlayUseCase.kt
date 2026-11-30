@@ -1,4 +1,4 @@
-package com.focusguard.app.feature.settings.domain
+package com.focusguard.app.feature.settings.application
 
 import android.net.Uri
 import com.focusguard.app.data.repository.FocusGuardRepository
@@ -15,6 +15,11 @@ class SettingsOverlayUseCase @Inject constructor(
     private val wallpaperManager: OverlayWallpaperManager,
     private val overlayManager: BlockOverlayManager
 ) {
+    val wallpaperSnapshot = wallpaperManager.wallpaperSnapshot
+    val wallpaperError = wallpaperManager.lastError
+
+    fun clearWallpaperError() = wallpaperManager.clearError()
+
     suspend fun saveWallpaper(uri: Uri): String? {
         val path = wallpaperManager.saveFromUri(uri)
         if (path != null) {
@@ -32,12 +37,20 @@ class SettingsOverlayUseCase @Inject constructor(
 
     suspend fun setDimAlpha(alpha: Float) = repository.setOverlayDimAlpha(alpha)
 
+    suspend fun setShowBlockMessage(enabled: Boolean) = repository.setShowBlockMessage(enabled)
+
+    suspend fun setShowBlockDetails(enabled: Boolean) = repository.setShowBlockDetails(enabled)
+
     suspend fun setCustomBlockMessage(message: String) {
         val clean = message.trim()
         if (clean.isNotEmpty()) {
-            when (val validation = com.focusguard.app.core.common.validator.InputValidator.validateCustomMessage(clean)) {
-                is com.focusguard.app.core.common.validator.ValidationResult.Invalid -> throw IllegalArgumentException(validation.error.message)
-                com.focusguard.app.core.common.validator.ValidationResult.Valid -> { /* valid */ }
+            when (val validation = com.focusguard.app.domain.policy.OverlayMessagePolicy.validate(clean)) {
+                is com.focusguard.app.domain.policy.OverlayMessagePolicy.Result.TooShort ->
+                    throw IllegalArgumentException("Message must be at least ${validation.min} characters")
+                is com.focusguard.app.domain.policy.OverlayMessagePolicy.Result.TooLong ->
+                    throw IllegalArgumentException("Message cannot exceed ${validation.max} characters")
+                com.focusguard.app.domain.policy.OverlayMessagePolicy.Result.Blank,
+                com.focusguard.app.domain.policy.OverlayMessagePolicy.Result.Valid -> { /* valid */ }
             }
         }
         repository.setCustomBlockMessage(clean)

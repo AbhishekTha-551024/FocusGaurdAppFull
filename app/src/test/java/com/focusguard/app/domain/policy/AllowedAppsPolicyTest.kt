@@ -45,6 +45,30 @@ class AllowedAppsPolicyTest {
     }
 
     @Test
+    fun `fourth selection is disabled until a selected app is removed`() {
+        val selected = linkedSetOf("first", "second", "third")
+        assertFalse(AllowedAppsPolicy.canSelect(selected, "fourth"))
+        assertTrue(AllowedAppsPolicy.canSelect(selected, "third"))
+        assertTrue(AllowedAppsPolicy.canSelect(selected - "third", "fourth"))
+    }
+
+    @Test
+    fun `session snapshot caps eligible selections after removing duplicate and essential packages`() {
+        val selected = linkedSetOf("phone", "FIRST", "first", "second", "third", "fourth")
+        val validation = AllowedAppsPolicy.validateSessionStart(
+            25, selected, setOf("phone", "first", "second", "third", "fourth"), setOf("phone")
+        ) as SessionStartValidation.Valid
+        assertEquals(linkedSetOf("first", "second", "third"), validation.allowedPackages)
+    }
+
+    @Test
+    fun `preset never supplies more than three apps`() {
+        val apps = (1..4).map { AppInfo("app.note$it", "Note $it") }
+        val selected = AllowedAppsPolicy.resolvePreset(AllowedAppPreset.STUDY, apps, emptySet())
+        assertEquals(setOf("app.note1", "app.note2", "app.note3"), selected)
+    }
+
+    @Test
     fun `sortAppsForPicker places selected apps first then alphabetical`() {
         val sorted = AllowedAppsPolicy.sortAppsForPicker(
             apps = listOf(

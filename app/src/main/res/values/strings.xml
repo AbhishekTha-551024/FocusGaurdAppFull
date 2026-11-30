@@ -132,7 +132,7 @@
     <string name="block_summary_mindful_ended">Your %2$d min mindful allowance for %1$s has finished.</string>
     <string name="block_summary_anti_cloner">Blocked %1$s because app cloners and dual spaces are restricted while protection is active.</string>
     <string name="block_summary_new_app">%1$s was newly installed and automatically held for review.</string>
-    <string name="block_summary_preview">This preview shows how your block overlay explains what was blocked, why, and your next step.</string>
+    <string name="block_summary_preview">This preview shows how your block overlay appears with your chosen layout and wallpaper.</string>
 
     <!-- Block Overlay: Details Section -->
     <string name="block_why_seeing_this">Why am I seeing this?</string>
@@ -230,27 +230,11 @@
     <string name="block_setting_mindful_apps">FocusGuard › Block › Mindful Apps</string>
     <string name="block_setting_anti_cloner">FocusGuard › Uninstall Protection / Anti-Cloning</string>
     <string name="block_setting_new_app">FocusGuard › Distraction Control › Auto-Block New Apps</string>
-    <string name="block_setting_overlay_style">FocusGuard › Home › Block Overlay Style</string>
+    <string name="block_setting_overlay_style">FocusGuard › Settings › Overlay</string>
 
-    <!-- Next Steps & Actions -->
-    <string name="block_next_prefix">Next step:</string>
-    <string name="block_next_complete_challenge">Complete the challenge in FocusGuard to turn protection off.</string>
-    <string name="block_next_restore_auto_time">Keep automatic date and time enabled.</string>
-    <string name="block_next_go_back_or_close">Go back and choose something else.</string>
-    <string name="block_next_open_supported_browser">Open a supported browser instead.</string>
-    <string name="block_next_use_normal_tab">Switch to a standard browser tab.</string>
-    <string name="block_next_reels_go_back">Return to Feed, search, or messages.</string>
-    <string name="block_next_choose_another_app">Close this screen and switch to another app.</string>
-    <string name="block_next_available_at">Available again at %1$s.</string>
-    <string name="block_next_deep_focus_allowed">Use an allowed app (%1$s) until Deep Focus ends.</string>
-    <string name="block_next_deep_focus_return">Return to Deep Focus or an essential phone app.</string>
-    <string name="block_next_mindful_pause">Decide mindfully before continuing.</string>
-    <string name="block_next_use_original_app">Use the original FocusGuard setup instead of a cloned space.</string>
-    <string name="block_next_review_new_app">Open FocusGuard to review and approve this app.</string>
-    <string name="block_next_preview">Tap Close Overlay when you finish previewing.</string>
+    <!-- Actions -->
     <string name="block_action_leave_app">Leave this app</string>
     <string name="block_action_close_overlay">Close Overlay</string>
-    <string name="block_action_go_back">Go Back</string>
     <string name="block_action_wait_seconds">Wait %1$ds…</string>
     <string name="block_countdown_seconds_label">SECONDS</string>
     <string name="block_countdown_completed_label">COMPLETED</string>
@@ -445,4 +429,66 @@
     <string name="about_credits_body">Original FocusGuard vector iconography &amp; obsidian/daylight token system. Typography bundled under SIL Open Font License 1.1 (Inter &amp; JetBrains Mono).</string>
     <string name="common_close">Close</string>
     <string name="common_back">Back</string>
+    <string name="common_clear">Clear</string>
+    <string name="common_dismiss">Dismiss</string>
+
+    <!-- Theme Settings Subpage -->
+    <string name="settings_theme_system_desc">Automatically matches your device\'s light or dark appearance.</string>
+    <string name="settings_theme_light_desc">Crisp daylight surfaces with subtle borders and dark ink.</string>
+    <string name="settings_theme_dark_desc">True black obsidian palette designed for minimal glare.</string>
+
+    <!-- Sound Settings Subpage -->
+    <string name="settings_sound_page_title">Sound &amp; Haptics</string>
+    <string name="settings_sound_page_subtitle">Dial acoustic ticks, tactile vibrations &amp; live test</string>
+    <string name="settings_sound_silent_notice">Your phone is currently in silent or vibrate mode. Sound effects will stay muted to respect system settings.</string>
+    <string name="settings_sound_test_section">Test Feedback</string>
+    <string name="settings_sound_test_desc">Preview how FocusGuard sounds and feels when tuning the focus dial or confirming locks.</string>
+    <string name="settings_sound_test_tick">Test Dial Tick</string>
+    <string name="settings_sound_test_confirm">Test Lock Cue</string>
+
+    <!-- Overlay Settings Subpage -->
+    <string name="overlay_settings_title">Block Overlay</string>
+    <string name="overlay_settings_subtitle">Customize text, details, wallpaper &amp; scrim</string>
+    <string name="overlay_preview_on_screen_cta">Preview on screen</string>
+    <string name="overlay_visibility_section">Content Visibility</string>
+    <string name="overlay_show_message_title">Show block message</string>
+    <string name="overlay_show_message_subtitle">Display headline and explanation when an app is intercepted</string>
+    <string name="overlay_show_details_title">Show \"Why am I seeing this?\"</string>
+    <string name="overlay_show_details_subtitle">Allow expanding technical rule and schedule details</string>
+    <string name="overlay_custom_message_title">Custom Reflection Note</string>
+    <string name="overlay_custom_message_subtitle">Stored strictly locally on your device. Never synced or logged.</string>
+    <string name="overlay_custom_message_label">Personal reminder</string>
+    <string name="overlay_custom_message_hint">Write a brief note to ground yourself…</string>
+    <string name="overlay_custom_message_too_short">Must be at least %1$d characters</string>
+    <string name="overlay_custom_message_too_long">Maximum %1$d characters</string>
+    <string name="overlay_suggestions_label">Quick ideas</string>
+    <string name="overlay_save_message_cta">Save Reminder</string>
+    <string name="overlay_wallpaper_title">Background Wallpaper</string>
+    <string name="overlay_wallpaper_choose">Choose Image</string>
+    <string name="overlay_wallpaper_change">Change Image</string>
+    <string name="overlay_wallpaper_remove">Remove Image</string>
+    <string name="overlay_presets_label">Built-in Gradients</string>
+    <string name="overlay_scrim_label">Dim Strength</string>
+    <string name="overlay_countdown_title">Overlay Countdown</string>
+    <string name="overlay_countdown_value">%1$d seconds before auto-close</string>
+    <string name="overlay_preview_wallpaper_desc">Selected overlay background preview</string>
+    <string name="overlay_preview_badge">FocusGuard · Preview</string>
+    <string name="overlay_preview_sample_summary">Distracting app paused to protect your focus.</string>
+
+    <!-- Countdown dialogs (kept as modals) -->
+    <string name="overlay_countdown_dialog_title">Auto-dismiss Timing</string>
+    <string name="overlay_countdown_dialog_body">Choose how many seconds the overlay stays on screen before it closes automatically.</string>
+    <string name="overlay_countdown_increase_title">Increase Countdown?</string>
+    <string name="overlay_countdown_increase_body">Raising the timeout from %1$s to %2$s gives you more time to dismiss the overlay, which may reduce focus friction.</string>
+    <string name="overlay_countdown_increase_body_challenge">Raising the timeout from %1$s to %2$s while a Challenge is active means the overlay will stay longer. Your partner\'s verification is still required.</string>
+    <string name="overlay_countdown_increase_confirm">Yes, increase</string>
+
+    <!-- Common actions (supplemental) -->
+    <string name="common_apply">Apply</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="overlay_suggestion_focus_worth">Is this worth breaking your focus?</string>
+    <string name="overlay_suggestion_breathe">Take a deep breath and return to what matters.</string>
+    <string name="overlay_suggestion_future_self">Your future self will thank you for closing this.</string>
+    <string name="overlay_suggestion_discipline">Stay disciplined. One moment of patience wins.</string>
+    <string name="overlay_suggestion_reflect">Pause and reflect: why did you open this?</string>
 </resources>

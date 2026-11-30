@@ -9,6 +9,7 @@ import android.view.View
 import android.view.WindowManager
 import com.focusguard.app.domain.presenter.BlockReasonPresenter
 import com.focusguard.app.feature.settings.data.repository.DistractionFeedRepositoryImpl
+import com.focusguard.app.feature.settings.data.repository.OverlaySettingsRepositoryImpl
 import com.focusguard.app.overlay.wallpaper.OverlayWallpaperManager
 import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.utils.DebugTraceLog
@@ -25,7 +26,8 @@ private const val TAG = "FGBlockOverlay"
 @Singleton
 class BlockOverlayManager @Inject constructor(
     private val wallpaperManager: OverlayWallpaperManager,
-    private val distractionFeedRepository: DistractionFeedRepositoryImpl
+    private val distractionFeedRepository: DistractionFeedRepositoryImpl,
+    private val overlaySettingsRepository: OverlaySettingsRepositoryImpl
 ) {
     private val presenter = BlockReasonPresenter()
     private val revisionGen = AtomicLong(0L)
@@ -94,9 +96,14 @@ class BlockOverlayManager @Inject constructor(
             return
         }
 
+        val appearance = overlaySettingsRepository.getOverlayAppearance().copy(
+            presetId = currentPresetId,
+            dimAlpha = currentDimAlpha
+        )
         val model = presenter.present(
             reason = request.reason,
-            showExactMatchedWord = distractionFeedRepository.isFastShowExactMatchedWordEnabled()
+            showExactMatchedWord = distractionFeedRepository.isFastShowExactMatchedWordEnabled(),
+            appearance = appearance
         )
         val newHoldPkg = if (request.holdUntilForegroundChanges) {
             request.reason.sourceApp?.packageName?.takeIf { it.isNotBlank() }?.lowercase()
@@ -127,11 +134,10 @@ class BlockOverlayManager @Inject constructor(
             lifecycleOwner = session.lifecycleOwner,
             content = OverlayWindowHelper.buildStandardOverlayContent(
                 stateFlow = activeOverlayState,
-                wallpaperBitmapProvider = { wallpaperManager.getBitmapOrNull() },
+                wallpaperSnapshotFlow = wallpaperManager.wallpaperSnapshot,
                 presetIdProvider = { currentPresetId },
                 dimAlphaProvider = { currentDimAlpha },
-                onDismiss = { finishSessionDismiss(service, session, "compose_onDismiss", sendBackInstead = false) },
-                onGoBack = { finishSessionDismiss(service, session, "compose_onGoBack", sendBackInstead = true) }
+                onDismiss = { finishSessionDismiss(service, session, "compose_onDismiss") }
             )
         )
         session.view = composeView
@@ -144,18 +150,15 @@ class BlockOverlayManager @Inject constructor(
     private fun finishSessionDismiss(
         service: AccessibilityService,
         session: OverlayMountSession,
-        caller: String,
-        sendBackInstead: Boolean
+        caller: String
     ) {
         if (!sessionTracker.isCurrent(session.id) || !session.tryMarkDismissed()) return
         val wasHeld = session.holdPackage != null
         val sendHome = session.sendHomeOnDismiss
+        val reason = _activeOverlayState.value?.request?.reason
         val onDismissed = session.onDismissedCallback
         dismissInternal(caller)
-        if (sendBackInstead) {
-            (service as? FocusGuardAccessibilityService)?.sendGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-                ?: OverlayWindowHelper.sendToHome(service, TAG)
-        } else if (sendHome || wasHeld) {
+        if (reason?.shouldSendHomeOnOverlayDismiss(sendHome, wasHeld) == true) {
             OverlayWindowHelper.sendToHome(service, TAG)
         }
         onDismissed()

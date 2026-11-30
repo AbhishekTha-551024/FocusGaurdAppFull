@@ -1,0 +1,58 @@
+package com.focusguard.app.feature.settings.ui.subpages
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.focusguard.app.feature.settings.ui.SettingsAppearanceViewModel
+import com.focusguard.app.feature.settings.ui.SettingsViewModel
+
+@Composable
+fun SettingsSubPageHost(
+    subPage: SettingsSubPage,
+    settingsViewModel: SettingsViewModel,
+    appearanceViewModel: SettingsAppearanceViewModel,
+    onBack: () -> Unit
+) {
+    val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+    val wallpaperBitmap by settingsViewModel.wallpaperBitmap.collectAsStateWithLifecycle()
+    val wallpaperError by settingsViewModel.wallpaperError.collectAsStateWithLifecycle()
+    val themeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
+    val soundsEnabled by appearanceViewModel.dialSoundEnabled.collectAsStateWithLifecycle()
+    val hapticsEnabled by appearanceViewModel.dialHapticsEnabled.collectAsStateWithLifecycle()
+
+    when (subPage) {
+        SettingsSubPage.THEME -> ThemeSettingsScreen(
+            selectedMode = themeMode,
+            onSelectMode = appearanceViewModel::setThemeMode,
+            onBack = onBack
+        )
+        SettingsSubPage.SOUND -> SoundSettingsScreen(
+            soundsEnabled = soundsEnabled,
+            hapticsEnabled = hapticsEnabled,
+            onToggleSounds = appearanceViewModel::setDialSound,
+            onToggleHaptics = appearanceViewModel::setDialHaptics,
+            onBack = onBack
+        )
+        SettingsSubPage.OVERLAY -> OverlaySettingsScreen(
+            uiState = settingsUiState,
+            wallpaperBitmap = wallpaperBitmap,
+            wallpaperError = wallpaperError,
+            onDismissWallpaperError = settingsViewModel::clearWallpaperError,
+            onToggleShowMessage = settingsViewModel::setShowBlockMessage,
+            onToggleShowDetails = settingsViewModel::setShowBlockDetails,
+            onSaveCustomMessage = settingsViewModel::setCustomBlockMessage,
+            onPickWallpaper = settingsViewModel::saveWallpaperFromUri,
+            onRemoveWallpaper = settingsViewModel::clearWallpaper,
+            onSelectPreset = settingsViewModel::setOverlayPreset,
+            onDimAlphaChange = settingsViewModel::setOverlayDimAlpha,
+            onSetCountdown = settingsViewModel::setBlockCountdownSeconds,
+            onPreviewOverlay = settingsViewModel::previewOverlay,
+            onBack = onBack
+        )
+        SettingsSubPage.NOTICE -> NoticeScreen(onBack = onBack)
+        SettingsSubPage.FAQ -> FaqScreen(onBack = onBack)
+        SettingsSubPage.FEEDBACK -> SendFeedbackScreen(onBack = onBack)
+        SettingsSubPage.COPYRIGHT -> CopyrightReportScreen(onBack = onBack)
+        SettingsSubPage.ABOUT -> AboutScreen(onBack = onBack)
+    }
+}

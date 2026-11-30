@@ -11,7 +11,8 @@ class GetSessionStateUseCase @Inject constructor(
 ) {
     val sessionState: Flow<SessionBlockManager.SessionUiState> = repository.sessionStateFlow
 
-    fun getInstalledApps(): Flow<List<AppInfo>> = repository.getInstalledApps()
+    fun getInstalledApps(forceRefresh: Boolean = false): Flow<List<AppInfo>> =
+        repository.getInstalledApps(forceRefresh)
 
     fun getSyncSuitcasePackages(): Set<String> = repository.getSyncSuitcasePackages()
 

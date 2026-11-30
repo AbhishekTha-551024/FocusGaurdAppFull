@@ -29,7 +29,6 @@ import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.designsystem.theme.LocalFocusColors
 import com.focusguard.app.domain.model.BlockPrimaryAction
-import com.focusguard.app.domain.model.BlockSecondaryAction
 import com.focusguard.app.overlay.manager.ActiveBlockOverlayState
 
 private val COMPACT_SHIELD_HEIGHT: Dp = 520.dp
@@ -40,8 +39,7 @@ fun BlockOverlayContent(
     wallpaperBitmap: Bitmap? = null,
     presetId: Int = 0,
     dimAlpha: Float = 0.55f,
-    onDismiss: () -> Unit = {},
-    onGoBack: () -> Unit = onDismiss
+    onDismiss: () -> Unit = {}
 ) {
     val request = activeState.request
     val model = activeState.model
@@ -83,7 +81,10 @@ fun BlockOverlayContent(
         }
     }
 
-    val useDarkPhotoSurface = (wallpaperBitmap != null && !wallpaperBitmap.isRecycled) || presetId != 0
+    val rememberedWallpaper = remember(wallpaperBitmap) {
+        if (wallpaperBitmap != null && !wallpaperBitmap.isRecycled) wallpaperBitmap.asImageBitmap() else null
+    }
+    val useDarkPhotoSurface = rememberedWallpaper != null || presetId != 0
     val overlayColors = if (useDarkPhotoSurface) FocusObsidianColors else FocusTheme.colors
 
     CompositionLocalProvider(LocalFocusColors provides overlayColors) {
@@ -104,9 +105,9 @@ fun BlockOverlayContent(
                     }
                 }
         ) {
-            if (wallpaperBitmap != null && !wallpaperBitmap.isRecycled) {
+            if (rememberedWallpaper != null) {
                 Image(
-                    bitmap = wallpaperBitmap.asImageBitmap(),
+                    bitmap = rememberedWallpaper,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -181,15 +182,8 @@ fun BlockOverlayContent(
                         onClick = onDismiss
                     )
 
-                    if (isTimeUp.value && model.secondaryAction == BlockSecondaryAction.GO_BACK) {
-                        Spacer(Modifier.height(10.dp))
-                        BlockSecondaryActionButton(
-                            label = stringResource(R.string.block_action_go_back),
-                            onClick = onGoBack
-                        )
-                    }
-
-                    if (!compact && !customMessage.isNullOrBlank()) {
+                    val resolvedCustomMessage = model.appearance.sanitizedCustomMessage() ?: customMessage
+                    if (!compact && !resolvedCustomMessage.isNullOrBlank()) {
                         Spacer(Modifier.height(16.dp))
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -198,7 +192,7 @@ fun BlockOverlayContent(
                         ) {
                             BreathingDots(accentColor = accentColor)
                             Text(
-                                text = customMessage,
+                                text = resolvedCustomMessage,
                                 color = c.textPrimary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,

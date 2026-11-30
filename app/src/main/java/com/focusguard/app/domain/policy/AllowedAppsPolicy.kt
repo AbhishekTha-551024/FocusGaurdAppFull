@@ -33,6 +33,13 @@ sealed interface SessionStartValidation {
  * - Permits an empty user selection (essentials-only session)
  */
 object AllowedAppsPolicy {
+    const val MAX_USER_APPS = 3
+
+    fun limitSelection(packages: Iterable<String>): Set<String> =
+        packages.asSequence().map { it.trim().lowercase() }.distinct().take(MAX_USER_APPS).toSet()
+
+    fun canSelect(selectedPackages: Set<String>, packageName: String): Boolean =
+        packageName.lowercase() in selectedPackages || selectedPackages.size < MAX_USER_APPS
 
     private val STUDY_KEYWORDS = listOf(
         "calc", "calendar", "note", "docs", "pdf", "reader",
@@ -67,7 +74,7 @@ object AllowedAppsPolicy {
                     pkg !in essentialLower &&
                     !isForbiddenTamperPackage(pkg)
             }
-            .toSet()
+            .let { limitSelection(it.asIterable()) }
     }
 
     fun sortAppsForPicker(
@@ -94,7 +101,7 @@ object AllowedAppsPolicy {
             AllowedAppPreset.ESSENTIALS_ONLY -> return emptySet()
         }
         val essentialLower = essentialPackages.map { it.lowercase() }.toSet()
-        return installedApps.asSequence()
+        return sortAppsForPicker(installedApps, emptySet()).asSequence()
             .filter { app ->
                 val pkg = app.packageName.lowercase()
                 val label = app.appName.lowercase()
@@ -103,7 +110,7 @@ object AllowedAppsPolicy {
                     keywords.any { kw -> pkg.contains(kw) || label.contains(kw) }
             }
             .map { it.packageName.lowercase() }
-            .toSet()
+            .let { limitSelection(it.asIterable()) }
     }
 
     fun validateSessionStart(

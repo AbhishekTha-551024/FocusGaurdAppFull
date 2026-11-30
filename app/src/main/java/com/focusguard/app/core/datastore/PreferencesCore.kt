@@ -40,6 +40,8 @@ object PreferenceKeys {
     val OVERLAY_WALLPAPER_PATH = stringPreferencesKey("overlay_wallpaper_path")
     val OVERLAY_PRESET_ID = intPreferencesKey("overlay_preset_id")
     val OVERLAY_DIM_ALPHA = floatPreferencesKey("overlay_dim_alpha")
+    val SHOW_BLOCK_MESSAGE = booleanPreferencesKey("show_block_message")
+    val SHOW_BLOCK_DETAILS = booleanPreferencesKey("show_block_details")
 
     val UNINSTALL_PROTECTION_ENABLED = booleanPreferencesKey("uninstall_protection_enabled")
     val UNINSTALL_PROTECTION_EXPIRY_TIMESTAMP = longPreferencesKey("uninstall_protection_expiry_timestamp")
@@ -173,6 +175,8 @@ class PreferencesCore @Inject constructor(
         prefs[PreferenceKeys.OVERLAY_WALLPAPER_PATH]?.let { editor.putString("overlay_wallpaper_path", it) }
         prefs[PreferenceKeys.OVERLAY_PRESET_ID]?.let { editor.putInt("overlay_preset_id", it) }
         prefs[PreferenceKeys.OVERLAY_DIM_ALPHA]?.let { editor.putFloat("overlay_dim_alpha", it) }
+        prefs[PreferenceKeys.SHOW_BLOCK_MESSAGE]?.let { editor.putBoolean("show_block_message", it) }
+        prefs[PreferenceKeys.SHOW_BLOCK_DETAILS]?.let { editor.putBoolean("show_block_details", it) }
         prefs[PreferenceKeys.REVIEWED_PACKAGES]?.let { editor.putStringSet("reviewed_packages", it) }
         prefs[PreferenceKeys.INCOGNITO_BLOCK_ENABLED]?.let { editor.putBoolean("incognito_block_enabled", it) }
         prefs[PreferenceKeys.BLOCK_UNSUPPORTED_BROWSERS_ENABLED]?.let { editor.putBoolean("block_unsupported_browsers_enabled", it) }
@@ -220,6 +224,8 @@ class PreferencesCore @Inject constructor(
             overlayWallpaperPath = prefs[PreferenceKeys.OVERLAY_WALLPAPER_PATH] ?: "",
             overlayPresetId = prefs[PreferenceKeys.OVERLAY_PRESET_ID] ?: 0,
             overlayDimAlpha = prefs[PreferenceKeys.OVERLAY_DIM_ALPHA] ?: 0.55f,
+            showBlockMessage = prefs[PreferenceKeys.SHOW_BLOCK_MESSAGE] ?: true,
+            showBlockDetails = prefs[PreferenceKeys.SHOW_BLOCK_DETAILS] ?: true,
             customBlockMessage = prefs[PreferenceKeys.CUSTOM_BLOCK_MESSAGE] ?: "",
             blockCountdownSeconds = prefs[PreferenceKeys.BLOCK_COUNTDOWN_SECONDS] ?: 5
         )

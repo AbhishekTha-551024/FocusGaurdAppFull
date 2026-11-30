@@ -46,6 +46,8 @@ data class SettingsUiState(
     val overlayPresetId: Int = 0,
     val overlayDimAlpha: Float = 0.55f,
     val hasCustomWallpaper: Boolean = false,
+    val showBlockMessage: Boolean = true,
+    val showBlockDetails: Boolean = true,
     // Block Overlay Behavior & Customization
     val customBlockMessage: String = "",
     val blockCountdownSeconds: Int = 5,

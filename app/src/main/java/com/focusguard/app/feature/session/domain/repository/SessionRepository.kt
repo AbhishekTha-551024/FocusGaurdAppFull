@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface SessionRepository {
     val sessionStateFlow: Flow<SessionBlockManager.SessionUiState>
-    fun getInstalledApps(): Flow<List<AppInfo>>
+    fun getInstalledApps(forceRefresh: Boolean = false): Flow<List<AppInfo>>
     fun getEssentialApps(): List<EssentialAppEntry>
     fun getSyncSuitcasePackages(): Set<String>
     fun getSyncSessionTotalMinutes(): Int

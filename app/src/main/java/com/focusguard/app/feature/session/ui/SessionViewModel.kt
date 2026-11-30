@@ -17,6 +17,7 @@ import com.focusguard.app.feature.session.domain.usecase.UpdateSuitcaseUseCase
 import com.focusguard.app.service.FocusSessionService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -40,7 +41,11 @@ class SessionViewModel @Inject constructor(
     private val _essentialApps = MutableStateFlow<List<EssentialAppEntry>>(sessionRepository.getEssentialApps())
     private var latestInstalledApps: List<AppInfo> = emptyList()
 
-    private val installedAppsFlow: Flow<List<AppInfo>> = getSessionStateUseCase.getInstalledApps()
+    private val installedAppsRefresh = MutableStateFlow(0)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val installedAppsFlow: Flow<List<AppInfo>> = installedAppsRefresh
+        .flatMapLatest { generation -> getSessionStateUseCase.getInstalledApps(forceRefresh = generation > 0) }
         .onEach { apps ->
             latestInstalledApps = apps
             val essentials = sessionRepository.getEssentialApps()
@@ -157,6 +162,8 @@ class SessionViewModel @Inject constructor(
 
         val current = _draftSuitcase.value.toMutableSet()
         if (!current.remove(normalized)) {
+            if (!AllowedAppsPolicy.canSelect(current, normalized)) return
+            if (latestInstalledApps.none { it.packageName.equals(normalized, ignoreCase = true) }) return
             current.add(normalized)
         }
         _draftSuitcase.value = current
@@ -172,7 +179,9 @@ class SessionViewModel @Inject constructor(
             return
         }
         val essentialSet = _essentialApps.value.map { it.packageName.lowercase() }.toSet()
-        val resolved = AllowedAppsPolicy.resolvePreset(preset, latestInstalledApps, essentialSet)
+        val resolved = AllowedAppsPolicy.resolvePreset(
+            preset, latestInstalledApps.filterNot { sessionBlockManager.isTamperOrSettingsPackage(it.packageName) }, essentialSet
+        )
         _draftSuitcase.value = resolved
         _errorMessage.value = null
         viewModelScope.launch {
@@ -188,20 +197,19 @@ class SessionViewModel @Inject constructor(
     }
 
     fun startSession() {
-        val installedSet = if (latestInstalledApps.isNotEmpty()) {
-            latestInstalledApps.map { it.packageName.lowercase() }.toSet()
-        } else {
-            _draftSuitcase.value
-        }
-        val essentialSet = _essentialApps.value.map { it.packageName.lowercase() }.toSet()
-        when (val result = startSessionUseCase(_selectedDuration.value, _draftSuitcase.value, installedSet, essentialSet)) {
-            is AppResult.Success -> {
-                _showPackingDialog.value = false
-                FocusSessionService.start(context)
-                SessionLockActivity.start(context)
-            }
-            is AppResult.Failure -> {
-                _errorMessage.value = result.error.message
+        viewModelScope.launch {
+            val installedSet = getSessionStateUseCase.getInstalledApps(forceRefresh = true).first()
+                .map { it.packageName.lowercase() }.toSet()
+            val essentialSet = sessionRepository.getEssentialApps().map { it.packageName.lowercase() }.toSet()
+            when (val result = startSessionUseCase(_selectedDuration.value, _draftSuitcase.value, installedSet, essentialSet)) {
+                is AppResult.Success -> {
+                    _showPackingDialog.value = false
+                    FocusSessionService.start(context)
+                    SessionLockActivity.start(context)
+                }
+                is AppResult.Failure -> {
+                    _errorMessage.value = result.error.message
+                }
             }
         }
     }
@@ -212,10 +220,12 @@ class SessionViewModel @Inject constructor(
             return
         }
         _essentialApps.value = sessionRepository.getEssentialApps()
+        installedAppsRefresh.update { it + 1 }
         _showPackingDialog.value = true
     }
 
     fun closePackingDialog() {
+        _searchQuery.value = ""
         _showPackingDialog.value = false
     }
 }

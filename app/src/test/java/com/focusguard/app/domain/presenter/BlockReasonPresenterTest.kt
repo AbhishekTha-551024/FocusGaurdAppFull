@@ -67,7 +67,6 @@ class BlockReasonPresenterTest {
             assertNotEquals("category resId for $reason", 0, model.categoryLabel.resId)
             assertNotEquals("title resId for $reason", 0, model.title.resId)
             assertNotEquals("summary resId for $reason", 0, model.summary.resId)
-            assertNotEquals("nextStep resId for $reason", 0, model.nextStep.resId)
             assertTrue("detailLines non-empty for $reason", model.detailLines.size >= 3)
         }
     }
@@ -140,17 +139,81 @@ class BlockReasonPresenterTest {
         val schedule = BlockReason.ScheduleBlock(chrome, "Deep Work", endsAtHour24 = 17, endsAtMinute = 30)
         val usModel = presenter.present(schedule, locale = Locale.US)
         val ukModel = presenter.present(schedule, locale = Locale.UK)
-        assertTrue(usModel.nextStep.args.first().toString().contains("5:30"))
-        assertTrue(ukModel.nextStep.args.first().toString().contains("17:30"))
+        assertTrue(usModel.summary.args.last().toString().contains("5:30"))
+        assertTrue(ukModel.summary.args.last().toString().contains("17:30"))
 
         val timeLimit = BlockReason.TimeLimitReached(chrome, limitMinutes = 25, usedMinutes = 25, resetsAtEpochMs = 0L)
         val limitModel = presenter.present(timeLimit, locale = Locale.UK)
-        assertEquals("00:00", limitModel.nextStep.args.first().toString())
+        val resetLine = limitModel.detailLines.first { it.label.resId == R.string.block_detail_label_resets_at }
+        assertEquals("00:00", resetLine.value.args.first().toString())
 
         val deepFocus = BlockReason.DeepFocusOrLockdown(chrome, remainingMillis = (1 * 3600 + 15 * 60) * 1000L)
         val dfModel = presenter.present(deepFocus, locale = Locale.US)
         val durationLine = dfModel.detailLines.first { it.label.resId == R.string.block_detail_label_time_left }
         assertEquals(R.string.block_duration_hours_minutes, durationLine.value.resId)
         assertEquals(listOf(1L, 15L), durationLine.value.args)
+    }
+
+    @Test
+    fun overlayAppearanceCombinationsArePreservedAndTalkBackRemainsIntactWhenAllOff() {
+        val reason = BlockReason.HardBlockedApp(chrome)
+
+        val allOn = presenter.present(
+            reason,
+            appearance = OverlayAppearance(
+                showMessage = true,
+                showDetails = true,
+                customMessage = "Stay strong",
+                wallpaperPath = "/data/user/0/overlay.jpg",
+                dimAlpha = 0.7f
+            )
+        )
+        assertTrue(allOn.appearance.showMessage)
+        assertTrue(allOn.appearance.showDetails)
+        assertEquals("Stay strong", allOn.appearance.sanitizedCustomMessage())
+        assertTrue(allOn.appearance.hasCustomWallpaper)
+        assertFalse(allOn.appearance.isMinimalMode)
+
+        val msgOffDetailsOn = presenter.present(
+            reason,
+            appearance = OverlayAppearance(showMessage = false, showDetails = true)
+        )
+        assertFalse(msgOffDetailsOn.appearance.showMessage)
+        assertTrue(msgOffDetailsOn.appearance.showDetails)
+        assertFalse(msgOffDetailsOn.appearance.isMinimalMode)
+
+        val msgOnDetailsOff = presenter.present(
+            reason,
+            appearance = OverlayAppearance(showMessage = true, showDetails = false)
+        )
+        assertTrue(msgOnDetailsOff.appearance.showMessage)
+        assertFalse(msgOnDetailsOff.appearance.showDetails)
+
+        val allOff = presenter.present(
+            reason,
+            appearance = OverlayAppearance(
+                showMessage = false,
+                showDetails = false,
+                customMessage = "   ",
+                wallpaperPath = null
+            )
+        )
+        assertTrue(allOff.appearance.isMinimalMode)
+        // TalkBack relies on title and summary remaining populated in the model even when visually hidden
+        assertNotEquals(0, allOff.title.resId)
+        assertNotEquals(0, allOff.summary.resId)
+    }
+
+    @Test
+    fun deepFocusDismissNeverNavigatesHome() {
+        val deepFocus = BlockReason.DeepFocusOrLockdown(
+            sourceApp = chrome,
+            remainingMillis = 60_000L
+        )
+        assertFalse(deepFocus.shouldSendHomeOnOverlayDismiss(requested = true, wasHeld = true))
+        assertTrue(
+            BlockReason.HardBlockedApp(chrome)
+                .shouldSendHomeOnOverlayDismiss(requested = false, wasHeld = true)
+        )
     }
 }
