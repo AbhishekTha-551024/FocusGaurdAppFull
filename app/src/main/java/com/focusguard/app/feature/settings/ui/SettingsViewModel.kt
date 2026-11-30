@@ -13,7 +13,7 @@ import com.focusguard.app.data.repository.PermissionStatusRepository
 import com.focusguard.app.feature.auth.domain.repository.AuthRepository
 import com.focusguard.app.feature.settings.domain.ChallengeApplyResult
 import com.focusguard.app.feature.settings.domain.SettingsFeedUseCase
-import com.focusguard.app.feature.settings.domain.SettingsOverlayUseCase
+import com.focusguard.app.feature.settings.application.SettingsOverlayUseCase
 import com.focusguard.app.feature.settings.domain.SettingsPartnerUseCase
 import com.focusguard.app.feature.settings.domain.SettingsProtectionUseCase
 import com.focusguard.app.security.SupportVerificationResult

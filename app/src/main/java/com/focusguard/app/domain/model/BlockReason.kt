@@ -84,7 +84,6 @@ enum class ClonerDetectionSource {
  * Pure Kotlin; zero `android.*` dependencies.
  */
 sealed interface BlockReason {
-
     val sourceApp: TriggerAppInfo?
 
     // ── Uninstall & Self-Protection ──────────────────────────────────────────
@@ -247,6 +246,8 @@ sealed interface BlockReason {
     fun shouldStepBackBeforeOverlay(): Boolean = this !is DeepFocusOrLockdown
 
     fun shouldExitToHomeAfterAttach(): Boolean = shouldStepBackBeforeOverlay()
+    fun shouldSendHomeOnOverlayDismiss(requested: Boolean, wasHeld: Boolean): Boolean =
+        this !is DeepFocusOrLockdown && (requested || wasHeld)
 
     fun shouldHoldWhileForeground(exitsToHome: Boolean): Boolean = !exitsToHome && when (this) {
         is HardBlockedApp,

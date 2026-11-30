@@ -45,10 +45,12 @@ class OverlayMessagePolicyTest {
     }
 
     @Test
-    fun suggestedChipsAreAllValid() {
-        assertTrue(OverlayMessagePolicy.SUGGESTED_CHIPS.isNotEmpty())
-        OverlayMessagePolicy.SUGGESTED_CHIPS.forEach { chip ->
-            assertEquals("Chip '$chip' must be valid", OverlayMessagePolicy.Result.Valid, OverlayMessagePolicy.validate(chip))
-        }
+    fun emojiCountsAsOneUserVisibleCharacterAndIsNotSplit() {
+        val emoji = "\uD83E\uDDD8"
+        assertEquals(1, OverlayMessagePolicy.characterCount(emoji))
+        val input = emoji.repeat(OverlayMessagePolicy.MAX_LENGTH + 1)
+        val sanitized = OverlayMessagePolicy.sanitize(input)
+        assertEquals(OverlayMessagePolicy.MAX_LENGTH, OverlayMessagePolicy.characterCount(sanitized))
+        assertEquals(OverlayMessagePolicy.Result.Valid, OverlayMessagePolicy.validate(sanitized))
     }
 }

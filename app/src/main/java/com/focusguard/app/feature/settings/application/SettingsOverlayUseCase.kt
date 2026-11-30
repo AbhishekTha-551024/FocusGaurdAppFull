@@ -1,4 +1,4 @@
-package com.focusguard.app.feature.settings.domain
+package com.focusguard.app.feature.settings.application
 
 import android.net.Uri
 import com.focusguard.app.data.repository.FocusGuardRepository

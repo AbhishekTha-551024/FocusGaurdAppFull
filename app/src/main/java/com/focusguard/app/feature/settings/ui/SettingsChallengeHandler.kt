@@ -6,7 +6,7 @@ import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.model.ActiveChallengeState
 import com.focusguard.app.feature.settings.domain.ChallengeApplyResult
 import com.focusguard.app.feature.settings.domain.SettingsFeedUseCase
-import com.focusguard.app.feature.settings.domain.SettingsOverlayUseCase
+import com.focusguard.app.feature.settings.application.SettingsOverlayUseCase
 import com.focusguard.app.feature.settings.domain.SettingsProtectionUseCase
 
 object SettingsChallengeHandler {

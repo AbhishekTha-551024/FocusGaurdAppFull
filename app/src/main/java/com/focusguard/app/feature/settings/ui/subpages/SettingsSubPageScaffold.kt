@@ -1,6 +1,6 @@
 package com.focusguard.app.feature.settings.ui.subpages
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collect
 import com.focusguard.app.R
 import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.theme.FocusTheme
@@ -33,7 +35,14 @@ fun SettingsSubPageScaffold(
     content: @Composable (PaddingValues) -> Unit
 ) {
     val c = FocusTheme.colors
-    BackHandler(onBack = onBack)
+    PredictiveBackHandler { progress ->
+        try {
+            progress.collect { }
+            onBack()
+        } catch (_: CancellationException) {
+            // A cancelled gesture keeps this page visible.
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),

@@ -45,6 +45,13 @@ fun OverlayMessageEditorCard(
     val r = FocusTheme.radii
     val sp = FocusTheme.spacing
     val validation = OverlayMessagePolicy.validate(draft)
+    val suggestions = listOf(
+        stringResource(R.string.overlay_suggestion_focus_worth),
+        stringResource(R.string.overlay_suggestion_breathe),
+        stringResource(R.string.overlay_suggestion_future_self),
+        stringResource(R.string.overlay_suggestion_discipline),
+        stringResource(R.string.overlay_suggestion_reflect)
+    )
     val isDirty = draft.trim() != savedMessage.trim()
     val isValidToSave = validation is OverlayMessagePolicy.Result.Valid || validation is OverlayMessagePolicy.Result.Blank
 
@@ -74,7 +81,7 @@ fun OverlayMessageEditorCard(
             OutlinedTextField(
                 value = draft,
                 onValueChange = { incoming ->
-                    if (incoming.length <= OverlayMessagePolicy.MAX_LENGTH) {
+                    if (OverlayMessagePolicy.characterCount(incoming) <= OverlayMessagePolicy.MAX_LENGTH) {
                         onDraftChange(incoming)
                     }
                 },
@@ -116,7 +123,7 @@ fun OverlayMessageEditorCard(
                             fontSize = 11.5.sp
                         )
                         Text(
-                            text = "${draft.length} / ${OverlayMessagePolicy.MAX_LENGTH}",
+                            text = "${OverlayMessagePolicy.characterCount(draft)} / ${OverlayMessagePolicy.MAX_LENGTH}",
                             color = c.textMuted,
                             fontSize = 11.5.sp
                         )
@@ -138,7 +145,7 @@ fun OverlayMessageEditorCard(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OverlayMessagePolicy.SUGGESTED_CHIPS.forEach { chipText ->
+                suggestions.forEach { chipText ->
                     SuggestionChip(
                         onClick = {
                             onDraftChange(chipText)

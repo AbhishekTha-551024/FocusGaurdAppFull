@@ -203,4 +203,17 @@ class BlockReasonPresenterTest {
         assertNotEquals(0, allOff.title.resId)
         assertNotEquals(0, allOff.summary.resId)
     }
+
+    @Test
+    fun deepFocusDismissNeverNavigatesHome() {
+        val deepFocus = BlockReason.DeepFocusOrLockdown(
+            sourceApp = chrome,
+            remainingMillis = 60_000L
+        )
+        assertFalse(deepFocus.shouldSendHomeOnOverlayDismiss(requested = true, wasHeld = true))
+        assertTrue(
+            BlockReason.HardBlockedApp(chrome)
+                .shouldSendHomeOnOverlayDismiss(requested = false, wasHeld = true)
+        )
+    }
 }

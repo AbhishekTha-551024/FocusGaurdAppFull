@@ -7,9 +7,10 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.util.Log
+import com.focusguard.app.core.di.IoDispatcher
 import com.focusguard.app.domain.policy.WallpaperGeometryPolicy
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,11 +24,12 @@ import javax.inject.Singleton
 private const val TAG = "OverlayWallpaperMgr"
 private const val WALLPAPER_FILENAME = "overlay_wallpaper.jpg"
 private const val TEMP_IMPORT_FILENAME = "temp_wallpaper_import"
-private const val MAX_DIMENSION_PX = 1920
+private const val JPEG_QUALITY = 90
 
 @Singleton
 class OverlayWallpaperManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
 
     private val _wallpaperSnapshot = MutableStateFlow<Bitmap?>(null)
@@ -65,12 +67,12 @@ class OverlayWallpaperManager @Inject constructor(
      * corrects EXIF rotation, and saves as normalized JPEG.
      * Executes off the main thread.
      */
-    suspend fun saveFromUri(uri: Uri): String? = withContext(Dispatchers.IO) {
+    suspend fun saveFromUri(uri: Uri): String? = withContext(ioDispatcher) {
         try {
             val stream = context.contentResolver.openInputStream(uri)
                 ?: run {
                     _lastError.value = "Cannot open selected photo stream"
-                    Log.e(TAG, "ContentResolver returned null stream for URI: $uri")
+                    Log.e(TAG, "ContentResolver returned a null wallpaper stream")
                     return@withContext null
                 }
             val result = saveFromInputStream(stream)
@@ -129,10 +131,12 @@ class OverlayWallpaperManager @Inject constructor(
             return null
         }
 
+        val displayMetrics = context.resources.displayMetrics
+        val targetDimension = maxOf(displayMetrics.widthPixels, displayMetrics.heightPixels)
         val sampleSize = WallpaperGeometryPolicy.calculateSampleSize(
             width = boundsOpts.outWidth,
             height = boundsOpts.outHeight,
-            maxDimension = MAX_DIMENSION_PX
+            maxDimension = targetDimension
         )
 
         val decodeOpts = BitmapFactory.Options().apply {
@@ -155,9 +159,11 @@ class OverlayWallpaperManager @Inject constructor(
         }
 
         val destFile = wallpaperFile
-        FileOutputStream(destFile).use { out ->
-            finalBitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+        val pendingFile = File(context.filesDir, "$WALLPAPER_FILENAME.pending")
+        FileOutputStream(pendingFile).use { out ->
+            check(finalBitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out))
         }
+        check(pendingFile.renameTo(destFile)) { "Unable to commit imported wallpaper" }
 
         cachedBitmap = finalBitmap
         _wallpaperSnapshot.value = finalBitmap

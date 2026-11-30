@@ -155,9 +155,10 @@ class BlockOverlayManager @Inject constructor(
         if (!sessionTracker.isCurrent(session.id) || !session.tryMarkDismissed()) return
         val wasHeld = session.holdPackage != null
         val sendHome = session.sendHomeOnDismiss
+        val reason = _activeOverlayState.value?.request?.reason
         val onDismissed = session.onDismissedCallback
         dismissInternal(caller)
-        if (sendHome || wasHeld) {
+        if (reason?.shouldSendHomeOnOverlayDismiss(sendHome, wasHeld) == true) {
             OverlayWindowHelper.sendToHome(service, TAG)
         }
         onDismissed()
