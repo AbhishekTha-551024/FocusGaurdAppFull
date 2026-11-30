@@ -2,6 +2,7 @@ package com.focusguard.app.feature.settings.ui
 
 import android.content.Context
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.focusguard.app.core.model.ChallengeType
@@ -29,10 +30,11 @@ class SettingsViewModel @Inject constructor(
     private val protectionUseCase: SettingsProtectionUseCase,
     private val partnerUseCase: SettingsPartnerUseCase,
     private val permissionStatusRepository: PermissionStatusRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val _activeChallenge = MutableStateFlow<ActiveChallengeState?>(null)
+    private val _activeChallenge = SavedTypingChallengeRequest(savedStateHandle)
     private val _showUninstallDurationDialog = MutableStateFlow(false)
     private val _showDeviceAdminRequiredDialog = MutableStateFlow(false)
     private val _showAccountabilityRequiredDialog = MutableStateFlow(false)
@@ -54,7 +56,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     private val baseSettingsFlow = combine(
-        repository.settingsSnapshot, permissionStatusRepository.status, _activeChallenge,
+        repository.settingsSnapshot, permissionStatusRepository.status, _activeChallenge.flow,
         _showUninstallDurationDialog, _showDeviceAdminRequiredDialog, _showAccountabilityRequiredDialog,
         _accountabilityRequiredFeature, _pendingFeedWarning, _showSupportCodeDialog,
         _showUninstallConfirmDialog, _permissionsRequiredFeature
