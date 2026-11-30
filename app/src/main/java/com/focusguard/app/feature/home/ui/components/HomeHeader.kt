@@ -16,7 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,9 +55,10 @@ fun HomeHeader(
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(FocusTheme.spacing.sm)
     ) {
         Row(
+            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -75,15 +76,19 @@ fun HomeHeader(
                     modifier = Modifier.size(34.dp)
                 )
             }
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = "FocusGuard",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     color = c.textPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "Digital Wellbeing Shield",
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     color = c.textSecondary,
                     fontSize = 11.5.sp
                 )
@@ -131,7 +136,7 @@ fun HomeHeader(
                 color = c.accentSoft,
                 border = BorderStroke(1.dp, c.accentBorder),
                 modifier = Modifier
-                    .height(38.dp)
+                    .heightIn(min = FocusTheme.sizes.touchTargetMin)
                     .clip(RoundedCornerShape(20.dp))
                     .clickable { onNavigateToFocus() }
             ) {
