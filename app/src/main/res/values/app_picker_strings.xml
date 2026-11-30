@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shared_app_picker_back">Back</string>
+    <string name="shared_app_picker_empty">No apps found</string>
+    <string name="block_picker_title">Select Apps to Block</string>
+    <string name="block_picker_hint">Tap an app to add it to your 24/7 focus blocklist</string>
+    <string name="block_picker_action">Block</string>
+    <string name="limit_picker_title">Set Daily Time Limit</string>
+    <string name="limit_picker_hint">Pick an app and choose a daily usage cap</string>
+    <string name="limit_picker_action">Set Cap</string>
+    <string name="limit_picker_active">Active · Locked</string>
+    <string name="limit_picker_details">Cap: %1$dm/day (%2$dm used)</string>
+    <string name="limit_picker_no_cap">No cap set</string>
+    <string name="allowed_apps_picker_count">%1$d of %2$d selected</string>
+    <string name="allowed_apps_picker_at_limit">Maximum of %1$d apps selected. Deselect one to choose another.</string>
+</resources>
