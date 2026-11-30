@@ -18,6 +18,19 @@ object DialDetentPolicy {
     const val MAX_OVERSCROLL_DEG = 18f
 
     val QUICK_PRESETS = listOf(15, 25, 45, 60, 90)
+    val QUICK_HOURS = listOf(0, 1, 2, 3, 4, 6, 8, 12)
+
+    fun withHours(
+        referenceMinutes: Int,
+        hours: Int,
+        minMinutes: Int = MIN_MINUTES,
+        maxMinutes: Int = MAX_MINUTES
+    ): Int {
+        val minutePart = referenceMinutes.coerceIn(minMinutes, maxMinutes) % MINUTES_PER_REVOLUTION
+        val safeHours = hours.coerceIn(0, maxMinutes / MINUTES_PER_REVOLUTION)
+        return (safeHours * MINUTES_PER_REVOLUTION + minutePart).coerceIn(minMinutes, maxMinutes)
+    }
+
     const val MAGNETIC_VELOCITY_THRESHOLD_DEG_PER_SEC = 220f
     const val FLING_VELOCITY_THRESHOLD_DEG_PER_SEC = 90f
 
@@ -66,10 +79,14 @@ object DialDetentPolicy {
     ): Int {
         val normalized = ((tapAngleDeg % 360f) + 360f) % 360f
         val rawInHour = (normalized / DEGREES_PER_MINUTE).roundToInt()
-        val tappedMinuteInHour = if (rawInHour == 0) MINUTES_PER_REVOLUTION else rawInHour.coerceIn(1, MINUTES_PER_REVOLUTION)
         val clampedCurrent = currentMinutes.coerceIn(minMinutes, maxMinutes)
-        val hourOffset = ((clampedCurrent - 1) / MINUTES_PER_REVOLUTION) * MINUTES_PER_REVOLUTION
-        return (hourOffset + tappedMinuteInHour).coerceIn(minMinutes, maxMinutes)
+        val atHourBoundary = clampedCurrent % MINUTES_PER_REVOLUTION == 0
+        val tappedTop = rawInHour == 0 || rawInHour == MINUTES_PER_REVOLUTION
+        if (atHourBoundary && tappedTop) return clampedCurrent
+
+        val hourOffset = (clampedCurrent / MINUTES_PER_REVOLUTION) * MINUTES_PER_REVOLUTION
+        val tappedMinute = if (tappedTop) MINUTES_PER_REVOLUTION else rawInHour
+        return (hourOffset + tappedMinute).coerceIn(minMinutes, maxMinutes)
     }
 
     /** Shortest signed delta between two clockwise dial angles in [-180, 180]. */

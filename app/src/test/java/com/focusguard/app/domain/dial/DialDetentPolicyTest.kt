@@ -86,4 +86,26 @@ class DialDetentPolicyTest {
         assertEquals(75, DialDetentPolicy.resolveTapTargetMinutes(90f, currentMinutes = 70))
         assertEquals(120, DialDetentPolicy.resolveTapTargetMinutes(359f, currentMinutes = 70))
     }
+
+    @Test
+    fun `hour changes preserve minute component unless the duration bounds intervene`() {
+        assertEquals(155, DialDetentPolicy.withHours(95, 2))
+        assertEquals(35, DialDetentPolicy.withHours(95, 0))
+        assertEquals(1, DialDetentPolicy.withHours(60, 0))
+        assertEquals(720, DialDetentPolicy.withHours(95, 12))
+        assertEquals(695, DialDetentPolicy.withHours(95, 11))
+        assertEquals(75, DialDetentPolicy.withHours(50, 2, minMinutes = 15, maxMinutes = 75))
+    }
+
+    @Test
+    fun `minute ring wraps once after setting hours`() {
+        val beforeWrap = DialDetentPolicy.withHours(59, 2)
+        assertEquals(179, beforeWrap)
+        assertEquals(180, DialDetentPolicy.angleToNearestMinute(DialDetentPolicy.minutesToAngleDeg(beforeWrap) + 6f))
+        assertEquals(181, DialDetentPolicy.angleToNearestMinute(DialDetentPolicy.minutesToAngleDeg(beforeWrap) + 12f))
+        assertEquals(720, DialDetentPolicy.angleToNearestMinute(DialDetentPolicy.minutesToAngleDeg(720) + 6f))
+        assertEquals(180, DialDetentPolicy.resolveTapTargetMinutes(0f, beforeWrap))
+        assertEquals(120, DialDetentPolicy.resolveTapTargetMinutes(0f, currentMinutes = 120))
+        assertEquals(125, DialDetentPolicy.resolveTapTargetMinutes(30f, currentMinutes = 120))
+    }
 }
