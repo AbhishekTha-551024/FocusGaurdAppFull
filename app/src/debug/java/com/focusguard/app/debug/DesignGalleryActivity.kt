@@ -28,6 +28,7 @@ import com.focusguard.app.core.designsystem.components.dial.FocusDialFineTuneDia
 import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.theme.*
 import com.focusguard.app.domain.model.ThemeMode
+import com.focusguard.app.ui.challenge.TypingChallengePreview
 import kotlin.math.max
 import kotlin.math.min
 
@@ -82,6 +83,8 @@ private fun DesignGalleryContent(
             Text("FocusGuard Design System", style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
             Text("System / Light / True Black · OFL Bundled Type", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
         }
+
+        TypingChallengePreview()
 
         SectionCard(title = "Theme Preview Switch") {
             Row(
