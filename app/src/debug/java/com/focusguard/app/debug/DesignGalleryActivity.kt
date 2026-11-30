@@ -103,7 +103,7 @@ private fun DesignGalleryContent(
             FocusDial(
                 totalMinutes = dialMinutes,
                 onMinutesChange = { dialMinutes = it },
-                onCenterTap = { showFineTune = true },
+                onOpenStepper = { showFineTune = true },
                 modifier = Modifier.fillMaxWidth()
             )
         }

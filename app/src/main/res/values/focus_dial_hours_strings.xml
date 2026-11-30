@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_dial_set_hours">Set hours</string>
+    <string name="focus_dial_hour_value">%1$d h</string>
+    <string name="focus_dial_hours_done">Done setting hours</string>
+    <string name="focus_dial_hour_previous">Decrease hours</string>
+    <string name="focus_dial_hour_next">Increase hours</string>
+    <string name="focus_dial_hour_stepper">Open hours and minutes stepper</string>
+</resources>

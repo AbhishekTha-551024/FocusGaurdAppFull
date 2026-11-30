@@ -11,8 +11,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
-import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker1D
@@ -42,7 +40,7 @@ internal fun Modifier.focusDialInput(
     currentMinutesProvider: () -> Int,
     onDetentPreview: (Int) -> Unit,
     onCommitMinutes: (Int) -> Unit,
-    onCenterTap: (() -> Unit)?,
+    activeJob: MutableState<Job?>,
     feedback: FocusFeedbackController?,
     composeHaptic: HapticFeedback,
     view: View,
@@ -51,13 +49,9 @@ internal fun Modifier.focusDialInput(
     val minAngleDeg = DialDetentPolicy.minutesToAngleDeg(minMinutes)
     val maxAngleDeg = DialDetentPolicy.minutesToAngleDeg(maxMinutes)
     val touchSlop = viewConfiguration.touchSlop
-    var activeJob: Job? = null
 
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        activeJob?.cancel()
-        activeJob = null
-        isGestureDrivingState.value = true
 
         val center = Offset(size.width / 2f, size.height / 2f)
         val minDim = min(size.width, size.height).toFloat()
@@ -65,11 +59,9 @@ internal fun Modifier.focusDialInput(
         val minDragRadiusPx = minDim * FocusDialGeometry.MIN_DRAG_RADIUS_FRACTION
         val startDist = (down.position - center).getDistance()
 
-        if (startDist <= centerDiscRadiusPx) {
-            handleCenterDiscTouch(down.id, down.position, touchSlop, onCenterTap)
-            isGestureDrivingState.value = false
-            return@awaitEachGesture
-        }
+        if (startDist <= centerDiscRadiusPx) return@awaitEachGesture
+        activeJob.value?.cancel()
+        isGestureDrivingState.value = true
 
         val activePointerId = down.id
         var dragStarted = false
@@ -105,7 +97,7 @@ internal fun Modifier.focusDialInput(
                     emitTargetFeedback(targetMins, presets, feedback, composeHaptic, view)
                 }
                 val targetAngle = DialDetentPolicy.minutesToAngleDeg(targetMins)
-                activeJob = scope.launch {
+                activeJob.value = scope.launch {
                     try {
                         angleAnim.animateTo(
                             targetValue = targetAngle,
@@ -185,7 +177,7 @@ internal fun Modifier.focusDialInput(
 
         val releaseVelocity = if (wasCancelled) 0f else velocityTracker.calculateVelocity().coerceIn(-MAX_FLING_DEG_PER_SEC, MAX_FLING_DEG_PER_SEC)
         val finalDragVisualAngle = dragAngleState.floatValue
-        activeJob = scope.launch {
+        activeJob.value = scope.launch {
             try {
                 angleAnim.snapTo(finalDragVisualAngle)
                 isDraggingState.value = false
@@ -209,25 +201,6 @@ internal fun Modifier.focusDialInput(
                 isGestureDrivingState.value = false
             }
         }
-    }
-}
-
-private suspend fun AwaitPointerEventScope.handleCenterDiscTouch(
-    pointerId: PointerId,
-    downPos: Offset,
-    touchSlop: Float,
-    onCenterTap: (() -> Unit)?
-) {
-    while (true) {
-        val event = awaitPointerEvent()
-        val change = event.changes.firstOrNull { it.id == pointerId } ?: return
-        if ((change.position - downPos).getDistance() > touchSlop) return
-        if (change.changedToUpIgnoreConsumed()) {
-            change.consume()
-            onCenterTap?.invoke()
-            return
-        }
-        if (!change.pressed) return
     }
 }
 

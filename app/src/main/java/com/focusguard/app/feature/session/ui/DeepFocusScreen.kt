@@ -146,7 +146,7 @@ fun DeepFocusScreen(
                         onMinutesChange = { onSelectDuration(it) },
                         presets = listOf(2, 15, 25, 45, 60, 90),
                         dialSize = dialSize,
-                        onCenterTap = { showFineTuneDialog = true }
+                        onOpenStepper = { showFineTuneDialog = true }
                     )
                 }
 
