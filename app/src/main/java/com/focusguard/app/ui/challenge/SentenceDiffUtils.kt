@@ -1,32 +1,26 @@
 package com.focusguard.app.ui.challenge
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
-import com.focusguard.app.core.designsystem.theme.*
 
-object SentenceDiffUtils {
+internal object SentenceDiffUtils {
+    fun target(text: String, prefix: Int, typedHighlight: Color): AnnotatedString = buildAnnotatedString {
+        append(text)
+        if (prefix > 0) addStyle(SpanStyle(background = typedHighlight), 0, prefix)
+    }
 
-    fun buildAnnotatedDiff(typedText: String, activeSentence: String): AnnotatedString {
-        return buildAnnotatedString {
-            for (i in activeSentence.indices) {
-                when {
-                    i < typedText.length && typedText[i] == activeSentence[i] ->
-                        withStyle(SpanStyle(color = Success, fontWeight = FontWeight.SemiBold)) { append(activeSentence[i]) }
-                    i < typedText.length ->
-                        withStyle(SpanStyle(color = Rose400, fontWeight = FontWeight.SemiBold)) { append(activeSentence[i]) }
-                    else ->
-                        withStyle(SpanStyle(color = Amber400)) { append(activeSentence[i]) }
-                }
-            }
-            if (typedText.length > activeSentence.length) {
-                val overflow = typedText.substring(activeSentence.length)
-                if (overflow.trim().isNotEmpty()) {
-                    withStyle(SpanStyle(color = Rose400, fontWeight = FontWeight.SemiBold)) { append(overflow) }
-                }
+    fun entry(typed: String, target: String, correct: Color, incorrect: Color): AnnotatedString =
+        buildAnnotatedString {
+            append(typed)
+            var start = 0
+            while (start < typed.length) {
+                val matches = typed[start] == target.getOrNull(start)
+                var end = start + 1
+                while (end < typed.length && (typed[end] == target.getOrNull(end)) == matches) end++
+                addStyle(SpanStyle(color = if (matches) correct else incorrect), start, end)
+                start = end
             }
         }
-    }
 }

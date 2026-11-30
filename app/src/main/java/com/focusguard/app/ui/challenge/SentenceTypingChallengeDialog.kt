@@ -1,46 +1,21 @@
 package com.focusguard.app.ui.challenge
 
-import com.focusguard.app.core.designsystem.theme.FocusTheme
-
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.*
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import android.app.Activity
+import android.content.ContextWrapper
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.focusguard.app.domain.policy.TypingAttemptLedger
+import com.focusguard.app.domain.policy.TypingChallengePolicy
+import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.delay
-
-private const val CHALLENGE_TOTAL_SECONDS = 180
-private const val PENALTY_SECONDS         = 30
-private const val MAX_ALLOWED_DELTA       = 1
 
 @Composable
 fun SentenceTypingChallengeDialog(
@@ -49,7 +24,25 @@ fun SentenceTypingChallengeDialog(
     onConfirm: () -> Unit,
     onCancel: () -> Unit
 ) {
-    var activeSentence   by remember {
+    val app = LocalContext.current.applicationContext
+    val dependencies = remember(app) {
+        EntryPointAccessors.fromApplication(app, TypingChallengeDependencies::class.java)
+    }
+    val policy = remember(dependencies) { dependencies.typingChallengePolicy() }
+    val ledger = remember(dependencies) { dependencies.typingAttemptLedger() }
+    SentenceTypingChallengeDialog(actionDescription, targetSentence, policy, ledger, onConfirm, onCancel)
+}
+
+@Composable
+internal fun SentenceTypingChallengeDialog(
+    actionDescription: String,
+    targetSentence: String,
+    policy: TypingChallengePolicy,
+    ledger: TypingAttemptLedger,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit
+) {
+    var activeSentence by rememberSaveable(targetSentence) {
         mutableStateOf(
             if (targetSentence.trim().length >= 500) {
                 CommitmentChallengeGenerator.ensureMinLengthAndSymbols(targetSentence)
@@ -58,223 +51,106 @@ fun SentenceTypingChallengeDialog(
             }
         )
     }
-    var timerStarted     by remember { mutableStateOf(false) }
-    var secondsLeft      by remember { mutableIntStateOf(CHALLENGE_TOTAL_SECONDS) }
-    var isPenaltyActive  by remember { mutableStateOf(false) }
-    var penaltyLeft      by remember { mutableIntStateOf(0) }
-    var typedText        by remember { mutableStateOf("") }
-    var previousLength   by remember { mutableIntStateOf(0) }
-    val isExactMatch     = typedText.trim() == activeSentence.trim()
-    val haptic           = LocalHapticFeedback.current
-
-    // Main countdown — only ticks after first keystroke
-    LaunchedEffect(timerStarted, secondsLeft, isPenaltyActive) {
-        if (timerStarted && !isPenaltyActive && secondsLeft > 0) {
-            delay(1_000L)
-            secondsLeft--
-        } else if (timerStarted && secondsLeft == 0) {
-            onCancel()
-        }
-    }
-
-    // Penalty countdown
-    LaunchedEffect(isPenaltyActive, penaltyLeft) {
-        if (isPenaltyActive && penaltyLeft > 0) {
-            delay(1_000L)
-            penaltyLeft--
-        } else if (isPenaltyActive && penaltyLeft == 0) {
-            isPenaltyActive = false
-        }
-    }
-
-    // ON_PAUSE: app-switch penalty
+    var attemptStart by rememberSaveable(targetSentence) { mutableStateOf<Long?>(null) }
+    var penaltyStart by rememberSaveable(targetSentence) { mutableStateOf<Long?>(null) }
+    var typedText by rememberSaveable(targetSentence) { mutableStateOf("") }
+    var startsToday by remember(ledger) { mutableIntStateOf(policy.attemptsToday(ledger)) }
+    var secondsLeft by remember { mutableIntStateOf(policy.secondsRemaining(attemptStart)) }
+    var penaltyLeft by remember { mutableIntStateOf(policy.penaltySecondsRemaining(penaltyStart)) }
+    val latestCancel by rememberUpdatedState(onCancel)
+    val haptic = LocalHapticFeedback.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle) {
+    val context = LocalContext.current
+    val activity = remember(context) {
+        generateSequence(context) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
+    }
+    var paused by remember { mutableStateOf(false) }
+
+    LaunchedEffect(attemptStart, penaltyStart) {
+        while (true) {
+            secondsLeft = policy.secondsRemaining(attemptStart)
+            penaltyLeft = policy.penaltySecondsRemaining(penaltyStart)
+            if (attemptStart != null && secondsLeft == 0) {
+                latestCancel()
+                break
+            }
+            if (attemptStart == null && penaltyLeft == 0) break
+            delay(TypingChallengePolicy.MILLIS_PER_SECOND)
+        }
+    }
+
+    val applySwitchPenalty by rememberUpdatedState {
+        typedText = ""
+        attemptStart = null
+        activeSentence = CommitmentChallengeGenerator.generate(exclude = activeSentence)
+        penaltyStart = policy.nowMillis()
+        penaltyLeft = TypingChallengePolicy.PENALTY_SECONDS
+    }
+    DisposableEffect(lifecycle, activity) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) {
-                typedText = ""
-                previousLength = 0
-                timerStarted = false
-                secondsLeft = CHALLENGE_TOTAL_SECONDS
-                activeSentence = CommitmentChallengeGenerator.generate(exclude = activeSentence)
-                isPenaltyActive = true
-                penaltyLeft = PENALTY_SECONDS
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> paused = true
+                Lifecycle.Event.ON_STOP -> if (paused && activity?.isChangingConfigurations != true) {
+                    applySwitchPenalty()
+                    paused = false
+                }
+                Lifecycle.Event.ON_RESUME -> if (paused) {
+                    applySwitchPenalty()
+                    paused = false
+                }
+                else -> Unit
             }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
 
-    // Entrance animation
-    var isMounted by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { isMounted = true }
-    val animScale by animateFloatAsState(
-        targetValue = if (isMounted) 1f else 0.93f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "s"
-    )
-    val animAlpha by animateFloatAsState(
-        targetValue = if (isMounted) 1f else 0f,
-        animationSpec = tween(160), label = "a"
-    )
-
-    // Live coloured diff — ONE paragraph, no duplicate
-    val annotatedDiff = remember(typedText, activeSentence) {
-        SentenceDiffUtils.buildAnnotatedDiff(typedText, activeSentence)
-    }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (secondsLeft <= 10 && timerStarted) 1.08f else 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_scale"
-    )
-
-    val c = FocusTheme.colors
+    val canConfirm = !paused && secondsLeft > 0 &&
+        policy.canConfirm(typedText, activeSentence, attemptStart, penaltyStart)
+    val matchingPrefix = remember(policy, typedText, activeSentence) { policy.matchingPrefix(typedText, activeSentence) }
     Dialog(
         onDismissRequest = onCancel,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false
+        )
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .scale(animScale)
-                .alpha(animAlpha)
-                .clip(RoundedCornerShape(18.dp))
-                .border(1.dp, c.warning.copy(alpha = 0.4f), RoundedCornerShape(18.dp)),
-            color = c.surface1
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(horizontal = 14.dp, vertical = 14.dp)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-
-                SentenceTypingHeader(
-                    actionDescription = actionDescription,
-                    secondsLeft = secondsLeft,
-                    timerStarted = timerStarted,
-                    isPenaltyActive = isPenaltyActive,
-                    penaltyLeft = penaltyLeft,
-                    scale = pulseScale
-                )
-
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = c.surface2,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, c.warning.copy(alpha = 0.25f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = annotatedDiff,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
-
-                val progress = if (activeSentence.isEmpty()) 0f
-                               else typedText.length.coerceAtMost(activeSentence.length).toFloat() / activeSentence.length
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
-                    color = if (isExactMatch) c.success else c.warning,
-                    trackColor = c.surface2
-                )
-                Text(
-                    text = "${typedText.length} / ${activeSentence.length}",
-                    color = c.textMuted, fontSize = 9.sp, textAlign = TextAlign.End,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = typedText,
-                    onValueChange = { newText ->
-                        if (isPenaltyActive) return@OutlinedTextField
-                        val sanitized = newText.replace("\n", "")
-                        val delta = sanitized.length - previousLength
-                        if (delta > MAX_ALLOWED_DELTA) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            return@OutlinedTextField
-                        }
-                        if (!timerStarted && delta == 1) timerStarted = true
-                        if (delta == 1) {
-                            val lastIdx = sanitized.length - 1
-                            if (lastIdx < activeSentence.length && sanitized[lastIdx] != activeSentence[lastIdx]) {
+        SentenceTypingCard(
+            actionDescription = actionDescription,
+            sentence = activeSentence,
+            typedText = typedText,
+            matchingPrefix = matchingPrefix,
+            startsToday = startsToday,
+            secondsLeft = secondsLeft,
+            penaltyLeft = penaltyLeft,
+            canConfirm = canConfirm,
+            inputEnabled = !paused && penaltyLeft == 0,
+            onTextChange = { incoming ->
+                if (!paused && policy.penaltySecondsRemaining(penaltyStart) == 0) {
+                    val next = policy.edit(typedText, incoming)
+                    if (next == null) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    } else {
+                        if (next.length == typedText.length + 1) {
+                            if (attemptStart == null) {
+                                attemptStart = policy.startAttemptMillis()
+                                startsToday = policy.recordAttempt(ledger)
+                            }
+                            val last = next.lastIndex
+                            if (last < activeSentence.length && next[last] != activeSentence[last]) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             }
                         }
-                        typedText = sanitized
-                        previousLength = sanitized.length
-                    },
-                    placeholder = { Text("Type here to start the timer…", color = c.textMuted, fontSize = 11.sp) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 140.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    keyboardOptions = KeyboardOptions(
-                        autoCorrectEnabled = false,
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done
-                    ),
-                    visualTransformation = VisualTransformation.None,
-                    enabled = !isPenaltyActive,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = c.surface2,
-                        unfocusedContainerColor = c.surface2,
-                        disabledContainerColor = c.background,
-                        focusedBorderColor = if (isExactMatch) c.success else c.warning,
-                        unfocusedBorderColor = c.warning.copy(alpha = 0.35f),
-                        focusedTextColor = c.textPrimary,
-                        unfocusedTextColor = c.textPrimary
-                    ),
-                    maxLines = 10
-                )
-
-                if (isExactMatch) {
-                    Text(
-                        text = "✓ Commitment verified! Tap Confirm.",
-                        color = c.success, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center
-                    )
-                } else if (!timerStarted) {
-                    Text(
-                        text = "Timer starts when you type the first character.",
-                        color = c.textMuted, fontSize = 10.sp, textAlign = TextAlign.Center
-                    )
-                }
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = onCancel,
-                        modifier = Modifier.weight(1f).height(42.dp),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text("Keep Blocked", color = c.textSecondary, fontSize = 11.sp)
-                    }
-                    Button(
-                        onClick = onConfirm,
-                        enabled = isExactMatch && !isPenaltyActive,
-                        modifier = Modifier.weight(1f).height(42.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isExactMatch) c.success else c.surface2,
-                            contentColor = if (isExactMatch) c.onSuccess else c.textMuted,
-                            disabledContainerColor = c.surface2,
-                            disabledContentColor = c.textDisabled
-                        )
-                    ) {
-                        Text("Confirm", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        typedText = next
                     }
                 }
-            }
-        }
+            },
+            onConfirm = {
+                if (!paused && policy.canConfirm(typedText, activeSentence, attemptStart, penaltyStart)) onConfirm()
+            },
+            onCancel = onCancel
+        )
     }
 }
