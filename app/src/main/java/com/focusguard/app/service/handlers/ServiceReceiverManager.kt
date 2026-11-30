@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.focusguard.app.data.repository.FocusGuardRepository
@@ -25,8 +24,7 @@ import javax.inject.Inject
 class ServiceReceiverManager @Inject constructor(
     private val repository: FocusGuardRepository,
     private val deviceAdminManager: DeviceAdminManager,
-    private val newAppInstallReceiver: NewAppInstallReceiver,
-    private val settingsFeatureGuardHandler: SettingsFeatureGuardHandler
+    private val newAppInstallReceiver: NewAppInstallReceiver
 ) {
 
     // When the UI process (Main) toggles uninstall protection, it broadcasts
@@ -56,7 +54,6 @@ class ServiceReceiverManager @Inject constructor(
     private var isNewAppReceiverRegistered = false
 
     private var userUnlockedReceiver: BroadcastReceiver? = null
-    private var debugDevGuardReceiver: BroadcastReceiver? = null
 
     /**
      * Registers early receivers (time change and cache refresh) before periodic refresh
@@ -87,27 +84,6 @@ class ServiceReceiverManager @Inject constructor(
                 Log.d(TAG, "REFRESH_CACHES receiver registered.")
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to register REFRESH_CACHES receiver", e)
-            }
-        }
-
-        if (com.focusguard.app.BuildConfig.DEBUG && debugDevGuardReceiver == null) {
-            val dbgReceiver = object : BroadcastReceiver() {
-                override fun onReceive(ctx: Context?, intent: Intent?) {
-                    val bypass = intent?.getBooleanExtra("bypass", false) ?: false
-                    settingsFeatureGuardHandler.debugBypassDevOptions = bypass
-                    Log.w(TAG, "DEBUG-ONLY S5 dev-options guard bypass set to $bypass")
-                }
-            }
-            try {
-                ContextCompat.registerReceiver(
-                    context,
-                    dbgReceiver,
-                    IntentFilter("com.focusguard.app.DEBUG_DEV_OPTIONS_GUARD"),
-                    ContextCompat.RECEIVER_EXPORTED
-                )
-                debugDevGuardReceiver = dbgReceiver
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to register debug S5 receiver", e)
             }
         }
     }
@@ -205,14 +181,6 @@ class ServiceReceiverManager @Inject constructor(
                 Log.w(TAG, "Error unregistering refreshCachesReceiver in onDestroy", e)
             }
             isRefreshCachesReceiverRegistered = false
-        }
-        debugDevGuardReceiver?.let {
-            try {
-                context.unregisterReceiver(it)
-            } catch (e: Exception) {
-                Log.w(TAG, "Error unregistering debugDevGuardReceiver", e)
-            }
-            debugDevGuardReceiver = null
         }
         if (isTimeReceiverRegistered) {
             try {

@@ -5,5 +5,14 @@
             android:name="com.focusguard.app.debug.DesignGalleryActivity"
             android:exported="true"
             android:theme="@style/Theme.FocusGuard" />
+        <receiver
+            android:name="com.focusguard.app.service.handlers.DebugDevOptionsGuardReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.focusguard.app.DEBUG_DEV_OPTIONS_GUARD" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
