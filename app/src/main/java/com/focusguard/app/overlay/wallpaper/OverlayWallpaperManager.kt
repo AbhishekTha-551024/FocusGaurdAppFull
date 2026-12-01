@@ -11,9 +11,15 @@ import com.focusguard.app.core.di.IoDispatcher
 import com.focusguard.app.domain.policy.WallpaperGeometryPolicy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -32,35 +38,19 @@ class OverlayWallpaperManager @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
 
-    private val _wallpaperSnapshot = MutableStateFlow<Bitmap?>(null)
-    val wallpaperSnapshot: StateFlow<Bitmap?> = _wallpaperSnapshot.asStateFlow()
+    private val wallpaperRevision = MutableStateFlow(0L)
+    val wallpaperSnapshot: StateFlow<Bitmap?> = wallpaperRevision
+        .map { loadFromDisk() }
+        .stateIn(
+            scope = CoroutineScope(SupervisorJob() + ioDispatcher),
+            started = SharingStarted.WhileSubscribed(replayExpirationMillis = 0),
+            initialValue = null
+        )
 
     private val _lastError = MutableStateFlow<String?>(null)
     val lastError: StateFlow<String?> = _lastError.asStateFlow()
 
-    @Volatile
-    private var cachedBitmap: Bitmap? = null
     private val wallpaperFile: File get() = File(context.filesDir, WALLPAPER_FILENAME)
-
-    init {
-        // Hydrate initial snapshot synchronously / fast if file exists
-        loadFromDiskInternal()
-    }
-
-    /**
-     * Synchronously returns the cached or decoded bitmap.
-     * Guaranteed zero-allocation fast path once hydrated.
-     */
-    fun getBitmapOrNull(): Bitmap? {
-        val current = cachedBitmap
-        if (current != null && !current.isRecycled) return current
-        return loadFromDiskInternal()
-    }
-
-    /**
-     * Returns true if a custom wallpaper file is saved in app-private storage.
-     */
-    fun hasWallpaper(): Boolean = wallpaperFile.exists()
 
     /**
      * Copies the picked gallery URI to app-private storage, downsamples,
@@ -165,8 +155,7 @@ class OverlayWallpaperManager @Inject constructor(
         }
         check(pendingFile.renameTo(destFile)) { "Unable to commit imported wallpaper" }
 
-        cachedBitmap = finalBitmap
-        _wallpaperSnapshot.value = finalBitmap
+        wallpaperRevision.update { it + 1 }
         Log.i(TAG, "Wallpaper successfully saved to private storage: ${destFile.absolutePath}")
         return destFile.absolutePath
     }
@@ -175,46 +164,29 @@ class OverlayWallpaperManager @Inject constructor(
      * Deletes the saved wallpaper, clears the cache, and updates the snapshot.
      */
     fun clearWallpaper() {
-        cachedBitmap = null
-        _wallpaperSnapshot.value = null
         _lastError.value = null
         val file = wallpaperFile
         if (file.exists()) {
             file.delete()
             Log.i(TAG, "Wallpaper cleared from private storage.")
         }
-    }
-
-    /**
-     * Invalidates in-memory cache and reloads from disk.
-     */
-    fun invalidateCache() {
-        cachedBitmap = null
-        loadFromDiskInternal()
+        wallpaperRevision.update { it + 1 }
     }
 
     fun clearError() {
         _lastError.value = null
     }
 
-    private fun loadFromDiskInternal(): Bitmap? {
+    private fun loadFromDisk(): Bitmap? {
         val file = wallpaperFile
-        if (!file.exists()) {
-            cachedBitmap = null
-            _wallpaperSnapshot.value = null
-            return null
-        }
+        if (!file.exists()) return null
 
         return try {
             val opts = BitmapFactory.Options().apply {
                 inSampleSize = 1
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-            BitmapFactory.decodeFile(file.absolutePath, opts)?.also {
-                cachedBitmap = it
-                _wallpaperSnapshot.value = it
-                Log.d(TAG, "Wallpaper loaded from disk: ${file.absolutePath}")
-            }
+            BitmapFactory.decodeFile(file.absolutePath, opts)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to load wallpaper bitmap from disk", e)
             null

@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
@@ -26,7 +27,54 @@ import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.designsystem.theme.DialColors
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 
+internal class FocusDialDrawing(
+    val center: Offset,
+    val outerEdgeRadius: Float,
+    val numeralRadius: Float,
+    val bezelRadius: Float,
+    val trackRadius: Float,
+    val bezelStroke: Stroke,
+    val bezelArcStroke: Stroke,
+    val trackStroke: Stroke,
+    val trackArcStroke: Stroke,
+    val ticks: List<FocusDialTick>
+)
+
+internal data class FocusDialTick(
+    val angle: Float,
+    val major: Boolean,
+    val start: Offset,
+    val end: Offset,
+    val width: Float
+)
+
+internal fun CacheDrawScope.cacheFocusDialDrawing(): FocusDialDrawing {
+    val center = Offset(size.width / 2f, size.height / 2f)
+    val outer = size.minDimension / 2f - 4.dp.toPx()
+    val numeral = outer - 12.dp.toPx()
+    val bezel = numeral - 19.dp.toPx()
+    val tickOuter = bezel - 5.dp.toPx()
+    val ticks = List(60) { index ->
+        val angle = index * 6f
+        val major = index % 5 == 0
+        val tickInner = tickOuter - if (major) 12.dp.toPx() else 6.5.dp.toPx()
+        FocusDialTick(
+            angle, major,
+            FocusDialGeometry.pointOnCircle(center, tickInner, angle),
+            FocusDialGeometry.pointOnCircle(center, tickOuter, angle),
+            if (major) 2.5.dp.toPx() else 1.3.dp.toPx()
+        )
+    }
+    return FocusDialDrawing(
+        center, outer, numeral, bezel, tickOuter - 14.dp.toPx(),
+        Stroke(width = 7.dp.toPx()), Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round),
+        Stroke(width = 12.dp.toPx()), Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round),
+        ticks
+    )
+}
+
 internal fun DrawScope.drawFocusDialCanvas(
+    drawing: FocusDialDrawing,
     dial: DialColors,
     ambientBrush: Brush,
     unwrappedAngleDeg: Float,
@@ -48,16 +96,13 @@ internal fun DrawScope.drawFocusDialCanvas(
         }
     }
 
-    val center = Offset(size.width / 2f, size.height / 2f)
-    val outerEdgeR = size.minDimension / 2f - 4.dp.toPx()
-    val numeralRadius = outerEdgeR - 12.dp.toPx()
-    val bezelArcRadius = numeralRadius - 19.dp.toPx()
-    val tickOuterR = bezelArcRadius - 5.dp.toPx()
-    val trackRadius = tickOuterR - 14.dp.toPx()
+    val center = drawing.center
+    val bezelArcRadius = drawing.bezelRadius
+    val trackRadius = drawing.trackRadius
 
     drawCircle(
         brush = ambientBrush,
-        radius = outerEdgeR,
+        radius = drawing.outerEdgeRadius,
         center = center
     )
 
@@ -65,7 +110,7 @@ internal fun DrawScope.drawFocusDialCanvas(
         color = dial.ringTrack,
         radius = bezelArcRadius,
         center = center,
-        style = Stroke(width = 7.dp.toPx())
+        style = drawing.bezelStroke
     )
     val bezelSweep = if (completedHours > 0) 360f else sweepAngleDeg.coerceIn(0f, 360f)
     if (bezelSweep > 0f) {
@@ -76,7 +121,7 @@ internal fun DrawScope.drawFocusDialCanvas(
             useCenter = false,
             topLeft = Offset(center.x - bezelArcRadius, center.y - bezelArcRadius),
             size = Size(bezelArcRadius * 2f, bezelArcRadius * 2f),
-            style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
+            style = drawing.bezelArcStroke
         )
     }
 
@@ -84,7 +129,7 @@ internal fun DrawScope.drawFocusDialCanvas(
         color = dial.ringTrack,
         radius = trackRadius,
         center = center,
-        style = Stroke(width = 12.dp.toPx())
+        style = drawing.trackStroke
     )
     if (sweepAngleDeg > 0f) {
         drawArc(
@@ -94,17 +139,15 @@ internal fun DrawScope.drawFocusDialCanvas(
             useCenter = false,
             topLeft = Offset(center.x - trackRadius, center.y - trackRadius),
             size = Size(trackRadius * 2f, trackRadius * 2f),
-            style = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round)
+            style = drawing.trackArcStroke
         )
     }
 
-    for (i in 0 until 60) {
-        val deg = i * 6f
-        val isMajor = i % 5 == 0
-        val innerR = tickOuterR - if (isMajor) 12.dp.toPx() else 6.5.dp.toPx()
-        val p1 = FocusDialGeometry.pointOnCircle(center, innerR, deg)
-        val p2 = FocusDialGeometry.pointOnCircle(center, tickOuterR, deg)
-        val isLit = (deg == 0f && completedHours > 0) || (deg in 0.1f..sweepAngleDeg)
+    for (index in drawing.ticks.indices) {
+        val tick = drawing.ticks[index]
+        val deg = tick.angle
+        val isMajor = tick.major
+        val isLit = (deg == 0f && completedHours > 0) || (deg >= 0.1f && deg <= sweepAngleDeg)
         val tickColor = when {
             isLit && isMajor -> dial.sweepArcActive
             isLit -> dial.sweepArcActive.copy(alpha = 0.72f)
@@ -113,16 +156,16 @@ internal fun DrawScope.drawFocusDialCanvas(
         }
         drawLine(
             color = tickColor,
-            start = p1,
-            end = p2,
-            strokeWidth = if (isMajor) 2.5.dp.toPx() else 1.3.dp.toPx(),
+            start = tick.start,
+            end = tick.end,
+            strokeWidth = tick.width,
             cap = StrokeCap.Round
         )
     }
 
     numeralLayouts.forEachIndexed { idx, layout ->
         val deg = idx * 60f
-        val pos = FocusDialGeometry.pointOnCircle(center, numeralRadius, deg)
+        val pos = FocusDialGeometry.pointOnCircle(center, drawing.numeralRadius, deg)
         val topLeft = Offset(pos.x - layout.size.width / 2f, pos.y - layout.size.height / 2f)
         val isNearSweep = deg <= sweepAngleDeg + 6f && (deg > 0f || sweepAngleDeg > 350f || completedHours > 0)
         drawText(

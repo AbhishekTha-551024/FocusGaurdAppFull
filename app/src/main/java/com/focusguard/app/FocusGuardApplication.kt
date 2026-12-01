@@ -7,8 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.Process
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
@@ -27,6 +25,8 @@ import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -41,6 +41,7 @@ private const val MAX_WORKER_SCHEDULING_ATTEMPTS = 10
  */
 @HiltAndroidApp
 class FocusGuardApplication : Application() {
+    private val maintenanceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // Lazy on purpose: constructing CloudSyncEngine pulls in FirebaseAuth, whose own preferences
     // live in CE storage. Eager field injection would therefore crash every process the framework
@@ -80,11 +81,10 @@ class FocusGuardApplication : Application() {
 
         val isDirectBoot = AccessibilityStatusChecker.isDirectBootLocked(this)
         if (!isDirectBoot) {
-            cleanupRetiredWorkersAndChannels()
             startCommitmentRestore()
             cloudSyncEngine.get().startSync()
-            scheduleBackgroundWorkers()
             registerProcessLevelAccessibilityObserver()
+            startBackgroundMaintenance()
         } else {
             Log.i("FocusGuardApp", "Direct Boot mode active: deferring CloudSync and WorkManager until device unlock.")
             val unlockReceiver = object : BroadcastReceiver() {
@@ -96,11 +96,10 @@ class FocusGuardApplication : Application() {
                             Log.d("FocusGuardApp", "unregisterReceiver error: ${e.message}")
                         }
                         Log.i("FocusGuardApp", "Device unlocked (ACTION_USER_UNLOCKED): starting CloudSync and WorkManager.")
-                        cleanupRetiredWorkersAndChannels()
                         startCommitmentRestore()
                         cloudSyncEngine.get().startSync()
-                        scheduleBackgroundWorkers()
                         registerProcessLevelAccessibilityObserver()
+                        startBackgroundMaintenance()
                     }
                 }
             }
@@ -116,6 +115,13 @@ class FocusGuardApplication : Application() {
      * Cancels persisted WorkManager jobs, notifications, notification channels, and DE cache keys
      * left behind by earlier app versions so updated installs stay clean.
      */
+    private fun startBackgroundMaintenance() {
+        maintenanceScope.launch {
+            cleanupRetiredWorkersAndChannels()
+            scheduleBackgroundWorkers()
+        }
+    }
+
     private fun cleanupRetiredWorkersAndChannels() {
         try {
             val wm = WorkManager.getInstance(this)
@@ -193,9 +199,10 @@ class FocusGuardApplication : Application() {
                 "WorkManager not initialised yet (attempt ${attempt + 1}): ${e.message}"
             )
             if (attempt < MAX_WORKER_SCHEDULING_ATTEMPTS) {
-                Handler(Looper.getMainLooper()).postDelayed({
+                maintenanceScope.launch {
+                    delay(WORKER_SCHEDULING_RETRY_MS)
                     scheduleBackgroundWorkers(attempt + 1)
-                }, WORKER_SCHEDULING_RETRY_MS)
+                }
             }
         } catch (e: Exception) {
             Log.e("FocusGuardApp", "Failed to schedule WorkManager workers: ${e.message}", e)
@@ -203,9 +210,10 @@ class FocusGuardApplication : Application() {
     }
 
     private fun scheduleBatteryHealthRetry() {
-        Handler(Looper.getMainLooper()).postDelayed({
-            BatteryHealthScheduler.schedulePeriodicCheck(this)
-        }, WORKER_SCHEDULING_RETRY_MS)
+        maintenanceScope.launch {
+            delay(WORKER_SCHEDULING_RETRY_MS)
+            BatteryHealthScheduler.schedulePeriodicCheck(this@FocusGuardApplication)
+        }
     }
 
     companion object {

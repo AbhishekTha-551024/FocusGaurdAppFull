@@ -14,9 +14,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.focusguard.app.utils.AppIconLoader
+import com.focusguard.app.utils.AppIconLoaderEntryPoint
+import dagger.hilt.android.EntryPointAccessors
 
 @Composable
 fun AppIconView(
@@ -25,13 +27,19 @@ fun AppIconView(
     size: Dp = 44.dp
 ) {
     val c = FocusTheme.colors
-    val context = LocalContext.current
-    val cachedBitmap = remember(packageName) { AppIconLoader.getCachedIcon(packageName) }
-    var iconBitmap by remember(packageName) { mutableStateOf(cachedBitmap) }
+    val applicationContext = LocalContext.current.applicationContext
+    val iconLoader = remember(applicationContext) {
+        EntryPointAccessors.fromApplication(applicationContext, AppIconLoaderEntryPoint::class.java).appIconLoader()
+    }
+    val iconSize = size * 0.82f
+    val iconSizePx = with(LocalDensity.current) { iconSize.roundToPx().coerceAtLeast(1) }
+    var iconBitmap by remember(packageName, iconSizePx, iconLoader) {
+        mutableStateOf(iconLoader.getCachedIcon(packageName, iconSizePx))
+    }
 
     if (iconBitmap == null) {
-        LaunchedEffect(packageName) {
-            val bmp = AppIconLoader.loadIcon(context, packageName)
+        LaunchedEffect(packageName, iconSizePx, iconLoader) {
+            val bmp = iconLoader.loadIcon(packageName, iconSizePx)
             if (bmp != null) {
                 iconBitmap = bmp
             }
@@ -50,7 +58,7 @@ fun AppIconView(
             Image(
                 bitmap = bmp,
                 contentDescription = null,
-                modifier = Modifier.size(size * 0.82f)
+                modifier = Modifier.size(iconSize)
             )
         } else {
             Icon(
