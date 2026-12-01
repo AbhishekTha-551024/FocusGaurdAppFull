@@ -10,6 +10,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import com.focusguard.app.R
 import com.focusguard.app.blockers.SessionBlockManager
 import com.focusguard.app.core.common.privacy.LogPrivacy
 import com.focusguard.app.core.datastore.DirectBootStorage
@@ -237,7 +238,9 @@ class AuthRepositoryImpl @Inject constructor(
         if (isProtectionActive) {
             val remainingDays = prefs.getTimedUninstallProtectionRemainingDays()
             return if (remainingDays > 0) {
-                "Cannot log out while Uninstall Protection is active ($remainingDays days remaining in timed lock). Complete challenge to turn it off first."
+                val days = remainingDays.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                val daysText = context.resources.getQuantityString(R.plurals.timed_lock_days_remaining, days, days)
+                "Cannot log out while Uninstall Protection is active ($daysText in timed lock). Complete challenge to turn it off first."
             } else {
                 "Cannot log out while Uninstall Protection is active. Complete challenge to turn it off first."
             }

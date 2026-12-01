@@ -42,6 +42,7 @@ private const val TAG = "FG:Settings"
 @Singleton
 class SettingsEventHandler @Inject constructor(
     private val featureGuardHandler: SettingsFeatureGuardHandler,
+    private val dateTimeGuardHandler: DateTimeSettingsGuardHandler,
     private val shouldBlockUninstallAttemptUseCase: ShouldBlockUninstallAttemptUseCase,
     private val shouldBlockDeviceAdminDeactivationUseCase: ShouldBlockDeviceAdminDeactivationUseCase,
     private val shouldBlockAccessibilityDetailAccessUseCase: ShouldBlockAccessibilityDetailAccessUseCase
@@ -224,15 +225,12 @@ class SettingsEventHandler @Inject constructor(
             }
         }
 
-        if (featureGuardHandler.process(
-                rootNode = rootNode,
-                pkg = pkg,
-                className = className,
-                protectionWanted = protectionWanted,
-                getCachedAppLabel = getCachedAppLabel,
-                onHandleSecurityTamper = onHandleSecurityTamper
+        if (dateTimeGuardHandler.process(
+                service, screenSnapshot, pkg, className, isAuthorizedTeardownNow, nowRealtime, getCachedAppLabel, onHandleSecurityTamper
             )
-        ) {
+        ) return true
+
+        if (featureGuardHandler.process(rootNode, pkg, className, protectionWanted, getCachedAppLabel, onHandleSecurityTamper)) {
             return true
         }
 

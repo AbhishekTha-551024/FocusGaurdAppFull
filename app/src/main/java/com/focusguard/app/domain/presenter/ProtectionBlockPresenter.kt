@@ -138,6 +138,18 @@ internal object ProtectionBlockPresenter {
                 ),
                 primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
             )
+            is BlockReason.SettingsTamper.DateTimeSettingsBlocked -> BlockOverlayModel(
+                severity = BlockSeverity.PROTECTION,
+                categoryLabel = LocalizedText(R.string.block_category_settings_protection),
+                title = LocalizedText(R.string.block_title_date_time_settings),
+                summary = LocalizedText(R.string.block_summary_date_time_settings, listOf(appName)),
+                detailLines = detail.standardDetailLines(
+                    ruleName = LocalizedText(R.string.block_rule_date_time_settings),
+                    triggeredBy = LocalizedText(R.string.block_trigger_date_time_settings, listOf(appName)),
+                    settingName = LocalizedText(R.string.block_setting_uninstall_protection)
+                ),
+                primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
+            )
         }
     }
 

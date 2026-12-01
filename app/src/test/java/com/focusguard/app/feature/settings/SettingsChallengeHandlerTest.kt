@@ -23,4 +23,15 @@ class SettingsChallengeHandlerTest {
 
         assertTrue(challenge.description.contains("Uninstall Protection and Device Admin remain unchanged"))
     }
+
+    @Test
+    fun remainingDaysUsesSingularForOneDayAndPluralForMultipleDays() {
+        val oneDay = SettingsChallengeHandler.createTurnOffProtectionChallenge(1)
+        val twoDays = SettingsChallengeHandler.createTurnOffProtectionChallenge(2)
+        val oneDayUninstall = SettingsChallengeHandler.createUninstallChallenge(1)
+
+        assertTrue(oneDay.description.contains("1 day remaining"))
+        assertTrue(twoDays.description.contains("2 days remaining"))
+        assertTrue(oneDayUninstall.description.contains("1 day remaining"))
+    }
 }

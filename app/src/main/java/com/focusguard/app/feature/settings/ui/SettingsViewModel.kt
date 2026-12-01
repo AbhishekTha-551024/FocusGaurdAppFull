@@ -18,12 +18,14 @@ import com.focusguard.app.feature.settings.domain.SettingsPartnerUseCase
 import com.focusguard.app.feature.settings.domain.SettingsProtectionUseCase
 import com.focusguard.app.security.SupportVerificationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val repository: FocusGuardRepository,
     private val feedUseCase: SettingsFeedUseCase,
     private val overlayUseCase: SettingsOverlayUseCase,
@@ -166,18 +168,7 @@ class SettingsViewModel @Inject constructor(
             // configured. Without this, the switch disarmed the lock immediately and the chosen
             // days meant nothing.
             if (uiState.value.isChallengeActive || remainingDays > 0) {
-                val desc = if (remainingDays > 0) {
-                    "turn off Uninstall Protection ($remainingDays days remaining in timed lock)"
-                } else {
-                    "turn off Uninstall Protection"
-                }
-                _activeChallenge.value = ActiveChallengeState(
-                    changeType = ChangeType.UNINSTALL_REQUEST,
-                    targetId = "uninstall_protection",
-                    targetName = "Uninstall Protection",
-                    targetPayload = "false",
-                    description = desc
-                )
+                _activeChallenge.value = SettingsChallengeHandler.createTurnOffProtectionChallenge(remainingDays, appContext)
             } else {
                 viewModelScope.launch { protectionUseCase.disableProtection() }
             }
@@ -213,7 +204,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
     fun requestDisableChallenge() {
-        _activeChallenge.value = SettingsChallengeHandler.createRemoveChallengeState(repository.getFastTimedLockRemainingDays())
+        _activeChallenge.value = SettingsChallengeHandler.createRemoveChallengeState(repository.getFastTimedLockRemainingDays(), appContext)
     }
     fun requestRemoveChallenge() = requestDisableChallenge()
     fun requestChangeChallenge(type: ChallengeType, sentence: String, delayHours: Int) {
@@ -276,11 +267,11 @@ class SettingsViewModel @Inject constructor(
     fun acceptPartnerInvite(partnershipId: String) = viewModelScope.launch { partnerUseCase.acceptInvite(partnershipId) }
     fun declinePartnerInvite(partnershipId: String) = viewModelScope.launch { partnerUseCase.declineInvite(partnershipId) }
     fun requestRevokePartner(partnershipId: String) {
-        _activeChallenge.value = SettingsChallengeHandler.createRevokePartnerChallenge(partnershipId, repository.getFastTimedLockRemainingDays())
+        _activeChallenge.value = SettingsChallengeHandler.createRevokePartnerChallenge(partnershipId, repository.getFastTimedLockRemainingDays(), appContext)
     }
     fun requestUninstallApp() {
         if (uiState.value.isUninstallProtectionEnabled || uiState.value.isChallengeActive) {
-            _activeChallenge.value = SettingsChallengeHandler.createUninstallChallenge(repository.getFastTimedLockRemainingDays())
+            _activeChallenge.value = SettingsChallengeHandler.createUninstallChallenge(repository.getFastTimedLockRemainingDays(), appContext)
         } else _showUninstallConfirmDialog.value = true
     }
     fun confirmDirectUninstall(context: Context) {

@@ -44,6 +44,7 @@ class BlockReasonPresenterTest {
             BlockReason.SettingsTamper.HideAppsBlocked(settings, inSystemSettings = true),
             BlockReason.SettingsTamper.HideAppsBlocked(launcher, inSystemSettings = false),
             BlockReason.SettingsTamper.ClockTamperDetected(settings),
+            BlockReason.SettingsTamper.DateTimeSettingsBlocked(settings),
             BlockReason.KeywordDetected(MatchSurface.SEARCH_FIELD, chrome, KeywordMatchSource.USER_KEYWORD, "distraction"),
             BlockReason.KeywordDetected(MatchSurface.PAGE_TEXT, chrome, KeywordMatchSource.BUILT_IN_ADULT_PROFILE, "sampleterm", "RULE_TOKEN"),
             BlockReason.AdultSite(MatchSurface.URL_BAR, chrome, AdultSiteCategory.ADULT_DOMAIN, "site.invalid"),
@@ -215,5 +216,12 @@ class BlockReasonPresenterTest {
             BlockReason.HardBlockedApp(chrome)
                 .shouldSendHomeOnOverlayDismiss(requested = false, wasHeld = true)
         )
+    }
+
+    @Test
+    fun dateTimeSettingsBlockedIsExemptFromOemScanSuppression() {
+        val reason = BlockReason.SettingsTamper.DateTimeSettingsBlocked(settings)
+        assertTrue(reason.isExemptFromOemScanSuppression())
+        assertTrue(reason.safeAuditSummary().startsWith("DATE_TIME_SETTINGS_BLOCKED"))
     }
 }

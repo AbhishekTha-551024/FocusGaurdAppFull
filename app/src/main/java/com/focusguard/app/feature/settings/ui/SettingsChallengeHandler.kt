@@ -1,6 +1,7 @@
 package com.focusguard.app.feature.settings.ui
 
 import android.content.Context
+import com.focusguard.app.R
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.model.ActiveChallengeState
@@ -32,9 +33,13 @@ object SettingsChallengeHandler {
         }
     }
 
-    fun createRevokePartnerChallenge(partnershipId: String, remainingDays: Long): ActiveChallengeState {
+    fun createRevokePartnerChallenge(
+        partnershipId: String,
+        remainingDays: Long,
+        context: Context? = null
+    ): ActiveChallengeState {
         val desc = if (remainingDays > 0) {
-            "revoke your Accountability Partner ($remainingDays days remaining in timed lock) and disable protection"
+            "revoke your Accountability Partner (${formatRemainingDays(remainingDays, context)} in timed lock) and disable protection"
         } else {
             "revoke your Accountability Partner and disable protection"
         }
@@ -47,9 +52,9 @@ object SettingsChallengeHandler {
         )
     }
 
-    fun createUninstallChallenge(remainingDays: Long): ActiveChallengeState {
+    fun createUninstallChallenge(remainingDays: Long, context: Context? = null): ActiveChallengeState {
         val desc = if (remainingDays > 0) {
-            "turn off protection ($remainingDays days remaining) and permanently uninstall FocusGuard"
+            "turn off protection (${formatRemainingDays(remainingDays, context)}) and permanently uninstall FocusGuard"
         } else {
             "turn off protection and permanently uninstall FocusGuard"
         }
@@ -58,6 +63,21 @@ object SettingsChallengeHandler {
             targetId = "uninstall_app",
             targetName = "Uninstall FocusGuard",
             targetPayload = "LAUNCH_UNINSTALL",
+            description = desc
+        )
+    }
+
+    fun createTurnOffProtectionChallenge(remainingDays: Long, context: Context? = null): ActiveChallengeState {
+        val desc = if (remainingDays > 0) {
+            "turn off Uninstall Protection (${formatRemainingDays(remainingDays, context)} in timed lock)"
+        } else {
+            "turn off Uninstall Protection"
+        }
+        return ActiveChallengeState(
+            changeType = ChangeType.UNINSTALL_REQUEST,
+            targetId = "uninstall_protection",
+            targetName = "Uninstall Protection",
+            targetPayload = "false",
             description = desc
         )
     }
@@ -72,9 +92,9 @@ object SettingsChallengeHandler {
         )
     }
 
-    fun createRemoveChallengeState(remainingDays: Long): ActiveChallengeState {
+    fun createRemoveChallengeState(remainingDays: Long, context: Context? = null): ActiveChallengeState {
         val lockStatus = if (remainingDays > 0) {
-            " Uninstall Protection remains active with $remainingDays days remaining."
+            " Uninstall Protection remains active with ${formatRemainingDays(remainingDays, context)}."
         } else {
             " Uninstall Protection and Device Admin remain unchanged."
         }
@@ -85,6 +105,12 @@ object SettingsChallengeHandler {
             targetPayload = "REMOVE_CHALLENGE",
             description = "Remove the Friction challenge only.$lockStatus"
         )
+    }
+
+    private fun formatRemainingDays(remainingDays: Long, context: Context?): String {
+        val days = remainingDays.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        return context?.resources?.getQuantityString(R.plurals.timed_lock_days_remaining, days, days)
+            ?: if (days == 1) "$days day remaining" else "$days days remaining"
     }
 
     fun createChangeChallengeState(type: ChallengeType, sentence: String, delayHours: Int): ActiveChallengeState {
