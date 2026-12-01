@@ -27,6 +27,7 @@ import com.focusguard.app.service.handlers.ServiceReceiverManager
 import com.focusguard.app.service.handlers.SettingsEventHandler
 import com.focusguard.app.service.handlers.TamperResponseHandler
 import com.focusguard.app.service.utils.DeviceAdminManager
+import com.focusguard.app.service.utils.AccessibilityPerfMonitor
 import com.focusguard.app.service.utils.GlobalActionGate
 import com.focusguard.app.tracker.BrowserHeartbeatTracker
 import com.focusguard.app.usage.ScheduleEvaluator
@@ -76,5 +77,6 @@ class FocusGuardServiceDeps @Inject constructor(
     val scheduleLimitHandler: ScheduleLimitHandler,
     val oemScanDetector: OemScanDetector,
     val tamperResponseHandler: TamperResponseHandler,
-    val startupReadiness: ProtectionStartupReadiness
+    val startupReadiness: ProtectionStartupReadiness,
+    val accessibilityPerfMonitor: AccessibilityPerfMonitor
 )

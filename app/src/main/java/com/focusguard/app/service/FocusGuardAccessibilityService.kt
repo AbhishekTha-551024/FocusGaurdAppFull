@@ -98,12 +98,15 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        runtime.perfMonitor.beginEvent(event)
         try {
             runtime.timestamps.lastAliveTimestamp = android.os.SystemClock.elapsedRealtime()
             runtime.router.process(event)
         } catch (t: Throwable) {
             // Must catch Exception and Error (including StackOverflowError) with zero async allocation in catch
             Log.e(TAG, "Crash-proof guard caught unhandled exception in onAccessibilityEvent: ${t.javaClass.simpleName} - ${t.message}", t)
+        } finally {
+            runtime.perfMonitor.endEvent()
         }
     }
 
@@ -133,7 +136,11 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
     // TargetAppHost / SystemGuardHost Implementation
     // ─────────────────────────────────────────────────────────────────────────
 
-    override fun currentRoot(): AccessibilityNodeInfo? = rootInActiveWindow
+    override fun currentRoot(): AccessibilityNodeInfo? {
+        val root = rootInActiveWindow
+        runtime.perfMonitor.recordRootCall(root != null)
+        return root
+    }
 
     override fun cachedAppLabel(pkg: String): String = getCachedAppLabel(pkg)
 

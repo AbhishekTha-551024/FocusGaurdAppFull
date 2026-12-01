@@ -31,9 +31,16 @@ internal class AccessibilityEventRouter(
         val e = event ?: return
         val rawPkg = e.packageName?.toString() ?: ""
         val className = e.className?.toString() ?: ""
+        runtime.perfMonitor.classifyPackage(
+            rawPkg.isNotBlank() &&
+                rawPkg != service.packageName &&
+                !rawPkg.startsWith("com.focusguard.app") &&
+                !PackageClassifier.isKeyboardPackage(rawPkg)
+        )
 
         // ── GUARD 0: Handle TYPE_WINDOWS_CHANGED even if event.packageName is null ─
         if (e.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            runtime.perfMonitor.recordWindowScan()
             if (runtime.deps.sessionBlockManager.isSessionCurrentlyActive() &&
                 SystemShadeDetector.hasExpandedShade(service)
             ) {
@@ -57,13 +64,16 @@ internal class AccessibilityEventRouter(
                 // present, so nothing is released and the shield keeps ownership of the screen.
                 if (!runtime.deps.overlayManager.releaseHeldShieldIfForegroundLeft()) return
             }
-            val isIntercepted = MultiWindowGuard.checkAndInterceptMultiWindow(
-                service = service,
-                repository = runtime.deps.repository,
-                sessionBlockManager = runtime.deps.sessionBlockManager,
-                appLabelProvider = { service.cachedAppLabel(it) },
-                onIntercept = { blockReason -> service.triggerBlock(blockReason) }
-            )
+            runtime.perfMonitor.recordWindowScan()
+            val isIntercepted = runtime.perfMonitor.measure("multiWindow") {
+                MultiWindowGuard.checkAndInterceptMultiWindow(
+                    service = service,
+                    repository = runtime.deps.repository,
+                    sessionBlockManager = runtime.deps.sessionBlockManager,
+                    appLabelProvider = { service.cachedAppLabel(it) },
+                    onIntercept = { blockReason -> service.triggerBlock(blockReason) }
+                )
+            }
             if (isIntercepted) return
             if (rawPkg.isBlank()) return
         }
@@ -87,12 +97,18 @@ internal class AccessibilityEventRouter(
         }
 
         // ── GUARD 1.1: Active Overlay Protection & Interception ─
-        if (runtime.activeOverlayGuard.process(e = e, pkg = pkg, className = className)) {
+        if (runtime.perfMonitor.measure("activeOverlay") {
+                runtime.activeOverlayGuard.process(e = e, pkg = pkg, className = className)
+            }
+        ) {
             return
         }
 
         val nowRealtime = SystemClock.elapsedRealtime()
-        if (runtime.systemGuardPipeline.process(pkg = pkg, className = className, nowRealtime = nowRealtime)) {
+        if (runtime.perfMonitor.measure("system") {
+                runtime.systemGuardPipeline.process(pkg = pkg, className = className, nowRealtime = nowRealtime)
+            }
+        ) {
             return
         }
 
@@ -103,12 +119,15 @@ internal class AccessibilityEventRouter(
             runtime.deps.launcherEventHandler.cancelRecheck()
         }
 
-        if (runtime.windowGuardPipeline.process(
-                pkg = pkg,
-                isPackageChanged = isPackageChanged,
-                isWindowTransition = isWindowTransition,
-                nowRealtime = nowRealtime
-            )) {
+        if (runtime.perfMonitor.measure("window") {
+                runtime.windowGuardPipeline.process(
+                    pkg = pkg,
+                    isPackageChanged = isPackageChanged,
+                    isWindowTransition = isWindowTransition,
+                    nowRealtime = nowRealtime
+                )
+            }
+        ) {
             return
         }
 
@@ -136,7 +155,7 @@ internal class AccessibilityEventRouter(
 
         // ── 1. LAUNCHER FAST PATH (< 0.05ms) ──────────────────────────────────
         if (service.isLauncherPackage(pkg)) {
-            val activeRoot = try { service.rootInActiveWindow } catch (_: Exception) { null }
+            val activeRoot = try { service.currentRoot() } catch (_: Exception) { null }
             val activeRootPkg = try { activeRoot?.packageName?.toString() } catch (_: Exception) { null }
             val safeActiveRoot = if (activeRoot != null && !activeRootPkg.isNullOrBlank() && !service.isLauncherPackage(activeRootPkg)) {
                 SafeNodeUtils.safeRecycle(activeRoot)
@@ -157,19 +176,20 @@ internal class AccessibilityEventRouter(
                 }
             } catch (_: Exception) { null }
             try {
-                if (runtime.deps.launcherEventHandler.processLauncherEvent(
-                        service = service,
-                        rootNode = rootNode,
-                        e = e,
-                        pkg = pkg,
-                        className = className,
-                        protectionWanted = protectionWanted,
-                        nowRealtime = nowRealtime,
-                        onTriggerBlock = { blockReason ->
-                            service.triggerBlock(blockReason)
-                        },
-                        isDeviceAdminActive = isDeviceAdminCurrentlyActive
-                    )) {
+                if (runtime.perfMonitor.measure("launcher") {
+                        runtime.deps.launcherEventHandler.processLauncherEvent(
+                            service = service,
+                            rootNode = rootNode,
+                            e = e,
+                            pkg = pkg,
+                            className = className,
+                            protectionWanted = protectionWanted,
+                            nowRealtime = nowRealtime,
+                            onTriggerBlock = { blockReason -> service.triggerBlock(blockReason) },
+                            isDeviceAdminActive = isDeviceAdminCurrentlyActive
+                        )
+                    }
+                ) {
                     return
                 }
             } finally {
@@ -180,9 +200,9 @@ internal class AccessibilityEventRouter(
 
         // ── 2. PACKAGE INSTALLER & STORE UNINSTALL PATH (< 0.1ms) ─────────────
         if (PackageClassifier.isInstallerPackage(pkg, className)) {
-            val rootNode = try { service.rootInActiveWindow ?: e.source } catch (_: Exception) { null }
+            val rootNode = try { service.currentRoot() ?: e.source } catch (_: Exception) { null }
             try {
-                if (runtime.deps.packageInstallerHandler.processInstallerEvent(
+                if (runtime.perfMonitor.measure("installer") { runtime.deps.packageInstallerHandler.processInstallerEvent(
                         rootNode = rootNode,
                         e = e,
                         pkg = pkg,
@@ -195,7 +215,7 @@ internal class AccessibilityEventRouter(
                             service.handleSecurityTamper(blockReason, toastMsg)
                         },
                         isDeviceAdminActive = isDeviceAdminCurrentlyActive
-                    )) {
+                    ) }) {
                     return
                 }
             } finally {
@@ -207,9 +227,9 @@ internal class AccessibilityEventRouter(
         // ── 3. SYSTEM SETTINGS & OEM SECURITY CENTERS PATH (< 0.2ms) ──────────
         val lowerPkg = pkg.lowercase()
         if (PackageClassifier.isSettingsPackage(lowerPkg)) {
-            val rootNode = try { service.rootInActiveWindow ?: e.source } catch (_: Exception) { null }
+            val rootNode = try { service.currentRoot() ?: e.source } catch (_: Exception) { null }
             try {
-                if (runtime.deps.settingsEventHandler.processSettingsEvent(
+                if (runtime.perfMonitor.measure("settings") { runtime.deps.settingsEventHandler.processSettingsEvent(
                         service = service,
                         rootNode = rootNode,
                         e = e,
@@ -223,7 +243,7 @@ internal class AccessibilityEventRouter(
                             service.handleSecurityTamper(blockReason, toastMsg)
                         },
                         isOnboardingComplete = isOnboardingDone
-                    )) {
+                    ) }) {
                     return
                 }
             } finally {
@@ -253,9 +273,9 @@ internal class AccessibilityEventRouter(
             return
         }
 
-        val rootNode = try { service.rootInActiveWindow ?: e.source } catch (_: Exception) { null }
+        val rootNode = try { service.currentRoot() ?: e.source } catch (_: Exception) { null }
         try {
-            runtime.targetAppPipeline.processEvent(
+            runtime.perfMonitor.measure("target") { runtime.targetAppPipeline.processEvent(
                 rootNode = rootNode,
                 e = e,
                 pkg = pkg,
@@ -264,7 +284,7 @@ internal class AccessibilityEventRouter(
                 isPackageChanged = isPackageChanged,
                 isWindowTransition = isWindowTransition,
                 protectionWanted = protectionWanted
-            )
+            ) }
         } finally {
             SafeNodeUtils.safeRecycle(rootNode)
         }

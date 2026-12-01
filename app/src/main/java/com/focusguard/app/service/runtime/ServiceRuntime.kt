@@ -28,6 +28,7 @@ internal class ServiceRuntime(
     internal val deps: FocusGuardServiceDeps,
     internal val scope: CoroutineScope
 ) {
+    internal val perfMonitor = deps.accessibilityPerfMonitor
     internal val mainHandler = Handler(Looper.getMainLooper())
 
     internal val blockedPackages = CopyOnWriteArraySet<String>()
