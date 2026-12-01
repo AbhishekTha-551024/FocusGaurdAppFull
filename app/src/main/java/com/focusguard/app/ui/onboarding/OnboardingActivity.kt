@@ -1,5 +1,6 @@
 package com.focusguard.app.ui.onboarding
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -90,15 +91,18 @@ class OnboardingActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
         if (intent?.getBooleanExtra("deactivate_admin", false) == true) {
             FocusGuardDeviceAdminReceiver.deactivateDeviceAdmin(this)
             finish()
             return
         }
-
+        if (savedInstanceState == null && !isTaskRoot && intent?.action == Intent.ACTION_MAIN &&
+            intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true
+        ) {
+            finish()
+            return
+        }
         feedbackController.warmup()
-
         setContent {
             val themeMode by designPreferences.themeMode.collectAsStateWithLifecycle(designPreferences.syncThemeMode)
             CompositionLocalProvider(LocalFocusFeedback provides feedbackController) {
@@ -283,7 +287,6 @@ class OnboardingActivity : ComponentActivity() {
             }
         }
     }
-
     override fun onResume() {
         super.onResume()
         if (::sessionBlockManager.isInitialized && sessionBlockManager.isSessionCurrentlyActive()) {

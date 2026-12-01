@@ -8,7 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -170,12 +169,11 @@ fun FocusDial(
                     .fillMaxSize()
                     .then(ringInput)
                     .drawWithCache {
-                        val center = Offset(size.width / 2f, size.height / 2f)
-                        val outerEdgeR = size.minDimension / 2f - 4.dp.toPx()
+                        val drawing = cacheFocusDialDrawing()
                         val ambientBrush = Brush.radialGradient(
                             colors = listOf(dial.ambientGlowInner, dial.ambientGlowOuter),
-                            center = center,
-                            radius = outerEdgeR
+                            center = drawing.center,
+                            radius = drawing.outerEdgeRadius
                         )
                         onDrawBehind {
                             val activeAngle = if (isDraggingState.value) {
@@ -184,6 +182,7 @@ fun FocusDial(
                                 angleAnim.value
                             }
                             drawFocusDialCanvas(
+                                drawing = drawing,
                                 dial = dial,
                                 ambientBrush = ambientBrush,
                                 unwrappedAngleDeg = activeAngle,

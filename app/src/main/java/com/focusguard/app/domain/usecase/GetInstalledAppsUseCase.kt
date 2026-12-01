@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -33,31 +32,6 @@ class GetInstalledAppsUseCase @Inject constructor(
     private val packageManager: PackageManager = context.packageManager
     private var cachedRawApps: List<AppInfo>? = null
     private val mutex = Mutex()
-
-    init {
-        // Eagerly pre-warm installed apps in RAM at app boot for 0ms instant UI
-        val scope = kotlinx.coroutines.CoroutineScope(
-            Dispatchers.IO + kotlinx.coroutines.SupervisorJob() +
-            kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
-                android.util.Log.d("GetInstalledAppsUseCase", "Warmup uncaught error: ${throwable.message}")
-            }
-        )
-        scope.launch {
-            try {
-                val apps = getRawInstalledApps(false)
-                // Pre-warm top app icons into memory cache in background for buttery smooth 120 FPS scrolling
-                apps.take(75).forEach { app ->
-                    try {
-                        com.focusguard.app.utils.AppIconLoader.loadIcon(context, app.packageName)
-                    } catch (e: Exception) {
-                        android.util.Log.d("GetInstalledAppsUseCase", "Icon pre-warm error: ${e.message}")
-                    }
-                }
-            } catch (e: Exception) {
-                android.util.Log.d("GetInstalledAppsUseCase", "Pre-warm failed: ${e.message}")
-            }
-        }
-    }
 
     /**
      * Returns a reactive Flow of all user-facing apps, sorted alphabetically,
