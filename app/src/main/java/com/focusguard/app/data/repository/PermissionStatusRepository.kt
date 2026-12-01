@@ -25,17 +25,17 @@ data class ProtectionPermissionStatus(
     val isUsageAccessGranted: Boolean = false,
     val isUsbShieldProtected: Boolean = true,
     val isBatteryOptimizationIgnored: Boolean = false,
+    val isBackgroundRestricted: Boolean = false,
     val isOemSetupCompleted: Boolean = true
 ) {
     val pendingCount: Int
         get() {
             var count = 0
             if (!isAccessibilityGranted || !isAccessibilityServiceConnected) count++
-            if (!isOverlayGranted) count++
             if (!isDeviceAdminGranted) count++
             if (!isUsageAccessGranted) count++
             if (!isUsbShieldProtected) count++
-            if (!isBatteryOptimizationIgnored) count++
+            if (!isBatteryOptimizationIgnored || isBackgroundRestricted) count++
             if (!isOemSetupCompleted) count++
             return count
         }
@@ -109,6 +109,7 @@ class PermissionStatusRepository @Inject constructor(
         val isUsbShieldProtected = isOwner || !isUsb
 
         val isBatteryIgnored = capabilityManager.isBatteryOptimizationIgnored()
+        val isBgRestricted = capabilityManager.isBackgroundRestricted()
         val isOemCompleted = capabilityManager.isOemBackgroundConfigured()
 
         return ProtectionPermissionStatus(
@@ -119,6 +120,7 @@ class PermissionStatusRepository @Inject constructor(
             isUsageAccessGranted = isUsage,
             isUsbShieldProtected = isUsbShieldProtected,
             isBatteryOptimizationIgnored = isBatteryIgnored,
+            isBackgroundRestricted = isBgRestricted,
             isOemSetupCompleted = isOemCompleted
         )
     }

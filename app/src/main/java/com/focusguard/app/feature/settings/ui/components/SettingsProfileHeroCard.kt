@@ -47,7 +47,7 @@ fun SettingsProfileHeroCard(
         uiState.challengeType == ChallengeType.TYPING -> stringResource(R.string.settings_row_challenge_active_typing)
         else -> stringResource(R.string.settings_row_challenge_active_partner)
     }
-    val allGuardsReady = uiState.permissionStatus.isAccessibilityGranted && uiState.permissionStatus.isOverlayGranted
+    val allGuardsReady = uiState.permissionStatus.isAccessibilityGranted
 
     SettingsGroupCard(modifier = modifier) {
         // 1. FocusGuard Profile Header Row

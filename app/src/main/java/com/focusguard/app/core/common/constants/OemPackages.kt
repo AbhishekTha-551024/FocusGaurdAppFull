@@ -9,7 +9,6 @@ object OemPackages {
     const val ANDROID = "android"
     const val SYSTEM_UI = "com.android.systemui"
     const val SETTINGS = "com.android.settings"
-    const val PLAY_STORE = "com.android.vending"
     const val PACKAGE_INSTALLER = "com.android.packageinstaller"
     const val GOOGLE_PACKAGE_INSTALLER = "com.google.android.packageinstaller"
     const val GMS = "com.google.android.gms"
@@ -49,6 +48,42 @@ object OemPackages {
     // Huawei / Honor / HarmonyOS
     const val HUAWEI_SYSTEM_MANAGER = "com.huawei.systemmanager"
     const val HONOR_SYSTEM_MANAGER = "com.hihonor.systemmanager"
+
+    // OEM Settings Packages
+    const val GOOGLE_SETTINGS = "com.google.android.settings"
+    const val SAMSUNG_SETTINGS = "com.samsung.android.settings"
+    const val MIUI_SETTINGS = "com.miui.settings"
+    const val ONEPLUS_SETTINGS = "com.oneplus.settings"
+    const val COLOROS_SETTINGS = "com.coloros.settings"
+    const val OPPO_SETTINGS = "com.oppo.settings"
+    const val REALME_SETTINGS = "com.realme.settings"
+    const val VIVO_SETTINGS = "com.vivo.settings"
+    const val MOTOROLA_SETTINGS = "com.motorola.settings"
+    const val NOTHING_SETTINGS = "com.nothing.settings"
+    const val ASUS_SETTINGS = "com.asus.settings"
+    const val HTC_SETTINGS = "com.htc.settings"
+    const val LGE_SETTINGS = "com.lge.settings"
+    const val TRANSSION_SETTINGS = "com.transsion.settings"
+    const val HISSAGE_SETTINGS = "com.hissage.settings"
+
+    val OEM_SETTINGS_PACKAGES: Set<String> = setOf(
+        SETTINGS,
+        GOOGLE_SETTINGS,
+        SAMSUNG_SETTINGS,
+        MIUI_SETTINGS,
+        ONEPLUS_SETTINGS,
+        COLOROS_SETTINGS,
+        OPPO_SETTINGS,
+        REALME_SETTINGS,
+        VIVO_SETTINGS,
+        MOTOROLA_SETTINGS,
+        NOTHING_SETTINGS,
+        ASUS_SETTINGS,
+        HTC_SETTINGS,
+        LGE_SETTINGS,
+        TRANSSION_SETTINGS,
+        HISSAGE_SETTINGS
+    )
 
     /**
      * Exact package names of OEM security centers, permission managers, and power monitors

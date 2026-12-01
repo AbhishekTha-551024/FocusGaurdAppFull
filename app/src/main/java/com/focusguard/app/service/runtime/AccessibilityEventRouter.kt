@@ -71,10 +71,23 @@ internal class AccessibilityEventRouter(
                     repository = runtime.deps.repository,
                     sessionBlockManager = runtime.deps.sessionBlockManager,
                     appLabelProvider = { service.cachedAppLabel(it) },
+                    scheduleEvaluator = runtime.deps.scheduleEvaluator,
                     onIntercept = { blockReason -> service.triggerBlock(blockReason) }
                 )
             }
             if (isIntercepted) return
+            val isUninstallProtectionOnMw = runtime.deps.repository.isFastUninstallProtectionEnabled()
+            val isDeviceAdminMw = service.isDeviceAdminActive()
+            if (MultiWindowRouterHelper.inspectPeerWindowsIfMultiWindow(
+                    service = service,
+                    runtime = runtime,
+                    excludePkg = rawPkg.takeIf { it.isNotBlank() },
+                    nowRealtime = SystemClock.elapsedRealtime(),
+                    protectionWanted = isDeviceAdminMw && isUninstallProtectionOnMw,
+                    isDeviceAdminCurrentlyActive = isDeviceAdminMw,
+                    isOnboardingDone = runtime.deps.repository.isFastOnboardingComplete()
+                )
+            ) return
             if (rawPkg.isBlank()) return
         }
 
@@ -155,26 +168,7 @@ internal class AccessibilityEventRouter(
 
         // ── 1. LAUNCHER FAST PATH (< 0.05ms) ──────────────────────────────────
         if (service.isLauncherPackage(pkg)) {
-            val activeRoot = try { service.currentRoot() } catch (_: Exception) { null }
-            val activeRootPkg = try { activeRoot?.packageName?.toString() } catch (_: Exception) { null }
-            val safeActiveRoot = if (activeRoot != null && !activeRootPkg.isNullOrBlank() && !service.isLauncherPackage(activeRootPkg)) {
-                SafeNodeUtils.safeRecycle(activeRoot)
-                if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-                null
-            } else {
-                activeRoot
-            }
-            val rootNode = safeActiveRoot ?: try {
-                e.source?.let { src ->
-                    val srcPkg = try { src.packageName?.toString() } catch (_: Exception) { null }
-                    if (!srcPkg.isNullOrBlank() && !service.isLauncherPackage(srcPkg)) {
-                        SafeNodeUtils.safeRecycle(src)
-                        null
-                    } else {
-                        src
-                    }
-                }
-            } catch (_: Exception) { null }
+            val rootNode = MultiWindowRouterHelper.resolveWindowRootForEvent(service, e, pkg)
             try {
                 if (runtime.perfMonitor.measure("launcher") {
                         runtime.deps.launcherEventHandler.processLauncherEvent(
@@ -198,9 +192,9 @@ internal class AccessibilityEventRouter(
             return
         }
 
-        // ── 2. PACKAGE INSTALLER & STORE UNINSTALL PATH (< 0.1ms) ─────────────
+        // ── 2. PACKAGE INSTALLER UNINSTALL PATH (< 0.1ms) ─────────────────────
         if (PackageClassifier.isInstallerPackage(pkg, className)) {
-            val rootNode = try { service.currentRoot() ?: e.source } catch (_: Exception) { null }
+            val rootNode = MultiWindowRouterHelper.resolveWindowRootForEvent(service, e, pkg)
             try {
                 if (runtime.perfMonitor.measure("installer") { runtime.deps.packageInstallerHandler.processInstallerEvent(
                         rootNode = rootNode,
@@ -227,7 +221,7 @@ internal class AccessibilityEventRouter(
         // ── 3. SYSTEM SETTINGS & OEM SECURITY CENTERS PATH (< 0.2ms) ──────────
         val lowerPkg = pkg.lowercase()
         if (PackageClassifier.isSettingsPackage(lowerPkg)) {
-            val rootNode = try { service.currentRoot() ?: e.source } catch (_: Exception) { null }
+            val rootNode = MultiWindowRouterHelper.resolveWindowRootForEvent(service, e, pkg, allowSystemWindows = true)
             try {
                 if (runtime.perfMonitor.measure("settings") { runtime.deps.settingsEventHandler.processSettingsEvent(
                         service = service,
@@ -273,7 +267,7 @@ internal class AccessibilityEventRouter(
             return
         }
 
-        val rootNode = try { service.currentRoot() ?: e.source } catch (_: Exception) { null }
+        val rootNode = MultiWindowRouterHelper.resolveWindowRootForEvent(service, e, pkg)
         try {
             runtime.perfMonitor.measure("target") { runtime.targetAppPipeline.processEvent(
                 rootNode = rootNode,
@@ -288,5 +282,14 @@ internal class AccessibilityEventRouter(
         } finally {
             SafeNodeUtils.safeRecycle(rootNode)
         }
+        MultiWindowRouterHelper.inspectPeerWindowsIfMultiWindow(
+            service = service,
+            runtime = runtime,
+            excludePkg = pkg,
+            nowRealtime = nowRealtime,
+            protectionWanted = protectionWanted,
+            isDeviceAdminCurrentlyActive = isDeviceAdminCurrentlyActive,
+            isOnboardingDone = isOnboardingDone
+        )
     }
 }

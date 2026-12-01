@@ -16,5 +16,6 @@ class GuardTimestamps {
     @JvmField var lastDismissedPackage: String = ""
     @JvmField var lastAliveTimestamp: Long = 0L
     @JvmField var lastAdminTamperLogTimestamp: Long = 0L
+    @JvmField var lastMultiWindowPeerScanTimestamp: Long = 0L
 }
 

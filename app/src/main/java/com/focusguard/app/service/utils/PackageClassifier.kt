@@ -83,6 +83,8 @@ object PackageClassifier {
                 lower.contains("phonemaster") ||
                 lower == OemPackages.ONEPLUS_SECURITY ||
                 lower == OemPackages.IQOO_SECURE ||
+                lower == OemPackages.IQOO_POWERSAVING ||
+                lower == OemPackages.OPLUS_BATTERY ||
                 lower.startsWith("com.android.providers.") ||
                 lower.startsWith("com.google.android.gms") ||
                 lower.startsWith("com.google.android.gsf") ||
@@ -104,6 +106,8 @@ object PackageClassifier {
                 lowerPkg.contains("phonemaster") ||
                 lowerPkg == OemPackages.ONEPLUS_SECURITY ||
                 lowerPkg == OemPackages.IQOO_SECURE ||
+                lowerPkg == OemPackages.IQOO_POWERSAVING ||
+                lowerPkg == OemPackages.OPLUS_BATTERY ||
                 lowerPkg == OemPackages.VIVO_PERMISSION_MANAGER ||
                 lowerPkg == OemPackages.VIVO_SAFE_CENTER ||
                 lowerPkg == OemPackages.VIVO_IMANAGER ||
@@ -113,8 +117,7 @@ object PackageClassifier {
 
     fun isInstallerPackage(pkg: String, className: String): Boolean {
         val lower = pkg.lowercase()
-        return lower == OemPackages.PLAY_STORE ||
-                lower.contains("packageinstaller") ||
+        return lower.contains("packageinstaller") ||
                 lower.contains("permissioncontroller") ||
                 className.contains("UninstallerActivity", ignoreCase = true) ||
                 className.contains("UninstallAppProgress", ignoreCase = true) ||

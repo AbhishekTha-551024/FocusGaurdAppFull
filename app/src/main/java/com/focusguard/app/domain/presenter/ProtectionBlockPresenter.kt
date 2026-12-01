@@ -38,15 +38,11 @@ internal object ProtectionBlockPresenter {
                     LocalizedText(if (isDisable) R.string.block_trigger_app_info_disable else R.string.block_trigger_app_info_uninstall, listOf(appName))
                 )
             }
-            is BlockReason.UninstallProtection.UninstallDialog -> {
-                val resSummary = if (reason.isPlayStore) R.string.block_summary_uninstall_play_store
-                else R.string.block_summary_uninstall_installer
-                Triple(
-                    LocalizedText(R.string.block_title_uninstall_dialog),
-                    LocalizedText(resSummary, listOf(appName)),
-                    LocalizedText(R.string.block_trigger_installer_dialog, listOf(appName))
-                )
-            }
+            is BlockReason.UninstallProtection.UninstallDialog -> Triple(
+                LocalizedText(R.string.block_title_uninstall_dialog),
+                LocalizedText(R.string.block_summary_uninstall_installer, listOf(appName)),
+                LocalizedText(R.string.block_trigger_installer_dialog, listOf(appName))
+            )
             is BlockReason.UninstallProtection.SettingsForceStopOrClearData -> {
                 val isClear = reason.action == ForceStopOrClearAction.CLEAR_DATA
                 Triple(
@@ -134,6 +130,30 @@ internal object ProtectionBlockPresenter {
                 detailLines = detail.standardDetailLines(
                     ruleName = LocalizedText(R.string.block_rule_clock_tamper),
                     triggeredBy = LocalizedText(R.string.block_trigger_app_surface, listOf(appName)),
+                    settingName = LocalizedText(R.string.block_setting_uninstall_protection)
+                ),
+                primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
+            )
+            is BlockReason.SettingsTamper.DateTimeSettingsBlocked -> BlockOverlayModel(
+                severity = BlockSeverity.PROTECTION,
+                categoryLabel = LocalizedText(R.string.block_category_settings_protection),
+                title = LocalizedText(R.string.block_title_date_time_settings),
+                summary = LocalizedText(R.string.block_summary_date_time_settings, listOf(appName)),
+                detailLines = detail.standardDetailLines(
+                    ruleName = LocalizedText(R.string.block_rule_date_time_settings),
+                    triggeredBy = LocalizedText(R.string.block_trigger_date_time_settings, listOf(appName)),
+                    settingName = LocalizedText(R.string.block_setting_uninstall_protection)
+                ),
+                primaryAction = BlockPrimaryAction.CLOSE_OVERLAY
+            )
+            is BlockReason.SettingsTamper.BatteryRestrictionBlocked -> BlockOverlayModel(
+                severity = BlockSeverity.PROTECTION,
+                categoryLabel = LocalizedText(R.string.block_category_settings_protection),
+                title = LocalizedText(R.string.block_title_battery_restriction),
+                summary = LocalizedText(R.string.block_summary_battery_restriction, listOf(appName)),
+                detailLines = detail.standardDetailLines(
+                    ruleName = LocalizedText(R.string.block_rule_battery_restriction),
+                    triggeredBy = LocalizedText(R.string.block_trigger_battery_restriction, listOf(appName)),
                     settingName = LocalizedText(R.string.block_setting_uninstall_protection)
                 ),
                 primaryAction = BlockPrimaryAction.CLOSE_OVERLAY

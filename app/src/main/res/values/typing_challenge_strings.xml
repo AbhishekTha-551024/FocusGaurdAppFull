@@ -5,6 +5,8 @@
     <string name="typing_challenge_attempts">Attempts left for the day: Unlimited</string>
     <string name="typing_challenge_used">Attempts started today: %1$d</string>
     <string name="typing_challenge_timer">Time left for this attempt: %1$s</string>
+    <string name="typing_challenge_stats_prefix">"Attempts left: Unlimited | Started today: %1$d | "</string>
+    <string name="typing_challenge_stats_row">Attempts left: Unlimited | Started today: %1$d | %2$s</string>
     <string name="typing_challenge_compact">Attempts: unlimited · %1$s</string>
     <string name="typing_challenge_penalty">App switched. Wait %1$s for a new attempt.</string>
     <string name="typing_challenge_input">Type red colored text here</string>

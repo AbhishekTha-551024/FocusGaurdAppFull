@@ -132,8 +132,7 @@ class ActiveOverlayGuard(
                     host.sendGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
                     host.triggerBlock(
                         BlockReason.UninstallProtection.UninstallDialog(
-                            sourceApp = TriggerAppInfo(pkg, host.cachedAppLabel(pkg)),
-                            isPlayStore = pkg == "com.android.vending"
+                            sourceApp = TriggerAppInfo(pkg, host.cachedAppLabel(pkg))
                         )
                     )
                     return true

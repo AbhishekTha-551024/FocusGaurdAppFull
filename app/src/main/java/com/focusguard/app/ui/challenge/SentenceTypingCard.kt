@@ -53,15 +53,17 @@ internal fun SentenceTypingCard(
     val sizes = FocusTheme.sizes
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
-            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
+            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars).union(WindowInsets.displayCutout))
             .imePadding()
             .padding(horizontal = sp.sm, vertical = sp.xxs),
         contentAlignment = Alignment.Center
     ) {
-        val compact = maxHeight < sizes.rowTwoLine * 4
-        val denseLayout = compact || LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+        val compact = maxHeight < sizes.rowTwoLine * 5
+        val scrollBody = maxHeight < sizes.rowTwoLine * 3
         val visibleHeight = maxHeight
-        val margin = if (compact) sp.xxs else sp.md
+        val margin = if (compact) sp.sm else sp.md
+        val gap = if (compact) sp.xxs else sp.sm
+        val targetMaxHeight = if (compact) sizes.rowTwoLine * 2 else sizes.rowCompact * 4
         Surface(
             modifier = Modifier.widthIn(max = sizes.rowTwoLine * 5).fillMaxWidth().heightIn(max = visibleHeight),
             shape = RoundedCornerShape(FocusTheme.radii.dialog),
@@ -70,52 +72,98 @@ internal fun SentenceTypingCard(
         ) {
             Column(
                 modifier = Modifier.padding(margin),
-                verticalArrangement = Arrangement.spacedBy(if (compact) sp.xxs else sp.sm)
+                verticalArrangement = Arrangement.spacedBy(gap)
             ) {
-                SentenceTypingHeader(actionDescription, startsToday, secondsLeft, penaltyLeft, denseLayout)
-                TargetPassage(
-                    sentence = sentence,
-                    matchingPrefix = matchingPrefix,
-                    modifier = Modifier.weight(1f),
-                    compact = denseLayout
-                )
-                ChallengeEntry(typedText, sentence, inputEnabled, compact, onTextChange)
-                val progress = stringResource(R.string.typing_challenge_progress, matchingPrefix, sentence.length)
-                if (!denseLayout) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        val hint = if (typedText.isEmpty() && inputEnabled) {
-                            stringResource(R.string.typing_challenge_start_hint)
-                        } else {
-                            ""
-                        }
-                        Text(hint, Modifier.weight(1f), color = c.textSecondary, style = MaterialTheme.typography.labelSmall)
-                        Text(progress, color = c.textPrimary, style = MaterialTheme.typography.labelSmall)
+                if (scrollBody) {
+                    Column(
+                        modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(gap)
+                    ) {
+                        SentenceTypingHeader(actionDescription, startsToday, secondsLeft, penaltyLeft, compact = true)
+                        TargetPassage(sentence, matchingPrefix, Modifier.heightIn(max = targetMaxHeight), compact = true)
+                        ChallengeEntry(typedText, sentence, inputEnabled, compact = true, onTextChange)
+                        ChallengeProgressRow(typedText, inputEnabled, matchingPrefix, sentence.length, compact = true)
                     }
+                } else {
+                    SentenceTypingHeader(actionDescription, startsToday, secondsLeft, penaltyLeft, compact)
+                    TargetPassage(
+                        sentence = sentence,
+                        matchingPrefix = matchingPrefix,
+                        modifier = Modifier.weight(1f, fill = false).heightIn(max = targetMaxHeight),
+                        compact = compact
+                    )
+                    ChallengeEntry(typedText, sentence, inputEnabled, compact, onTextChange)
+                    ChallengeProgressRow(typedText, inputEnabled, matchingPrefix, sentence.length, compact)
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(sp.sm),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (denseLayout) Text(progress, color = c.textSecondary, style = MaterialTheme.typography.labelSmall)
-                    OutlinedButton(
-                        onClick = onCancel,
-                        modifier = Modifier.weight(1f).heightIn(min = sizes.touchTargetMin),
-                        contentPadding = PaddingValues(horizontal = sp.sm),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textPrimary)
-                    ) { Text(stringResource(R.string.typing_challenge_cancel)) }
-                    Button(
-                        onClick = onConfirm,
-                        enabled = canConfirm,
-                        modifier = Modifier.weight(1f).heightIn(min = sizes.touchTargetMin),
-                        contentPadding = PaddingValues(horizontal = sp.sm),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = c.accent, contentColor = c.onAccent,
-                            disabledContainerColor = c.surface2, disabledContentColor = c.textDisabled
-                        )
-                    ) { Text(stringResource(R.string.typing_challenge_confirm)) }
-                }
+                ChallengeActionRow(canConfirm, onCancel, onConfirm)
             }
+        }
+    }
+}
+
+@Composable
+private fun ChallengeProgressRow(
+    typedText: String,
+    inputEnabled: Boolean,
+    matchingPrefix: Int,
+    targetLength: Int,
+    compact: Boolean
+) {
+    val c = FocusTheme.colors
+    val hint = if (typedText.isEmpty() && inputEnabled) stringResource(R.string.typing_challenge_start_hint) else ""
+    val progress = stringResource(R.string.typing_challenge_progress, matchingPrefix, targetLength)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(FocusTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = hint,
+            modifier = Modifier.weight(1f),
+            color = c.textSecondary,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = if (compact) 1 else 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = progress,
+            color = c.textPrimary,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+@Composable
+private fun ChallengeActionRow(canConfirm: Boolean, onCancel: () -> Unit, onConfirm: () -> Unit) {
+    val c = FocusTheme.colors
+    val sp = FocusTheme.spacing
+    val sizes = FocusTheme.sizes
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(sp.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedButton(
+            onClick = onCancel,
+            modifier = Modifier.weight(1f).heightIn(min = sizes.touchTargetMin),
+            contentPadding = PaddingValues(horizontal = sp.sm),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textPrimary)
+        ) {
+            Text(stringResource(R.string.typing_challenge_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Button(
+            onClick = onConfirm,
+            enabled = canConfirm,
+            modifier = Modifier.weight(1f).heightIn(min = sizes.touchTargetMin),
+            contentPadding = PaddingValues(horizontal = sp.sm),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = c.accent, contentColor = c.onAccent,
+                disabledContainerColor = c.surface2, disabledContentColor = c.textDisabled
+            )
+        ) {
+            Text(stringResource(R.string.typing_challenge_confirm), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -5,7 +5,6 @@ import android.os.Build
 import android.util.Log
 import com.focusguard.app.blockers.AntiClonerEngine
 import com.focusguard.app.blockers.SessionBlockManager
-import com.focusguard.app.blockers.TimeTamperGuard
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.domain.model.BlockReason
@@ -129,20 +128,6 @@ class SystemGuardPipeline(
                     reason = BlockReason.AntiCloner(
                         sourceApp = TriggerAppInfo(pkg, appLabel),
                         detectionSource = ClonerDetectionSource.CLONER_PACKAGE
-                    )
-                )
-                return true
-            }
-        }
-
-        // ── GUARD 1.16: SYSTEM CLOCK ROLLBACK & TIME TRAVEL TAMPER SHIELD ─────
-        if (TimeTamperGuard.checkAndValidateTime()) {
-            val isProtectionActive = host.isDeviceAdminActive() && repository.isFastUninstallProtectionEnabled()
-            if (isProtectionActive || sessionBlockManager.isSessionCurrentlyActive()) {
-                Log.e(TAG, "Clock tampering detected! Triggering security tamper block.")
-                host.triggerBlock(
-                    BlockReason.SettingsTamper.ClockTamperDetected(
-                        sourceApp = TriggerAppInfo(pkg, host.cachedAppLabel(pkg))
                     )
                 )
                 return true

@@ -105,8 +105,7 @@ sealed interface BlockReason {
         ) : UninstallProtection
 
         data class UninstallDialog(
-            override val sourceApp: TriggerAppInfo,
-            val isPlayStore: Boolean
+            override val sourceApp: TriggerAppInfo
         ) : UninstallProtection
 
         data class SettingsForceStopOrClearData(
@@ -133,6 +132,14 @@ sealed interface BlockReason {
         ) : SettingsTamper
 
         data class ClockTamperDetected(
+            override val sourceApp: TriggerAppInfo
+        ) : SettingsTamper
+
+        data class DateTimeSettingsBlocked(
+            override val sourceApp: TriggerAppInfo
+        ) : SettingsTamper
+
+        data class BatteryRestrictionBlocked(
             override val sourceApp: TriggerAppInfo
         ) : SettingsTamper
     }
@@ -231,6 +238,8 @@ sealed interface BlockReason {
         is UninstallProtection -> true
         is DeviceAdminDeactivation -> true
         is SettingsTamper.HideAppsBlocked -> true
+        is SettingsTamper.DateTimeSettingsBlocked -> true
+        is SettingsTamper.BatteryRestrictionBlocked -> true
         is AccessibilityDisableAttempt -> surface == AccessibilityTamperSurface.DETAIL_PAGE
         else -> false
     }
@@ -269,32 +278,5 @@ sealed interface BlockReason {
      * Privacy-safe identifier for logs, Room event history, and traces.
      * NEVER includes raw user keywords, search queries, URLs, hostnames, or page text.
      */
-    fun safeAuditSummary(): String {
-        val pkg = sourceApp?.packageName.orEmpty().ifBlank { "none" }
-        return when (this) {
-            is UninstallProtection.LauncherLongPressPopup -> "UNINSTALL_LAUNCHER_POPUP($action)|pkg=$pkg"
-            is UninstallProtection.LauncherDragUninstall -> "UNINSTALL_LAUNCHER_DRAG|pkg=$pkg"
-            is UninstallProtection.AppInfoScreen -> "UNINSTALL_APP_INFO($action)|pkg=$pkg"
-            is UninstallProtection.UninstallDialog -> "UNINSTALL_DIALOG(playStore=$isPlayStore)|pkg=$pkg"
-            is UninstallProtection.SettingsForceStopOrClearData -> "SETTINGS_DESTRUCTIVE($action)|pkg=$pkg"
-            is DeviceAdminDeactivation -> "DEVICE_ADMIN(clicked=$deactivateClicked)|pkg=$pkg"
-            is AccessibilityDisableAttempt -> "ACCESSIBILITY_TAMPER($surface)|pkg=$pkg"
-            is SettingsTamper.HideAppsBlocked -> "HIDE_APPS(settings=$inSystemSettings)|pkg=$pkg"
-            is SettingsTamper.ClockTamperDetected -> "CLOCK_TAMPER|pkg=$pkg"
-            is KeywordDetected -> "KEYWORD_BLOCK(surface=$surface,src=$matchSource,rule=${ruleCode ?: "USER"})|pkg=$pkg"
-            is AdultSite -> "ADULT_SITE(surface=$surface,cat=$category)|pkg=$pkg"
-            is UnsupportedBrowser -> "UNSUPPORTED_BROWSER|pkg=$pkg"
-            is IncognitoBlocked -> "INCOGNITO_BLOCK|pkg=$pkg"
-            is ReelsOrShortsBlocked -> "SHORT_REEL($platform,$surface)|pkg=$pkg"
-            is HardBlockedApp -> "APP_BLOCK(split=$inSplitScreen)|pkg=$pkg"
-            is TimeLimitReached -> "TIME_LIMIT(limit=${limitMinutes}m,split=$inSplitScreen)|pkg=$pkg"
-            is ScheduleBlock -> "SCHEDULE_BLOCK(split=$inSplitScreen)|pkg=$pkg"
-            is DeepFocusOrLockdown -> "DEEP_FOCUS(split=$inSplitScreen)|pkg=$pkg"
-            is MindfulPause -> "MINDFUL_PAUSE|pkg=$pkg"
-            is MindfulAllowanceEnded -> "MINDFUL_ALLOWANCE_ENDED(${allowanceMinutes}m)|pkg=$pkg"
-            is AntiCloner -> "ANTI_CLONER($detectionSource)|pkg=$pkg"
-            is NewAppInstallBlock -> "NEW_APP_AUTO_BLOCK|pkg=$pkg"
-            OverlayPreview -> "OVERLAY_PREVIEW"
-        }
-    }
+    fun safeAuditSummary(): String = toAuditSummary()
 }
