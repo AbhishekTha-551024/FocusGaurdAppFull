@@ -61,17 +61,14 @@ object RequiredCapabilitiesForFeature {
         FocusFeature.SCHEDULES,
         FocusFeature.DEEP_FOCUS,
         FocusFeature.MINDFUL_PAUSE -> listOf(
-            GuardCapability.ACCESSIBILITY,
-            GuardCapability.OVERLAY
+            GuardCapability.ACCESSIBILITY
         )
         FocusFeature.TIME_LIMITS -> listOf(
             GuardCapability.ACCESSIBILITY,
-            GuardCapability.OVERLAY,
             GuardCapability.USAGE_ACCESS
         )
         FocusFeature.UNINSTALL_PROTECTION -> listOf(
             GuardCapability.ACCESSIBILITY,
-            GuardCapability.OVERLAY,
             GuardCapability.DEVICE_ADMIN
         )
         FocusFeature.NOTIFICATIONS_ALERTS -> listOf(GuardCapability.NOTIFICATIONS)

@@ -1,41 +1,150 @@
 package com.focusguard.app.blockers
 
 import android.accessibilityservice.AccessibilityService
+import android.graphics.Rect
 import android.os.Build
 import android.util.Log
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import com.focusguard.app.core.common.constants.OemPackages
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.domain.model.ClonerDetectionSource
 import com.focusguard.app.domain.model.TriggerAppInfo
+import com.focusguard.app.usage.ScheduleEvaluator
 import com.focusguard.app.utils.SafeNodeUtils
 
 /**
  * MultiWindowGuard:
- * Intercepts Split-Screen and Floating Pop-up Window bypass attempts.
+ * Intercepts Split-Screen, Vivo Freeform / Pop-Up Floating Windows, and Picture-in-Picture bypass attempts.
  *
- * Prevents users from bypassing app blocks or Deep Focus Lockdown by placing
- * a blocked app (YouTube, Instagram) side-by-side with an allowed app or launcher.
- *
- * Invariant Rule 1: Always mounts block overlay first, before closing or routing home.
+ * Iterates [AccessibilityService.getWindows] instead of relying solely on `rootInActiveWindow`
+ * so blocked apps, schedules, time limits, cloners, and Deep Focus violations are caught even when
+ * touch focus is held by the other pane, background launcher, or another app.
  */
 object MultiWindowGuard {
     private const val TAG = "MultiWindowGuard"
+    private const val MIN_FLOATING_WINDOW_PX = 200
+
+    data class ActiveAppWindow(
+        val packageName: String,
+        val rootNode: AccessibilityNodeInfo,
+        val isSplitOrFloating: Boolean,
+        val isFocused: Boolean
+    )
+
+    internal fun isMultiWindowBounds(winW: Int, winH: Int, screenW: Int, screenH: Int): Boolean {
+        if (screenW <= 0 || screenH <= 0) return false
+        if (winW < MIN_FLOATING_WINDOW_PX || winH < MIN_FLOATING_WINDOW_PX) return false
+        return winW < (screenW * 0.88f) || winH < (screenH * 0.76f)
+    }
+
+    fun isMultiWindowOrFloatingActive(service: AccessibilityService): Boolean {
+        val windows = try {
+            service.windows
+        } catch (_: Exception) {
+            null
+        } ?: return false
+        val dm = service.resources.displayMetrics
+        val ownPkg = service.packageName
+        val distinctPkgs = HashSet<String>()
+        val rect = Rect()
+
+        for (w in windows) {
+            if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+            val parent = try { w.parent } catch (_: Exception) { null }
+            if (parent != null) continue
+            if (hasPipFlag(w)) return true
+            val root = try { w.root } catch (_: Exception) { null } ?: continue
+            val pkg = try { root.packageName?.toString() } catch (_: Exception) { null }
+            SafeNodeUtils.safeRecycle(root)
+            if (pkg.isNullOrBlank() || isSkippableWindowPackage(pkg, ownPkg)) continue
+            distinctPkgs.add(pkg.lowercase())
+            if (distinctPkgs.size >= 2) return true
+            try {
+                w.getBoundsInScreen(rect)
+                if (isMultiWindowBounds(rect.width(), rect.height(), dm.widthPixels, dm.heightPixels)) {
+                    return true
+                }
+            } catch (_: Exception) {
+            }
+        }
+        return false
+    }
 
     /**
-     * Checks active interactive windows for multi-window / split-screen bypass attempts.
-     *
-     * @param service The running AccessibilityService instance.
-     * @param repository FocusGuard repository for fast-path block and limit lookups.
-     * @param sessionBlockManager Manages Deep Focus Lockdown state.
-     * @param onIntercept Callback triggered when an unauthorized or blocked package is found.
-     * @return true if a violation was found and intercepted, false otherwise.
+     * Scans visible top-level `TYPE_APPLICATION` windows and returns each non-self window with its
+     * dedicated [AccessibilityNodeInfo] root. Callers MUST recycle every returned `rootNode`.
      */
+    fun getActiveAppWindows(service: AccessibilityService): List<ActiveAppWindow> {
+        val windows = try {
+            service.windows
+        } catch (_: Exception) {
+            return emptyList()
+        } ?: return emptyList()
+        val dm = service.resources.displayMetrics
+        val ownPkg = service.packageName
+        val appWindows = ArrayList<AccessibilityWindowInfo>(4)
+        val distinctPkgs = HashSet<String>()
+        var hasFloatingOrPip = false
+        val rect = Rect()
+
+        for (w in windows) {
+            if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+            val parent = try { w.parent } catch (_: Exception) { null }
+            if (parent != null) continue
+            appWindows.add(w)
+            if (hasPipFlag(w)) hasFloatingOrPip = true
+        }
+        if (appWindows.isEmpty()) return emptyList()
+
+        val candidates = ArrayList<ActiveAppWindow>(appWindows.size)
+        for (w in appWindows) {
+            val root = try { w.root } catch (_: Exception) { null } ?: continue
+            val pkg = try { root.packageName?.toString() } catch (_: Exception) { null }
+            if (pkg.isNullOrBlank() || pkg == ownPkg || pkg.startsWith("com.focusguard.app")) {
+                SafeNodeUtils.safeRecycle(root)
+                continue
+            }
+            val lower = pkg.lowercase()
+            if (lower == OemPackages.SYSTEM_UI || lower == "android") {
+                SafeNodeUtils.safeRecycle(root)
+                continue
+            }
+            if (!isSkippableWindowPackage(pkg, ownPkg)) {
+                distinctPkgs.add(lower)
+                try {
+                    w.getBoundsInScreen(rect)
+                    if (isMultiWindowBounds(rect.width(), rect.height(), dm.widthPixels, dm.heightPixels)) {
+                        hasFloatingOrPip = true
+                    }
+                } catch (_: Exception) {
+                }
+            }
+            candidates.add(
+                ActiveAppWindow(
+                    packageName = pkg,
+                    rootNode = root,
+                    isSplitOrFloating = hasFloatingOrPip || hasPipFlag(w),
+                    isFocused = try { w.isFocused || w.isActive } catch (_: Exception) { false }
+                )
+            )
+        }
+
+        val multiActive = distinctPkgs.size >= 2 || hasFloatingOrPip
+        return if (!multiActive) {
+            candidates
+        } else {
+            candidates.map { it.copy(isSplitOrFloating = true) }
+        }
+    }
+
     fun checkAndInterceptMultiWindow(
         service: AccessibilityService,
         repository: FocusGuardRepository,
         sessionBlockManager: SessionBlockManager,
         appLabelProvider: (String) -> String = { it },
+        scheduleEvaluator: ScheduleEvaluator? = null,
         onIntercept: (BlockReason) -> Unit
     ): Boolean {
         val windows = try {
@@ -45,31 +154,19 @@ object MultiWindowGuard {
             null
         } ?: return false
 
-        // Collect application windows once. TYPE_APPLICATION also contains the launcher window
-        // that sits behind EVERY normal foreground app, so counting raw application windows
-        // made a single full-screen app look like split-screen on every windows-changed event.
-        // That re-triggered the block and remounted the shield in a loop.
+        val dm = service.resources.displayMetrics
+        val rect = Rect()
         val applicationWindows = ArrayList<AccessibilityWindowInfo>(4)
         var hasPip = false
+        var hasFloatingBounds = false
         for (w in windows) {
             if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
             applicationWindows.add(w)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                try {
-                    val method = AccessibilityWindowInfo::class.java.getMethod("isInPictureInPicture")
-                    if (method.invoke(w) == true) {
-                        hasPip = true
-                    }
-                } catch (e: Exception) {
-                    android.util.Log.d("MultiWindowGuard", "isInPictureInPicture reflection error: ${e.message}")
-                }
-            }
+            if (hasPipFlag(w)) hasPip = true
         }
 
         val ownPkg = service.packageName
-
         val isSessionActive = sessionBlockManager.isSessionCurrentlyActive()
-        // In Deep Focus, FocusGuard's own UI paired in split-screen with any other app IS multi-window!
         val distinctAppPackages = HashSet<String>()
         for (w in applicationWindows) {
             val parent = try { w.parent } catch (_: Exception) { null }
@@ -80,72 +177,73 @@ object MultiWindowGuard {
             if (pkg.isNullOrBlank()) continue
             if (isSkippableWindowPackage(pkg, ownPkg, includeOwnPkgAsSplitPeer = isSessionActive)) continue
             distinctAppPackages.add(pkg.lowercase())
+            try {
+                w.getBoundsInScreen(rect)
+                if (isMultiWindowBounds(rect.width(), rect.height(), dm.widthPixels, dm.heightPixels)) {
+                    hasFloatingBounds = true
+                }
+            } catch (_: Exception) {
+            }
         }
 
-        val isMultiWindowActive = distinctAppPackages.size >= 2 || hasPip
-        if (!isMultiWindowActive) {
-            return false
-        }
+        val isMultiWindowActive = distinctAppPackages.size >= 2 || hasPip || hasFloatingBounds
+        if (!isMultiWindowActive) return false
+
+        val activeSchedules = scheduleEvaluator?.let { repository.getFastActiveSchedules() }.orEmpty()
 
         for (window in applicationWindows) {
             if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
-
-            val rootNode = window.root ?: continue
+            val rootNode = try { window.root } catch (_: Exception) { null } ?: continue
             try {
                 val pkg = rootNode.packageName?.toString() ?: continue
-                // Guard 1: Never intercept FocusGuard's own activities or overlays
                 if (pkg == ownPkg || pkg.startsWith("com.focusguard.app")) continue
-                // System UI (status bar / nav bar controls)
                 val lowerPkg = pkg.lowercase()
-                if (lowerPkg == com.focusguard.app.core.common.constants.OemPackages.SYSTEM_UI || lowerPkg == "android") continue
+                if (lowerPkg == OemPackages.SYSTEM_UI || lowerPkg == "android") continue
+                if (!isSessionActive && isLauncherPkg(lowerPkg)) continue
 
-                // When Deep Focus is NOT active, skip launchers (launchers are handled by normal blocker)
-                if (!isSessionActive && (lowerPkg.contains("launcher") || lowerPkg.contains("quickstep") ||
-                    lowerPkg.contains("trebuchet") || lowerPkg == "com.bbk.launcher2")) continue
-
-                // 1. Check Deep Focus Lockdown Violation in Split-Screen
-                if (isSessionActive) {
-                    val isBlocked = sessionBlockManager.isPackageBlockedInSession(pkg)
-                    if (isBlocked) {
-                        Log.w(TAG, "Multi-window bypass detected unauthorized app/launcher during Deep Focus: $pkg")
-                        val remainingMs = sessionBlockManager.getRemainingTimeMillis().takeIf { it > 0L }
-                        onIntercept(
-                            BlockReason.DeepFocusOrLockdown(
-                                sourceApp = TriggerAppInfo(pkg, appLabelProvider(pkg)),
-                                remainingMillis = remainingMs,
-                                inSplitScreen = true
-                            )
+                if (isSessionActive && sessionBlockManager.isPackageBlockedInSession(pkg)) {
+                    val remainingMs = sessionBlockManager.getRemainingTimeMillis().takeIf { it > 0L }
+                    onIntercept(
+                        BlockReason.DeepFocusOrLockdown(
+                            sourceApp = TriggerAppInfo(pkg, appLabelProvider(pkg)),
+                            remainingMillis = remainingMs,
+                            inSplitScreen = true
                         )
-                        return true
-                    }
+                    )
+                    return true
                 }
 
-                // 2. Check Hard Blocklist & Daily Time Limits in Split-Screen
                 val isHardBlocked = repository.isFastBlockedApp(pkg)
                 val isTimeLimitExceeded = repository.isFastTimeLimitExceeded(pkg)
-                if (isHardBlocked || isTimeLimitExceeded) {
+                val scheduleBlock = if (activeSchedules.isNotEmpty()) {
+                    scheduleEvaluator?.isBlockedBySchedule(pkg, activeSchedules)
+                } else null
+                if (isHardBlocked || isTimeLimitExceeded || scheduleBlock != null) {
                     val appInfo = TriggerAppInfo(pkg, appLabelProvider(pkg))
-                    val blockReason = if (isTimeLimitExceeded && !isHardBlocked) {
-                        val limitMins = repository.getFastTimeLimits()[pkg.lowercase()]?.dailyLimitMinutes ?: 0
-                        BlockReason.TimeLimitReached(
+                    val blockReason = when {
+                        scheduleBlock != null && !isHardBlocked -> BlockReason.ScheduleBlock(
                             sourceApp = appInfo,
-                            limitMinutes = limitMins,
+                            scheduleName = scheduleBlock.scheduleTitle,
+                            endsAtHour24 = scheduleBlock.endMinute / 60,
+                            endsAtMinute = scheduleBlock.endMinute % 60,
+                            inSplitScreen = true
+                        )
+                        isTimeLimitExceeded && !isHardBlocked -> BlockReason.TimeLimitReached(
+                            sourceApp = appInfo,
+                            limitMinutes = repository.getFastTimeLimits()[lowerPkg]?.dailyLimitMinutes ?: 0,
                             usedMinutes = null,
                             resetsAtEpochMs = 0L,
                             inSplitScreen = true
                         )
-                    } else {
-                        BlockReason.HardBlockedApp(sourceApp = appInfo, inSplitScreen = true)
+                        else -> BlockReason.HardBlockedApp(sourceApp = appInfo, inSplitScreen = true)
                     }
                     Log.w(TAG, "Multi-window bypass detected blocked app: $pkg (${blockReason.safeAuditSummary()})")
                     onIntercept(blockReason)
                     return true
                 }
 
-                // 3. Check Anti-Cloning in Split-Screen
                 val isProtectionActive = repository.isFastTimedLockActive() || repository.isFastUninstallProtectionEnabled()
                 if ((isProtectionActive || isSessionActive) && repository.isFastAntiCloningShieldEnabled() && AntiClonerEngine.isClonerPackage(pkg)) {
-                    Log.w(TAG, "Multi-window bypass detected cloner app: $pkg")
                     onIntercept(
                         BlockReason.AntiCloner(
                             sourceApp = TriggerAppInfo(pkg, appLabelProvider(pkg)),
@@ -158,14 +256,30 @@ object MultiWindowGuard {
                 SafeNodeUtils.safeRecycle(rootNode)
             }
         }
-
         return false
     }
 
-    /**
-     * Windows that can never represent a second, bypassing app in a split-screen pair:
-     * FocusGuard itself, SystemUI, launchers and IMEs.
-     */
+    private fun hasPipFlag(window: AccessibilityWindowInfo): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                if (window.isInPictureInPictureMode) return true
+            } catch (_: Exception) {
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                val method = AccessibilityWindowInfo::class.java.getMethod("isInPictureInPicture")
+                if (method.invoke(window) == true) return true
+            } catch (_: Exception) {
+            }
+        }
+        return false
+    }
+
+    private fun isLauncherPkg(lower: String): Boolean =
+        lower.contains("launcher") || lower.contains("quickstep") ||
+            lower.contains("trebuchet") || lower == OemPackages.BBK_LAUNCHER
+
     private fun isSkippableWindowPackage(
         pkg: String,
         ownPkg: String,
@@ -173,10 +287,8 @@ object MultiWindowGuard {
     ): Boolean {
         val lower = pkg.lowercase()
         if (!includeOwnPkgAsSplitPeer && (pkg == ownPkg || lower.startsWith("com.focusguard.app"))) return true
-        if (lower == com.focusguard.app.core.common.constants.OemPackages.SYSTEM_UI || lower == "android") return true
-        if (lower.contains("launcher") || lower.contains("quickstep") ||
-            lower.contains("trebuchet") || lower == "com.bbk.launcher2"
-        ) return true
+        if (lower == OemPackages.SYSTEM_UI || lower == "android") return true
+        if (isLauncherPkg(lower)) return true
         if (lower.contains("inputmethod") || lower.contains("keyboard")) return true
         return false
     }

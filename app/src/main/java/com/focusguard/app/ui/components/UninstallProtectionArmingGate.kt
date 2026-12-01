@@ -81,7 +81,6 @@ fun UninstallProtectionArmingGate(
 
 private fun findMissingRequirement(context: Context): String? = when {
     !AccessibilityStatusChecker.isAccessibilityActive(context) -> "Accessibility Service"
-    !Settings.canDrawOverlays(context) -> "Display Over Other Apps permission"
     !FocusGuardDeviceAdminReceiver.isDeviceAdminActive(context) -> "Device Admin"
     else -> null
 }

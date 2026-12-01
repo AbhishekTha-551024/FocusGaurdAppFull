@@ -105,8 +105,7 @@ sealed interface BlockReason {
         ) : UninstallProtection
 
         data class UninstallDialog(
-            override val sourceApp: TriggerAppInfo,
-            val isPlayStore: Boolean
+            override val sourceApp: TriggerAppInfo
         ) : UninstallProtection
 
         data class SettingsForceStopOrClearData(
@@ -137,6 +136,10 @@ sealed interface BlockReason {
         ) : SettingsTamper
 
         data class DateTimeSettingsBlocked(
+            override val sourceApp: TriggerAppInfo
+        ) : SettingsTamper
+
+        data class BatteryRestrictionBlocked(
             override val sourceApp: TriggerAppInfo
         ) : SettingsTamper
     }
@@ -236,6 +239,7 @@ sealed interface BlockReason {
         is DeviceAdminDeactivation -> true
         is SettingsTamper.HideAppsBlocked -> true
         is SettingsTamper.DateTimeSettingsBlocked -> true
+        is SettingsTamper.BatteryRestrictionBlocked -> true
         is AccessibilityDisableAttempt -> surface == AccessibilityTamperSurface.DETAIL_PAGE
         else -> false
     }

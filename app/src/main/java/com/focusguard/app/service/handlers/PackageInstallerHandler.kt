@@ -17,7 +17,7 @@ private const val TAG = "FG:Installer"
 /**
  * PackageInstallerHandler
  * =======================
- * Dedicated handler for PackageInstaller & Google Play Store uninstall screens.
+ * Dedicated handler for PackageInstaller uninstall screens.
  * - Detects uninstall confirmation dialogs across Android versions and OEM skins.
  * - Confirms whether FocusGuard specifically is the target of the uninstall dialog.
  * - Evaluates [ShouldBlockUninstallAttemptUseCase] before blocking.
@@ -50,8 +50,7 @@ class PackageInstallerHandler @Inject constructor(
             return false
         }
 
-        val isPlayStore = pkg == "com.android.vending"
-        val appInfo = TriggerAppInfo(pkg, if (isPlayStore) "Google Play Store" else "Package Installer")
+        val appInfo = TriggerAppInfo(pkg, "Package Installer")
         val eventText = e.text.joinToString(" ")
         val isFastFgTarget = eventText.contains("FocusGuard", ignoreCase = true) ||
                 eventText.contains("com.focusguard.app", ignoreCase = true)
@@ -59,7 +58,7 @@ class PackageInstallerHandler @Inject constructor(
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && isFastFgTarget) {
             Log.w(TAG, "PREEMPTIVE BLOCK: Instant pre-render kill for PackageInstaller targeting FocusGuard ($pkg)")
             onTamperTriggered(
-                BlockReason.UninstallProtection.UninstallDialog(sourceApp = appInfo, isPlayStore = isPlayStore),
+                BlockReason.UninstallProtection.UninstallDialog(sourceApp = appInfo),
                 null
             )
             return true
@@ -68,7 +67,7 @@ class PackageInstallerHandler @Inject constructor(
         if (rootNode != null && (isUninstallConfirmationForFocusGuard(rootNode) ||
                     SafeNodeUtils.containsKeywords(rootNode, "FocusGuard", "com.focusguard.app"))) {
             onTamperTriggered(
-                BlockReason.UninstallProtection.UninstallDialog(sourceApp = appInfo, isPlayStore = isPlayStore),
+                BlockReason.UninstallProtection.UninstallDialog(sourceApp = appInfo),
                 null
             )
             return true

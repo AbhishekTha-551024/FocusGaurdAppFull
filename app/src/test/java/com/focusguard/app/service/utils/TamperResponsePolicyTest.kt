@@ -27,7 +27,7 @@ class TamperResponsePolicyTest {
         )
         assertFalse(
             TamperResponsePolicy.isSelfA11yProtectionTamper(
-                BlockReason.UninstallProtection.UninstallDialog(installerApp, isPlayStore = false)
+                BlockReason.UninstallProtection.UninstallDialog(installerApp)
             )
         )
     }
@@ -46,7 +46,7 @@ class TamperResponsePolicyTest {
         )
         assertTrue(
             TamperResponsePolicy.isExemptFromSuppression(
-                BlockReason.UninstallProtection.UninstallDialog(installerApp, isPlayStore = false)
+                BlockReason.UninstallProtection.UninstallDialog(installerApp)
             )
         )
         assertTrue(

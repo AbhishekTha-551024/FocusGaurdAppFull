@@ -72,19 +72,27 @@ class EvaluatePermissionGateUseCaseTest {
     @Test
     fun `revoked permission later re-gates and BlockedByOs handles restricted Device Admin`() {
         val revoked = useCase(
+            feature = FocusFeature.TIME_LIMITS,
+            grantedCapabilities = mapOf(
+                GuardCapability.ACCESSIBILITY to true,
+                GuardCapability.USAGE_ACCESS to false
+            )
+        )
+        assertFalse(revoked is PermissionGateResult.Granted)
+
+        val noOverlayNeeded = useCase(
             feature = FocusFeature.UNSUPPORTED_BROWSERS,
             grantedCapabilities = mapOf(
                 GuardCapability.ACCESSIBILITY to true,
                 GuardCapability.OVERLAY to false
             )
         )
-        assertFalse(revoked is PermissionGateResult.Granted)
+        assertEquals(PermissionGateResult.Granted, noOverlayNeeded)
 
         val blocked = useCase(
             feature = FocusFeature.UNINSTALL_PROTECTION,
             grantedCapabilities = mapOf(
                 GuardCapability.ACCESSIBILITY to true,
-                GuardCapability.OVERLAY to true,
                 GuardCapability.DEVICE_ADMIN to false
             ),
             deviceAdminSupported = false

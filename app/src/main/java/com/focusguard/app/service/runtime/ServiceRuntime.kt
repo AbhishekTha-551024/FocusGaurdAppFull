@@ -147,7 +147,8 @@ internal class ServiceRuntime(
             windowActions = windowActions,
             repository = deps.repository,
             sessionBlockManager = deps.sessionBlockManager,
-            timestamps = timestamps
+            timestamps = timestamps,
+            scheduleEvaluator = deps.scheduleEvaluator
         )
     }
 

@@ -155,4 +155,16 @@ class AccessibilityServiceScreenMatcherTest {
         )
         assertTrue(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
     }
+
+    @Test
+    fun ignores_focusGuardAppInfoBatteryUsageSubScreenWithSwitch() {
+        val snapshot = AccessibilityScreenSnapshot(
+            packageName = "com.android.settings",
+            className = "android.view.ViewGroup",
+            headerTexts = listOf("FocusGuard", "App info"),
+            switchNodes = listOf(AccessibilitySwitchSnapshot(title = "Pause app activity if unused", checked = false)),
+            fullScreenText = "app info focusguard storage battery usage data usage notifications permissions pause app activity if unused"
+        )
+        assertFalse(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
+    }
 }

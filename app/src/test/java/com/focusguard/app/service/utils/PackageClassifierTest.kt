@@ -40,15 +40,15 @@ class PackageClassifierTest {
     }
 
     @Test
-    fun testPackageInstallerAndVendingAreInstallerPackages() {
+    fun testPackageInstallerIsInstallerAndPlayStoreIsNot() {
         // Package installer
         assertTrue(
             "com.google.android.packageinstaller must be an installer package",
             PackageClassifier.isInstallerPackage("com.google.android.packageinstaller", "")
         )
-        // Google Play Store
-        assertTrue(
-            "com.android.vending must be an installer package",
+        // Google Play Store must NOT route to the uninstall blocker
+        assertFalse(
+            "com.android.vending must NOT be an installer package",
             PackageClassifier.isInstallerPackage("com.android.vending", "")
         )
     }

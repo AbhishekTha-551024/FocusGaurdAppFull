@@ -9,6 +9,7 @@ import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.service.GuardTimestamps
 import com.focusguard.app.service.utils.ServiceWindowActions
+import com.focusguard.app.usage.ScheduleEvaluator
 
 private const val TAG = "FocusGuardService"
 
@@ -20,7 +21,8 @@ class WindowGuardPipeline(
     private val windowActions: ServiceWindowActions,
     private val repository: FocusGuardRepository,
     private val sessionBlockManager: SessionBlockManager,
-    private val timestamps: GuardTimestamps
+    private val timestamps: GuardTimestamps,
+    private val scheduleEvaluator: ScheduleEvaluator? = null
 ) {
     @Volatile
     private var lastSessionOverlayTimestamp: Long = 0L
@@ -85,6 +87,7 @@ class WindowGuardPipeline(
                 repository = repository,
                 sessionBlockManager = sessionBlockManager,
                 appLabelProvider = { host.cachedAppLabel(it) },
+                scheduleEvaluator = scheduleEvaluator,
                 onIntercept = multiWindowInterceptHandler
             )
             if (isIntercepted) return true

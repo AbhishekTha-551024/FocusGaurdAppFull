@@ -31,6 +31,7 @@ class BlockOverlayManager @Inject constructor(
 ) {
     private val presenter = BlockReasonPresenter()
     private val revisionGen = AtomicLong(0L)
+    private val attachFailureCounter = AtomicLong(0L)
     private val _activeOverlayState = MutableStateFlow<ActiveBlockOverlayState?>(null)
     val activeOverlayState = _activeOverlayState.asStateFlow()
 
@@ -96,10 +97,7 @@ class BlockOverlayManager @Inject constructor(
             return
         }
 
-        val appearance = overlaySettingsRepository.getOverlayAppearance().copy(
-            presetId = currentPresetId,
-            dimAlpha = currentDimAlpha
-        )
+        val appearance = overlaySettingsRepository.getOverlayAppearance().copy(presetId = currentPresetId, dimAlpha = currentDimAlpha)
         val model = presenter.present(
             reason = request.reason,
             showExactMatchedWord = distractionFeedRepository.isFastShowExactMatchedWordEnabled(),
@@ -263,10 +261,15 @@ class BlockOverlayManager @Inject constructor(
                 onAttached()
             }
         } catch (e: Exception) {
-            DebugTraceLog.d("Overlay.addView FAILED ${e.javaClass.simpleName}: ${e.message}")
+            val failures = attachFailureCounter.incrementAndGet()
+            Log.e(TAG, "Overlay.addView FAILED (#$failures) ${e.javaClass.simpleName}: ${e.message}")
+            DebugTraceLog.d("Overlay.addView FAILED #$failures ${e.javaClass.simpleName}: ${e.message}")
             dismissInternal("exception_${e.javaClass.simpleName}")
+            OverlayWindowHelper.sendToHome(service, TAG)
         }
     }
+
+    fun attachFailureCount(): Long = attachFailureCounter.get()
 
     fun releaseHeldShieldIfForegroundLeft(): Boolean = holdWatcher.releaseHeldShieldIfForegroundLeft()
 

@@ -59,7 +59,7 @@ class BlockTriggerHoldPolicyTest {
             BlockReason.ReelsOrShortsBlocked(sampleApp, ShortVideoPlatform.YOUTUBE_SHORTS, ShortVideoSurface.SHORTS_TAB),
             BlockReason.KeywordDetected(MatchSurface.URL_BAR, sampleApp, KeywordMatchSource.USER_KEYWORD, "test"),
             BlockReason.IncognitoBlocked(sampleApp),
-            BlockReason.UninstallProtection.UninstallDialog(sampleApp, isPlayStore = false),
+            BlockReason.UninstallProtection.UninstallDialog(sampleApp),
             BlockReason.DeviceAdminDeactivation(sampleApp, deactivateClicked = false),
             BlockReason.AntiCloner(sampleApp, ClonerDetectionSource.CLONER_PACKAGE)
         )

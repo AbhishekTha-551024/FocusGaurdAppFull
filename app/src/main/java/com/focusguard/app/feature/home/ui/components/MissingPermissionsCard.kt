@@ -16,7 +16,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.focusguard.app.R
 import com.focusguard.app.feature.home.ui.HomeUiState
 import com.focusguard.app.utils.BatteryOptimizationHelper
 import com.focusguard.app.utils.OemCompatibility
@@ -66,64 +68,6 @@ fun MissingPermissionsCard(
             onRefreshPermissions = onRefreshPermissions
         )
 
-        // ── 2. OVERLAY PERMISSION (AMBER) ──
-        AnimatedVisibility(
-            visible = !uiState.isOverlayGranted && !uiState.permissionStatus.isOverlayGranted,
-            enter = expandVertically(tween(250)) + fadeIn(tween(250)),
-            exit = shrinkVertically(tween(200)) + fadeOut(tween(200))
-        ) {
-            SmallPermissionAlertCard(
-                icon = FgIcons.Layers,
-                accentColor = Color(0xFFF59E0B),
-                title = "Display Over Other Apps OFF",
-                subtitle = "Block screen cannot appear over apps",
-                buttonText = "Allow",
-                onClick = {
-                    val directIntent = Intent(
-                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:${context.packageName}")
-                    ).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-
-                    val canResolve = context.packageManager.resolveActivity(
-                        directIntent, PackageManager.MATCH_DEFAULT_ONLY
-                    ) != null
-
-                    if (canResolve) {
-                        try {
-                            context.startActivity(directIntent)
-                        } catch (e: Exception) {
-                            android.util.Log.d("MissingPermissionsCard", "Direct overlay intent failed: ${e.message}")
-                        }
-                    } else {
-                        Toast.makeText(
-                            context,
-                            "Find \"FocusGuard\" in the list and enable \"Display over other apps\"",
-                            Toast.LENGTH_LONG
-                        ).show()
-                        try {
-                            context.startActivity(
-                                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
-                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                }
-                            )
-                        } catch (e: Exception) {
-                            android.util.Log.d("MissingPermissionsCard", "ACTION_MANAGE_OVERLAY_PERMISSION failed: ${e.message}")
-                            try {
-                                context.startActivity(
-                                    Intent(
-                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        Uri.parse("package:${context.packageName}")
-                                    ).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-                                )
-                            } catch (err: Exception) {
-                                android.util.Log.e("MissingPermissionsCard", "App details settings fallback failed: ${err.message}")
-                            }
-                        }
-                    }
-                }
-            )
-        }
-
         // ── 2.5 USAGE ACCESS (AMBER - Just-In-Time: only warn when Time Limits are configured) ──
         val isUsageGranted = uiState.isUsageAccessGranted || uiState.permissionStatus.isUsageAccessGranted
         AnimatedVisibility(
@@ -160,8 +104,10 @@ fun MissingPermissionsCard(
         val isBatteryExempt = uiState.isBatteryOptimizationIgnored ||
                 uiState.permissionStatus.isBatteryOptimizationIgnored ||
                 OemCompatibility.isBatteryOptimizationIgnored(context)
+        val isBackgroundRestricted = uiState.isBackgroundRestricted ||
+                uiState.permissionStatus.isBackgroundRestricted
 
-        val isOemShieldNeeded = !isBatteryExempt
+        val isOemShieldNeeded = !isBatteryExempt || isBackgroundRestricted
 
         AnimatedVisibility(
             visible = isOemShieldNeeded,
@@ -171,13 +117,13 @@ fun MissingPermissionsCard(
             SmallPermissionAlertCard(
                 icon = FgIcons.BatteryAlert,
                 accentColor = Color(0xFFF59E0B),
-                title = oemProfile.protectionTitle,
+                title = stringResource(R.string.home_attention_battery_title),
                 subtitle = if (oemProfile.requiresSpecialBackgroundConfig) {
                     oemProfile.actionSummary
                 } else {
-                    "Allow unrestricted background power so blocking stays active"
+                    stringResource(R.string.home_attention_battery_subtitle)
                 },
-                buttonText = "Settings",
+                buttonText = stringResource(R.string.home_attention_battery_cta),
                 onClick = {
                     BatteryOptimizationHelper.openDirectBatterySettings(context)
                 }

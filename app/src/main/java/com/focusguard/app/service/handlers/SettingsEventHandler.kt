@@ -43,6 +43,7 @@ private const val TAG = "FG:Settings"
 class SettingsEventHandler @Inject constructor(
     private val featureGuardHandler: SettingsFeatureGuardHandler,
     private val dateTimeGuardHandler: DateTimeSettingsGuardHandler,
+    private val batteryGuardHandler: BatteryRestrictionGuardHandler,
     private val shouldBlockUninstallAttemptUseCase: ShouldBlockUninstallAttemptUseCase,
     private val shouldBlockDeviceAdminDeactivationUseCase: ShouldBlockDeviceAdminDeactivationUseCase,
     private val shouldBlockAccessibilityDetailAccessUseCase: ShouldBlockAccessibilityDetailAccessUseCase
@@ -59,7 +60,7 @@ class SettingsEventHandler @Inject constructor(
     fun processSettingsEvent(
         service: AccessibilityService,
         rootNode: AccessibilityNodeInfo?,
-        e: AccessibilityEvent,
+        e: AccessibilityEvent?,
         pkg: String,
         className: String,
         protectionWanted: Boolean,
@@ -69,25 +70,19 @@ class SettingsEventHandler @Inject constructor(
         onHandleSecurityTamper: (reason: BlockReason, customToastMessage: String?) -> Unit,
         isOnboardingComplete: Boolean = true
     ): Boolean {
-        // Throttling: Cap TYPE_WINDOW_CONTENT_CHANGED scans to at most 1 per 150ms
-        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
-            if (nowRealtime - lastSettingsContentScanTimestamp < 150L) {
-                return true
-            }
+        val eventType = e?.eventType ?: AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+        if (e != null && eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+            if (nowRealtime - lastSettingsContentScanTimestamp < 150L) return true
             lastSettingsContentScanTimestamp = nowRealtime
         }
-
-        // Check legitimate admin activation window (ONLY permitted when admin is not yet active)
         val isWithinAdminActivationWindow = !isDeviceAdminCurrentlyActive && (nowRealtime < FocusGuardAccessibilityService.adminActivationAllowedUntil)
         if (className.contains("DeviceAdminAdd", ignoreCase = true) && isWithinAdminActivationWindow) {
-            Log.d(TAG, "Allowing DeviceAdminAdd screen: within legitimate activation window")
             return true
         }
-
+        val clickedControl = e?.let { extractClickedControl(it) } ?: ClickedSettingsControl("", false)
         val screenText = SafeNodeUtils.extractScreenTextFast(rootNode)
-        val clickedControl = extractClickedControl(e)
         val clickedAction = SettingsTamperPolicy.classifyClickedAction(
-            isClick = e.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED,
+            isClick = eventType == AccessibilityEvent.TYPE_VIEW_CLICKED,
             clickedText = clickedControl.text,
             checkedToggleClicked = clickedControl.checkedToggle
         )
@@ -125,7 +120,7 @@ class SettingsEventHandler @Inject constructor(
         if (earlyA11yDecision is AccessibilityDisableDecision.Block) {
             if (AccessibilityDisablePolicy.isDetailBlockDue(lastEarlyA11yDetailBlockTimestamp, nowRealtime)) {
                 lastEarlyA11yDetailBlockTimestamp = nowRealtime
-                Log.w(TAG, "BLOCKING FocusGuard Accessibility detail screen early! (cls: $className, event: ${e.eventType})")
+                Log.w(TAG, "BLOCKING FocusGuard Accessibility detail screen early! (cls: $className, event: $eventType)")
                 onHandleSecurityTamper(
                     BlockReason.AccessibilityDisableAttempt(
                         sourceApp = TriggerAppInfo(pkg, getCachedAppLabel(pkg)),
@@ -133,8 +128,6 @@ class SettingsEventHandler @Inject constructor(
                     ),
                     service.getString(R.string.accessibility_protection_toast)
                 )
-            } else {
-                Log.d(TAG, "Early Accessibility detail block debounced while Settings transitions")
             }
             return true
         }
@@ -181,7 +174,7 @@ class SettingsEventHandler @Inject constructor(
         if (adminDecision is DeviceAdminDeactivationDecision.Block) {
             if (nowRealtime - lastDeviceAdminBlockTimestamp >= Timings.TRANSITION_DEBOUNCE_MS) {
                 lastDeviceAdminBlockTimestamp = nowRealtime
-                Log.w(TAG, "BLOCKING FocusGuard Device Admin detail screen! (cls: $className, event: ${e.eventType})")
+                Log.w(TAG, "BLOCKING FocusGuard Device Admin detail screen! (cls: $className, event: $eventType)")
                 onHandleSecurityTamper(
                     BlockReason.DeviceAdminDeactivation(
                         sourceApp = TriggerAppInfo(pkg, getCachedAppLabel(pkg)),
@@ -189,8 +182,6 @@ class SettingsEventHandler @Inject constructor(
                     ),
                     service.getString(R.string.device_admin_protection_toast)
                 )
-            } else {
-                Log.d(TAG, "Device Admin detail block debounced while Settings transitions")
             }
             return true
         }
@@ -224,6 +215,12 @@ class SettingsEventHandler @Inject constructor(
                 return true
             }
         }
+
+        if (batteryGuardHandler.process(
+                service, eventType, screenSnapshot, clickedControl.text, pkg, className,
+                isAuthorizedTeardownNow, isWithinGrace, nowRealtime, getCachedAppLabel, onHandleSecurityTamper
+            )
+        ) return true
 
         if (dateTimeGuardHandler.process(
                 service, screenSnapshot, pkg, className, isAuthorizedTeardownNow, nowRealtime, getCachedAppLabel, onHandleSecurityTamper

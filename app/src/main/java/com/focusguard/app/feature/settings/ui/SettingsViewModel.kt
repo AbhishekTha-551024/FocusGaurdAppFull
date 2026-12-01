@@ -92,7 +92,7 @@ class SettingsViewModel @Inject constructor(
     fun refreshPermissions() = permissionStatusRepository.refresh()
     fun ensurePermissionsGranted(featureName: String): Boolean {
         val status = permissionStatusRepository.status.value
-        if (!status.isAccessibilityGranted || !status.isOverlayGranted) {
+        if (!status.isAccessibilityGranted) {
             _permissionsRequiredFeature.value = featureName
             return false
         }

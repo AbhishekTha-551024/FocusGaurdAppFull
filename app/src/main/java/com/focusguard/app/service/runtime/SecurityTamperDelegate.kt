@@ -47,6 +47,7 @@ internal class SecurityTamperDelegate(
         is BlockReason.DeviceAdminDeactivation -> service.getString(R.string.device_admin_protection_toast)
         is BlockReason.SettingsTamper.HideAppsBlocked -> service.getString(R.string.toast_hide_apps_protected)
         is BlockReason.SettingsTamper.DateTimeSettingsBlocked -> service.getString(R.string.toast_date_time_protected)
+        is BlockReason.SettingsTamper.BatteryRestrictionBlocked -> service.getString(R.string.toast_battery_restriction_protected)
         is BlockReason.AntiCloner -> service.getString(R.string.toast_cloner_protected)
         is BlockReason.UninstallProtection.SettingsForceStopOrClearData -> service.getString(R.string.toast_app_info_protected)
         else -> service.getString(R.string.toast_uninstall_protected)

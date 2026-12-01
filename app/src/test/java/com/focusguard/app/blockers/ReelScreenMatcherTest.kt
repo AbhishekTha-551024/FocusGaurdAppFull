@@ -233,4 +233,73 @@ class ReelScreenMatcherTest {
             )
         )
     }
+
+    @Test
+    fun `YouTube Shorts inside Vivo floating window and Split-Screen are detected relative to window viewport`() {
+        val floatingRoot = ReelNodeSnapshot(
+            className = "android.widget.FrameLayout",
+            bounds = ReelBounds(135, 471, 945, 1821),
+            children = listOf(
+                ReelNodeSnapshot(
+                    viewId = "com.google.android.youtube:id/reel_recycler",
+                    className = "androidx.recyclerview.widget.RecyclerView",
+                    bounds = ReelBounds(135, 587, 945, 1821)
+                )
+            )
+        )
+        assertTrue(
+            ReelScreenMatcher.isDetected(
+                event = ReelEventSignals(ReelTargetRegistry.YOUTUBE_PACKAGE),
+                root = floatingRoot,
+                targetPackage = ReelTargetRegistry.YOUTUBE_PACKAGE,
+                screenWidth = screenW,
+                screenHeight = screenH
+            )
+        )
+
+        val splitBottomRoot = ReelNodeSnapshot(
+            className = "android.widget.FrameLayout",
+            bounds = ReelBounds(0, 1213, screenW, screenH),
+            children = listOf(
+                ReelNodeSnapshot(
+                    viewId = "com.google.android.youtube:id/reel_recycler",
+                    className = "androidx.recyclerview.widget.RecyclerView",
+                    bounds = ReelBounds(0, 1213, screenW, screenH)
+                )
+            )
+        )
+        assertTrue(
+            ReelScreenMatcher.isDetected(
+                event = ReelEventSignals(ReelTargetRegistry.YOUTUBE_PACKAGE),
+                root = splitBottomRoot,
+                targetPackage = ReelTargetRegistry.YOUTUBE_PACKAGE,
+                screenWidth = screenW,
+                screenHeight = screenH
+            )
+        )
+    }
+
+    @Test
+    fun `YouTube Home Feed card inside floating window is NOT falsely flagged as Shorts`() {
+        val floatingHomeRoot = ReelNodeSnapshot(
+            className = "android.widget.FrameLayout",
+            bounds = ReelBounds(135, 471, 945, 1821),
+            children = listOf(
+                ReelNodeSnapshot(
+                    className = "android.view.ViewGroup",
+                    contentDescription = "Shorts preview card",
+                    bounds = ReelBounds(160, 700, 500, 1100)
+                )
+            )
+        )
+        assertFalse(
+            ReelScreenMatcher.isDetected(
+                event = ReelEventSignals(ReelTargetRegistry.YOUTUBE_PACKAGE),
+                root = floatingHomeRoot,
+                targetPackage = ReelTargetRegistry.YOUTUBE_PACKAGE,
+                screenWidth = screenW,
+                screenHeight = screenH
+            )
+        )
+    }
 }

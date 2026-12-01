@@ -88,6 +88,17 @@ class CapabilityAccessChecker @Inject constructor(
     fun isBatteryOptimizationIgnored(): Boolean =
         OemCompatibility.isBatteryOptimizationIgnored(context)
 
+    fun isBackgroundRestricted(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return false
+        return try {
+            am.isBackgroundRestricted
+        } catch (e: Exception) {
+            android.util.Log.w("CapabilityAccess", "isBackgroundRestricted check failed: ${e.message}")
+            false
+        }
+    }
+
     fun isOemBackgroundConfigured(): Boolean {
         return if (!OemCompatibility.requiresOemBackgroundConfiguration(context)) {
             true

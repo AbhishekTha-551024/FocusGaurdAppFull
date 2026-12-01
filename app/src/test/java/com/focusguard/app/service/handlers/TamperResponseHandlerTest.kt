@@ -17,7 +17,7 @@ class TamperResponseHandlerTest {
     fun exemptReasonsIncludeDeviceAdminHideAppsUninstallAndA11yDetail() {
         assertTrue(TamperResponsePolicy.isExemptFromSuppression(BlockReason.DeviceAdminDeactivation(settingsApp, true)))
         assertTrue(TamperResponsePolicy.isExemptFromSuppression(BlockReason.SettingsTamper.HideAppsBlocked(settingsApp, true)))
-        assertTrue(TamperResponsePolicy.isExemptFromSuppression(BlockReason.UninstallProtection.UninstallDialog(installerApp, false)))
+        assertTrue(TamperResponsePolicy.isExemptFromSuppression(BlockReason.UninstallProtection.UninstallDialog(installerApp)))
         assertTrue(
             TamperResponsePolicy.isExemptFromSuppression(
                 BlockReason.AccessibilityDisableAttempt(settingsApp, AccessibilityTamperSurface.DETAIL_PAGE)

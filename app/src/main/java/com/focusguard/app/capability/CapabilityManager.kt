@@ -69,6 +69,8 @@ class CapabilityManager @Inject constructor(
 
     fun isBatteryOptimizationIgnored(): Boolean = accessChecker.isBatteryOptimizationIgnored()
 
+    fun isBackgroundRestricted(): Boolean = accessChecker.isBackgroundRestricted()
+
     fun isOemBackgroundConfigured(): Boolean = accessChecker.isOemBackgroundConfigured()
 
     fun isSideloadedRestricted(): Boolean {

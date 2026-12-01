@@ -9,7 +9,6 @@ object OemPackages {
     const val ANDROID = "android"
     const val SYSTEM_UI = "com.android.systemui"
     const val SETTINGS = "com.android.settings"
-    const val PLAY_STORE = "com.android.vending"
     const val PACKAGE_INSTALLER = "com.android.packageinstaller"
     const val GOOGLE_PACKAGE_INSTALLER = "com.google.android.packageinstaller"
     const val GMS = "com.google.android.gms"

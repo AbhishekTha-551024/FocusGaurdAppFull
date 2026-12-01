@@ -103,7 +103,6 @@
     <string name="block_summary_uninstall_clone_shortcut">Blocked creating an app clone of FocusGuard from %1$s.</string>
     <string name="block_summary_uninstall_launcher_drag">Blocked dragging FocusGuard to the uninstall drop target in %1$s.</string>
     <string name="block_summary_uninstall_installer">Blocked the system uninstaller dialog targeting FocusGuard in %1$s.</string>
-    <string name="block_summary_uninstall_play_store">Blocked uninstalling FocusGuard from %1$s.</string>
     <string name="block_summary_settings_force_stop">Blocked Force Stop on FocusGuard in %1$s so active protections keep running.</string>
     <string name="block_summary_settings_clear_data">Blocked clearing FocusGuard storage or app data in %1$s.</string>
     <string name="block_summary_device_admin_screen">Blocked opening FocusGuard Device Admin deactivation in %1$s while Device Protection is active.</string>

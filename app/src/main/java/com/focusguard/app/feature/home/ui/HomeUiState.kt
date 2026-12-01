@@ -37,6 +37,7 @@ data class HomeUiState(
     val isDeviceAdminActive: Boolean = permissionStatus.isDeviceAdminGranted,
     val isUsageAccessGranted: Boolean = permissionStatus.isUsageAccessGranted,
     val isBatteryOptimizationIgnored: Boolean = permissionStatus.isBatteryOptimizationIgnored,
+    val isBackgroundRestricted: Boolean = permissionStatus.isBackgroundRestricted,
     val healthSummary: ProtectionHealthSummary = ProtectionHealthSummary(),
     val capabilityStates: Map<Capability, CapabilityState> = emptyMap(),
     val blockedAppsCount: Int = 0,
@@ -49,5 +50,5 @@ data class HomeUiState(
         get() = !isAccessibilityEnabled ||
                 !permissionStatus.isAccessibilityServiceConnected ||
                 !isBatteryOptimizationIgnored ||
-                !isOverlayGranted
+                isBackgroundRestricted
 }

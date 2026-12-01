@@ -13,17 +13,27 @@ internal data class ReelBounds(
     val width: Int get() = right - left
     val height: Int get() = bottom - top
 
-    fun isOnScreenFullScreen(screenWidth: Int, screenHeight: Int): Boolean {
-        if (screenWidth <= 0 || screenHeight <= 0 || width <= 0 || height <= 0) return false
-        val visibleW = min(right, screenWidth) - max(left, 0)
-        val visibleH = min(bottom, screenHeight) - max(top, 0)
-        return visibleW >= (screenWidth * 0.78f) && visibleH >= (screenHeight * 0.72f)
+    fun isOnScreenFullScreen(screenWidth: Int, screenHeight: Int): Boolean =
+        isOnScreenInViewport(ReelBounds(0, 0, screenWidth, screenHeight))
+
+    fun isVisibleOnScreen(screenWidth: Int, screenHeight: Int): Boolean =
+        isVisibleInViewport(ReelBounds(0, 0, screenWidth, screenHeight))
+
+    /**
+     * Checks whether this node occupies full-screen / full-pane dimensions relative to
+     * [viewport] (physical display in fullscreen, or window bounds in split-screen/floating).
+     */
+    fun isOnScreenInViewport(viewport: ReelBounds): Boolean {
+        if (viewport.width < 200 || viewport.height < 250 || width <= 0 || height <= 0) return false
+        val visibleW = min(right, viewport.right) - max(left, viewport.left)
+        val visibleH = min(bottom, viewport.bottom) - max(top, viewport.top)
+        return visibleW >= (viewport.width * 0.78f) && visibleH >= (viewport.height * 0.72f)
     }
 
-    fun isVisibleOnScreen(screenWidth: Int, screenHeight: Int): Boolean {
-        if (screenWidth <= 0 || screenHeight <= 0 || width <= 0 || height <= 0) return false
-        val visibleW = min(right, screenWidth) - max(left, 0)
-        val visibleH = min(bottom, screenHeight) - max(top, 0)
+    fun isVisibleInViewport(viewport: ReelBounds): Boolean {
+        if (viewport.width <= 0 || viewport.height <= 0 || width <= 0 || height <= 0) return false
+        val visibleW = min(right, viewport.right) - max(left, viewport.left)
+        val visibleH = min(bottom, viewport.bottom) - max(top, viewport.top)
         return visibleW > 0 && visibleH > 0
     }
 }
