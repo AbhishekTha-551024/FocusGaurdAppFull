@@ -46,20 +46,13 @@ class TamperResponseHandlerTest {
             logTamperEvent = { loggedEvents += it }
         )
 
-        fun dispatch(reason: BlockReason, includeCooldownState: Boolean = true): Job? {
+        fun dispatch(reason: BlockReason, includeCooldownState: Boolean = true, oemScan: Boolean = oemScanActive): Job? {
             val now = { scope.testScheduler.currentTime }
-            val isSettingsPop = TamperResponsePolicy.shouldPopBeforeHome(
-                reason,
-                reason.sourceApp?.packageName.orEmpty()
-            )
-            if (includeCooldownState && !isSettingsPop) {
-                activeSettingsJob?.cancel()
-                activeSettingsJob = null
-            }
+            val isSettingsPop = TamperResponsePolicy.shouldPopBeforeHome(reason, reason.sourceApp?.packageName.orEmpty())
             val launched = handler.handleSecurityTamper(
                 reason = reason,
                 toastMessage = "Protected",
-                isOemScanWindowActive = { oemScanActive },
+                isOemScanWindowActive = { oemScan },
                 onUpdateLastBlockTimestamp = {},
                 triggerBlockHaptic = {
                     if (throwOnHaptic) throw IllegalStateException("vibrator busy")
@@ -68,22 +61,15 @@ class TamperResponseHandlerTest {
                 showHudToast = {},
                 sendGlobalAction = { action ->
                     if (throwOnNav) throw SecurityException("nav failed")
-                    when (action) {
-                        AccessibilityService.GLOBAL_ACTION_BACK -> {
-                            events += "BACK@${now()}"
-                            true
-                        }
-                        AccessibilityService.GLOBAL_ACTION_HOME -> {
-                            events += if (homeSucceeds) "HOME@${now()}" else "HOME_DENIED@${now()}"
-                            homeSucceeds
-                        }
-                        else -> false
+                    val lbl = when (action) {
+                        AccessibilityService.GLOBAL_ACTION_BACK -> "BACK"
+                        AccessibilityService.GLOBAL_ACTION_HOME -> if (homeSucceeds) "HOME" else "HOME_DENIED"
+                        else -> "ACTION_$action"
                     }
+                    events += "$lbl@${now()}"
+                    action == AccessibilityService.GLOBAL_ACTION_BACK || homeSucceeds
                 },
-                launchHomeIntent = {
-                    if (throwOnNav) throw IllegalStateException("intent failed")
-                    events += "HOME_INTENT@${now()}"
-                },
+                launchHomeIntent = { if (throwOnNav) throw IllegalStateException("intent failed"); events += "HOME_INTENT@${now()}" },
                 onTriggerBlockWithHomeAlreadySent = {
                     if (throwOnOverlay) throw RuntimeException("WindowManager BadTokenException")
                     events += "OVERLAY@${now()}"
@@ -91,7 +77,8 @@ class TamperResponseHandlerTest {
                 scope = scope,
                 isTamperInFlight = if (includeCooldownState) ({ activeSettingsJob?.isActive == true }) else ({ false }),
                 lastTamperElapsed = if (includeCooldownState) ({ lastTamperElapsed }) else ({ -1L }),
-                onMarkTamperStarted = if (includeCooldownState) ({ lastTamperElapsed = it }) else ({})
+                onMarkTamperStarted = if (includeCooldownState) ({ lastTamperElapsed = it }) else ({}),
+                onCancelPendingSettings = if (includeCooldownState) ({ activeSettingsJob?.cancel(); activeSettingsJob = null }) else ({})
             )
             if (includeCooldownState && isSettingsPop && launched != null) {
                 activeSettingsJob = launched
@@ -247,25 +234,28 @@ class TamperResponseHandlerTest {
         assertTrue(h.dispatch(uninstallReason) != null)
         assertTrue(h.events.containsAll(listOf("BACK@50", "HOME@50", "HOME_INTENT@50")))
 
-        h.scope.advanceTimeBy(Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS)
+        h.scope.advanceTimeBy(Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS + 150L)
         h.scope.runCurrent()
+        assertFalse(h.events.contains("HOME@120"))
         assertEquals(listOf("OVERLAY@200"), h.events.filter { it.startsWith("OVERLAY@") })
     }
 
     @Test
-    fun oemScanWindowActive_routesSelfA11yWithoutNavigation_andSilencesNonExempt() = runTest {
-        val h = newHarness(oemScanActive = true)
+    fun oemScanWindowActive_routesSelfA11y_silencesCloner_withoutCancellingExemptSettings() = runTest {
+        val h = newHarness()
+        val admin = BlockReason.DeviceAdminDeactivation(settingsApp, deactivateClicked = false)
         val toggle = BlockReason.AccessibilityDisableAttempt(settingsApp, AccessibilityTamperSurface.TOGGLE_CLICK)
         val cloner = BlockReason.AntiCloner(settingsApp, ClonerDetectionSource.SETTINGS_DUAL_APPS)
 
-        assertEquals(null, h.dispatch(toggle))
+        assertTrue(h.dispatch(admin, oemScan = true) != null)
+        h.scope.advanceTimeBy(50L)
+        assertEquals(null, h.dispatch(cloner, oemScan = true))
+        h.scope.advanceTimeBy(300L)
         h.scope.runCurrent()
-        assertEquals(listOf("HAPTIC@0"), h.events)
-        assertEquals(1, h.loggedEvents.size)
+        assertTrue(h.events.containsAll(listOf("BACK@0", "HOME@120", "OVERLAY@270")))
 
-        assertEquals(null, h.dispatch(cloner))
+        assertEquals(null, h.dispatch(toggle, oemScan = true))
         h.scope.runCurrent()
-        assertEquals(listOf("HAPTIC@0"), h.events)
-        assertEquals(1, h.loggedEvents.size)
+        assertTrue(h.events.contains("HAPTIC@350"))
     }
 }

@@ -114,6 +114,42 @@ class TamperResponsePolicyTest {
                 "  COM.ANDROID.SETTINGS "
             )
         )
+        assertTrue(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.UninstallProtection.AppInfoScreen(settingsApp, AppInfoDestructiveAction.UNINSTALL),
+                "com.android.settings"
+            )
+        )
+        assertTrue(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.UninstallProtection.SettingsForceStopOrClearData(settingsApp, ForceStopOrClearAction.FORCE_STOP),
+                "com.android.settings"
+            )
+        )
+        assertTrue(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.SettingsTamper.DateTimeSettingsBlocked(settingsApp),
+                "com.android.settings"
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.AccessibilityDisableAttempt(TriggerAppInfo("android", "Android"), AccessibilityTamperSurface.DETAIL_PAGE),
+                "android"
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.AccessibilityDisableAttempt(TriggerAppInfo("com.google.android.permissioncontroller", ""), AccessibilityTamperSurface.DETAIL_PAGE),
+                "com.google.android.permissioncontroller"
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.UninstallProtection.UninstallDialog(settingsApp),
+                "com.android.settings"
+            )
+        )
         assertFalse(
             TamperResponsePolicy.shouldPopBeforeHome(
                 BlockReason.UninstallProtection.UninstallDialog(TriggerAppInfo("com.google.android.permissioncontroller", "")),

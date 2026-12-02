@@ -31,10 +31,6 @@ internal class SecurityTamperDelegate(
     ) {
         val pkg = reason.sourceApp?.packageName.orEmpty()
         val isSettingsPop = TamperResponsePolicy.shouldPopBeforeHome(reason, pkg)
-        if (!isSettingsPop) {
-            pendingSettingsJob?.cancel()
-            pendingSettingsJob = null
-        }
         val resolvedToast = toastMessage ?: defaultToastFor(reason)
         val launched = runtime.deps.tamperResponseHandler.handleSecurityTamper(
             reason = reason,
@@ -61,9 +57,16 @@ internal class SecurityTamperDelegate(
             scope = runtime.scope,
             isTamperInFlight = { pendingSettingsJob?.isActive == true },
             lastTamperElapsed = { runtime.timestamps.lastSecurityTamperElapsed },
-            onMarkTamperStarted = { runtime.timestamps.lastSecurityTamperElapsed = it }
+            onMarkTamperStarted = { runtime.timestamps.lastSecurityTamperElapsed = it },
+            onCancelPendingSettings = {
+                pendingSettingsJob?.cancel()
+                pendingSettingsJob = null
+            }
         )
         if (launched != null) {
+            if (pendingTamperJob !== launched) {
+                pendingTamperJob?.cancel()
+            }
             pendingTamperJob = launched
             launched.invokeOnCompletion {
                 if (pendingTamperJob === launched) pendingTamperJob = null

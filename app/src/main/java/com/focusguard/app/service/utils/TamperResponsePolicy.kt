@@ -1,5 +1,6 @@
 package com.focusguard.app.service.utils
 
+import com.focusguard.app.core.common.constants.OemPackages
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.domain.model.BlockReason
 
@@ -39,13 +40,13 @@ object TamperResponsePolicy {
 
     /**
      * Settings guard screens pop one back-stack level first so reopening Settings lands on the list.
-     * Excludes installer packages (`permissioncontroller`, `packageinstaller`) even when PackageClassifier
+     * Excludes installer packages and `android` system window even when PackageClassifier
      * flags them as Settings-adjacent windows, so UninstallDialog / AntiCloner still exit immediately.
      */
     fun shouldPopBeforeHome(reason: BlockReason, pkg: String): Boolean {
         if (!isSettingsTamperReason(reason)) return false
         val lower = pkg.trim().lowercase()
-        if (PackageClassifier.isInstallerPackage(lower, "")) return false
+        if (lower == OemPackages.ANDROID || PackageClassifier.isInstallerPackage(lower, "")) return false
         return PackageClassifier.isSettingsPackage(lower)
     }
 

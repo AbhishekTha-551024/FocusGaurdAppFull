@@ -55,7 +55,8 @@ class TamperResponseHandler internal constructor(
         scope: CoroutineScope,
         isTamperInFlight: () -> Boolean = { false },
         lastTamperElapsed: () -> Long = { -1L },
-        onMarkTamperStarted: (Long) -> Unit = {}
+        onMarkTamperStarted: (Long) -> Unit = {},
+        onCancelPendingSettings: () -> Unit = {}
     ): Job? {
         val pkg = reason.sourceApp?.packageName.orEmpty()
         val response = TamperResponsePolicy.decide(
@@ -93,6 +94,8 @@ class TamperResponseHandler internal constructor(
                 return null
             }
             onMarkTamperStarted(nowRealtime)
+        } else {
+            onCancelPendingSettings()
         }
 
         onUpdateLastBlockTimestamp(nowRealtime)
