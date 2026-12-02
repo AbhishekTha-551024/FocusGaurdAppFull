@@ -228,6 +228,7 @@ fun ChangeChallengeTypeDialog(
 
                     val canConfirm = when (selectedType) {
                         ChallengeType.TYPING -> true
+                        ChallengeType.DELAY -> true
                         ChallengeType.PARTNER -> hasPartner
                     }
                     var isSubmitting by remember { mutableStateOf(false) }

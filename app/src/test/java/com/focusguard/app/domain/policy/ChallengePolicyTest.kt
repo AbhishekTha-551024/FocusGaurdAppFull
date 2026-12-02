@@ -33,10 +33,34 @@ class ChallengePolicyTest {
     }
 
     @Test
+    fun `delay beats typing and partner beats delay`() {
+        assertEquals(
+            ChallengeType.DELAY,
+            ChallengePolicy.stricter(ChallengeType.TYPING, ChallengeType.DELAY)
+        )
+        assertEquals(
+            ChallengeType.DELAY,
+            ChallengePolicy.stricter(ChallengeType.DELAY, ChallengeType.TYPING)
+        )
+        assertEquals(
+            ChallengeType.PARTNER,
+            ChallengePolicy.stricter(ChallengeType.DELAY, ChallengeType.PARTNER)
+        )
+        assertEquals(
+            ChallengeType.PARTNER,
+            ChallengePolicy.stricter(ChallengeType.PARTNER, ChallengeType.DELAY)
+        )
+    }
+
+    @Test
     fun `equal types keep the local value`() {
         assertEquals(
             ChallengeType.PARTNER,
             ChallengePolicy.stricter(ChallengeType.PARTNER, ChallengeType.PARTNER)
+        )
+        assertEquals(
+            ChallengeType.DELAY,
+            ChallengePolicy.stricter(ChallengeType.DELAY, ChallengeType.DELAY)
         )
         assertEquals(
             ChallengeType.TYPING,
