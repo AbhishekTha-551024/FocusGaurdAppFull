@@ -16,33 +16,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.feature.keywordblocker.domain.model.BlockedKeyword
+import com.focusguard.app.ui.challenge.PendingRequestedBadge
 
-/**
- * =====================================================================
- * BlockedWebsiteRow.kt - Blocked Website List Item Row Component
- * =====================================================================
- *
- * ## 1. Yeh File Kya Karti Hai? (Core Responsibility)
- * Yeh Compose component LazyColumn ke andar single blocked website ya keyword
- * ka card item render karta hai. User ko blocked domain ka naam, protection status,
- * aur delete icon display karta hai.
- *
- * ## 2. Visual Elements:
- * - `Language Icon Box`: Emerald green tinted circular badge jo browser/website shield indicate karta hai.
- * - `Keyword Title`: Blocked keyword ya domain ka naam (e.g. "reddit.com").
- * - `Status Subtitle`: "Blocked in 7 browsers · 10s shield" status indicator.
- * - `Delete IconButton`: Red/Rose tinted trash can button jo unblock trigger karta hai.
- *
- * ## 3. Performance & Recomposition (Senior Dev Note):
- * - Yeh ek stateless composable hai jisme sirf immutable [BlockedKeyword] aur ek lambda
- *   `onDelete: () -> Unit` pass hota hai.
- * - LazyColumn ke items me `key = { "kw_${it.id}_${it.keyword}" }` use kiya gaya hai jisse list
- *   scroll ya update hone par unnecessary recompositions nahi hote.
- * =====================================================================
- */
+/** List row displaying a blocked website or keyword and unblock action. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BlockedWebsiteRow(
     keyword: BlockedKeyword,
+    isPendingRequest: Boolean = false,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -74,12 +55,21 @@ fun BlockedWebsiteRow(
             }
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = keyword.keyword,
-                    color = c.textPrimary,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = keyword.keyword,
+                        color = c.textPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    )
+                    if (isPendingRequest) {
+                        PendingRequestedBadge(onClick = onDelete)
+                    }
+                }
                 Text(
                     text = "Blocked in 7 browsers · 10s shield",
                     color = c.accent,

@@ -95,6 +95,17 @@ object DelayChallengePolicy {
     fun pendingKey(changeType: ChangeType, targetId: String): String =
         "${changeType.name}:$targetId"
 
+    fun pendingTargetIds(records: List<DelayRequestRecord>, vararg types: ChangeType): Set<String> =
+        records.asSequence()
+            .filter {
+                it.status == PendingStatus.PENDING &&
+                    it.requestedAtUptimeMs != null &&
+                    it.requiredDelayMs != null &&
+                    (types.isEmpty() || it.changeType in types)
+            }
+            .map { it.targetId }
+            .toSet()
+
     fun resolveEffectiveChallengeType(
         configuredType: ChallengeType,
         activeChallenge: ActiveChallengeState?,

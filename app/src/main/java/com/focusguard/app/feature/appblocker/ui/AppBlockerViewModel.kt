@@ -8,6 +8,7 @@ import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.model.ActiveChallengeState
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.domain.policy.DelayChallengePolicy
 import com.focusguard.app.feature.appblocker.domain.repository.AppBlockerRepository
 import com.focusguard.app.feature.appblocker.domain.usecase.ActivateAppChallengeUseCase
 import com.focusguard.app.feature.appblocker.domain.usecase.GetBlockedAppsUseCase
@@ -65,6 +66,11 @@ class AppBlockerViewModel @Inject constructor(
         val pending = filtered.filter { it.isAutoBlockedUnsupportedBrowser }
         val unblocked = filtered.filter { !it.isBlocked }
 
+        val pendingUnblockPackages = DelayChallengePolicy.pendingTargetIds(
+            pendingChanges.map { it.toDelayRequestRecord() },
+            ChangeType.UNBLOCK_APP
+        )
+
         AppBlockerUiState(
             isLoading = false,
             searchQuery = query,
@@ -72,6 +78,7 @@ class AppBlockerViewModel @Inject constructor(
             pendingReviewApps = pending,
             unblockedApps = unblocked,
             pendingChanges = pendingChanges,
+            pendingUnblockPackages = pendingUnblockPackages,
             activeChallenge = local.activeChallenge,
             isChallengeActive = settings.isChallengeActive,
             challengeType = settings.type,
@@ -111,7 +118,7 @@ class AppBlockerViewModel @Inject constructor(
                 }
                 toggleAppBlockUseCase.block(app)
             } else {
-                if (uiState.value.isChallengeActive) {
+                if (uiState.value.isChallengeActive || app.packageName in uiState.value.pendingUnblockPackages) {
                     _activeChallenge.value = ActiveChallengeState(
                         changeType = ChangeType.UNBLOCK_APP,
                         targetId = app.packageName,

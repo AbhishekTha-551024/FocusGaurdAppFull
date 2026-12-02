@@ -12,6 +12,7 @@ import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.model.ActiveChallengeState
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.domain.policy.DelayChallengePolicy
 import com.focusguard.app.feature.mindful.domain.usecase.ActivateMindfulChallengeUseCase
 import com.focusguard.app.feature.mindful.domain.usecase.GetMindfulAppsUseCase
 import com.focusguard.app.feature.mindful.domain.usecase.ToggleMindfulAppUseCase
@@ -74,18 +75,27 @@ class MindfulAppsViewModel @Inject constructor(
         mindful to available
     }
 
+    private val pendingRemovePackagesFlow = focusGuardRepository.pendingChanges.map { changes ->
+        DelayChallengePolicy.pendingTargetIds(
+            changes.map { it.toDelayRequestRecord() },
+            ChangeType.REMOVE_MINDFUL_APP
+        )
+    }.distinctUntilChanged()
+
     val uiState: StateFlow<MindfulAppsUiState> = combine(
         appsFlow,
         localStateFlow,
         focusGuardRepository.challengeSettings,
-        durationSettings.breathSeconds
-    ) { (mindful, available), local, challengeSettings, breathSeconds ->
+        durationSettings.breathSeconds,
+        pendingRemovePackagesFlow
+    ) { (mindful, available), local, challengeSettings, breathSeconds, pendingRemovePackages ->
         MindfulAppsUiState(
             breathSeconds = breathSeconds,
             isLoading = false,
             searchQuery = _searchQuery.value,
             mindfulApps = mindful,
             availableApps = available,
+            pendingRemovePackages = pendingRemovePackages,
             activeChallenge = local.activeChallenge,
             isChallengeActive = challengeSettings.isChallengeActive,
             challengeType = challengeSettings.type,
@@ -136,7 +146,7 @@ class MindfulAppsViewModel @Inject constructor(
                 }
                 _pendingConfirmAddApp.value = app
             } else {
-                if (uiState.value.isChallengeActive) {
+                if (uiState.value.isChallengeActive || app.packageName in uiState.value.pendingRemovePackages) {
                     _activeChallenge.value = ActiveChallengeState(
                         changeType = ChangeType.REMOVE_MINDFUL_APP,
                         targetId = app.packageName,

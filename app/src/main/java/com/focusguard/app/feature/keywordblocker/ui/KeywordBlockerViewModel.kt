@@ -7,6 +7,7 @@ import com.focusguard.app.core.common.result.AppResult
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.domain.policy.DelayChallengePolicy
 import com.focusguard.app.feature.keywordblocker.domain.model.BlockedKeyword
 import com.focusguard.app.feature.keywordblocker.domain.repository.KeywordBlockerRepository
 import com.focusguard.app.feature.keywordblocker.domain.usecase.ActivateKeywordChallengeUseCase
@@ -99,6 +100,10 @@ class KeywordBlockerViewModel @Inject constructor(
             errorMessage = local.error,
             blockedKeywords = filtered,
             pendingChanges = pendingChanges,
+            pendingDeleteKeywordIds = DelayChallengePolicy.pendingTargetIds(
+                pendingChanges.map { it.toDelayRequestRecord() },
+                ChangeType.DELETE_KEYWORD
+            ),
             activeChallenge = local.challenge,
             isChallengeActive = settings.isChallengeActive,
             challengeType = settings.type,
@@ -172,7 +177,7 @@ class KeywordBlockerViewModel @Inject constructor(
     }
 
     fun removeKeyword(keyword: BlockedKeyword) {
-        if (uiState.value.isChallengeActive) {
+        if (uiState.value.isChallengeActive || keyword.id.toString() in uiState.value.pendingDeleteKeywordIds) {
             _activeChallenge.value = ActiveChallengeState(
                 changeType = ChangeType.DELETE_KEYWORD,
                 targetId = keyword.id.toString(),

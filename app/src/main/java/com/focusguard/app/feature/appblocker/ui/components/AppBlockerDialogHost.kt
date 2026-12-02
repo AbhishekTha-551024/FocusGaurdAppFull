@@ -98,7 +98,7 @@ fun AppBlockerDialogHost(
     if (challenge != null) {
         AccountabilityChallengeDialog(
             challenge = challenge,
-            challengeType = uiState.challengeType,
+            challengeType = uiState.activeChallengeType,
             commitmentSentence = uiState.commitmentSentence,
             onTypingConfirm = { onChallengeSuccess(context) },
             onCancel = onCancelChallenge
