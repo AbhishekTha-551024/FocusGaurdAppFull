@@ -60,19 +60,30 @@ internal fun nextGateAction(storageReady: Boolean, lockedPollsSinceLog: Int): Ga
  * immediately and behaviour is exactly what it was before this class existed.
  */
 @Singleton
-class CeStorageGate @Inject constructor(
-    @ApplicationContext private val context: Context,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
+class CeStorageGate internal constructor(
+    private val isUserUnlockedProbe: () -> Boolean,
+    ioDispatcher: CoroutineDispatcher,
+    private val logInfo: (String) -> Unit
 ) {
+
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher
+    ) : this(
+        isUserUnlockedProbe = { DirectBootStorage.isUserUnlocked(context) },
+        ioDispatcher = ioDispatcher,
+        logInfo = { Log.i(TAG, it) }
+    )
 
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
-    /** CE storage readable (or not yet known to be locked). Only mutated by the poller. */
-    private val storageReady = MutableStateFlow(DirectBootStorage.isUserUnlocked(context))
+    /** CE storage readable (or not yet known to be locked). Only mutated by the poller / unlock receiver. */
+    private val storageReady = MutableStateFlow(isUserUnlockedProbe())
 
     init {
         if (!storageReady.value) {
-            Log.i(TAG, "CE storage locked at Direct Boot: gating cache warmers until first unlock.")
+            logInfo("CE storage locked at Direct Boot: gating cache warmers until first unlock.")
             scope.launch { pollUntilUnlocked() }
         }
     }
@@ -92,27 +103,28 @@ class CeStorageGate @Inject constructor(
      * 500 ms poll latency.
      */
     fun notifyUnlocked() {
-        if (!storageReady.value && DirectBootStorage.isUserUnlocked(context)) {
+        if (!storageReady.value && isUserUnlockedProbe()) {
             storageReady.value = true
-            Log.i(TAG, "CE storage unlocked via ACTION_USER_UNLOCKED: cache warmers released.")
+            logInfo("CE storage unlocked via ACTION_USER_UNLOCKED: cache warmers released.")
         }
     }
 
     private suspend fun pollUntilUnlocked() {
         var lockedPollsSinceLog = 0
-        while (true) {
+        while (!storageReady.value) {
             delay(POLL_INTERVAL_MS)
-            val ready = DirectBootStorage.isUserUnlocked(context)
+            if (storageReady.value) return
+            val ready = isUserUnlockedProbe()
             when (nextGateAction(ready, lockedPollsSinceLog)) {
                 GateAction.STOP_POLLING -> {
                     storageReady.value = true
-                    Log.i(TAG, "CE storage unlocked after $lockedPollsSinceLog polls: cache warmers released.")
+                    logInfo("CE storage unlocked after $lockedPollsSinceLog polls: cache warmers released.")
                     return
                 }
                 GateAction.POLL -> lockedPollsSinceLog++
                 GateAction.POLL_AND_LOG -> {
                     lockedPollsSinceLog = 0
-                    Log.i(TAG, "CE storage still locked (waiting since boot); collectors not started.")
+                    logInfo("CE storage still locked (waiting since boot); collectors not started.")
                 }
             }
         }

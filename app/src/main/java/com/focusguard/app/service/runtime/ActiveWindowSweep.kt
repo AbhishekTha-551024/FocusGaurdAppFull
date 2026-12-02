@@ -31,6 +31,8 @@ internal fun shouldEvaluateSettingsOnConnect(
     return PackageClassifier.isSettingsPackage(lower)
 }
 
+internal fun shouldRetrySettingsOnConnect(initialPkg: String?): Boolean = initialPkg.isNullOrBlank()
+
 /**
  * Connect-time and delayed reconnect window sweeps for [FocusGuardAccessibilityService].
  *
@@ -53,12 +55,20 @@ internal class ActiveWindowSweep(
     fun evaluateSettingsOnConnectOrRetry(initialRoot: AccessibilityNodeInfo?) {
         cancelPending()
         if (initialRoot != null) {
-            try {
-                evaluateSettingsWindowOnConnect(initialRoot)
-            } finally {
-                SafeNodeUtils.safeRecycle(initialRoot)
+            val initialPkg = try {
+                initialRoot.packageName?.toString()
+            } catch (_: Throwable) {
+                null
             }
-            return
+            if (!shouldRetrySettingsOnConnect(initialPkg)) {
+                try {
+                    evaluateSettingsWindowOnConnect(initialRoot)
+                } finally {
+                    SafeNodeUtils.safeRecycle(initialRoot)
+                }
+                return
+            }
+            SafeNodeUtils.safeRecycle(initialRoot)
         }
         settingsRetryJob = runtime.scope.launch {
             delay(SETTINGS_CONNECT_RETRY_DELAY_MS)

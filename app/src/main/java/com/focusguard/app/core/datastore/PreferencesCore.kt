@@ -163,7 +163,10 @@ class PreferencesCore @Inject constructor(
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
             try {
                 val deEditor = DirectBootStorage.deCache(context).edit()
-                prefs[PreferenceKeys.ONBOARDING_COMPLETE]?.let { deEditor.putBoolean("onboarding_complete", it) }
+                prefs[PreferenceKeys.ONBOARDING_COMPLETE]?.let {
+                    editor.putBoolean("onboarding_complete", it)
+                    deEditor.putBoolean("onboarding_complete", it)
+                }
                 prefs[PreferenceKeys.UNINSTALL_PROTECTION_ENABLED]?.let { deEditor.putBoolean("uninstall_protection_enabled", it) }
                 prefs[PreferenceKeys.UNINSTALL_PROTECTION_EXPIRY_TIMESTAMP]?.let { deEditor.putLong("uninstall_protection_expiry_timestamp", it) }
                 prefs[PreferenceKeys.UNINSTALL_PROTECTION_DAYS]?.let { deEditor.putInt("uninstall_protection_days", it) }

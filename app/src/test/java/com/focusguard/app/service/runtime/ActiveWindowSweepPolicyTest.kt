@@ -30,4 +30,13 @@ class ActiveWindowSweepPolicyTest {
         assertFalse(shouldEvaluateSettingsOnConnect("com.android.settings", isOverlayShowing = true, isAccessibilityConnected = true))
         assertFalse(shouldEvaluateSettingsOnConnect("com.android.settings", isOverlayShowing = false, isAccessibilityConnected = false))
     }
+
+    @Test
+    fun `schedules retry when initial root package is null or blank`() {
+        assertTrue(shouldRetrySettingsOnConnect(null))
+        assertTrue(shouldRetrySettingsOnConnect(""))
+        assertTrue(shouldRetrySettingsOnConnect("   "))
+        assertFalse(shouldRetrySettingsOnConnect("com.android.settings"))
+        assertFalse(shouldRetrySettingsOnConnect("com.android.launcher"))
+    }
 }

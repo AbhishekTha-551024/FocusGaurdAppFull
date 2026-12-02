@@ -62,6 +62,15 @@ class FocusGuardApplication : Application() {
 
     /** Process-level Settings toggle detector (outlives the AccessibilityService). */
     private var accessibilityObserver: AccessibilityStateObserver? = null
+    private val unlockedStartupRan = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun runPostUnlockStartup() {
+        if (!unlockedStartupRan.compareAndSet(false, true)) return
+        startCommitmentRestore()
+        cloudSyncEngine.get().startSync()
+        registerProcessLevelAccessibilityObserver()
+        startBackgroundMaintenance()
+    }
 
     override fun onCreate() {
         // Primary User (Owner) Verification: FocusGuard must not run inside cloned/dual spaces.
@@ -89,10 +98,7 @@ class FocusGuardApplication : Application() {
         }
 
         if (!isDirectBoot) {
-            startCommitmentRestore()
-            cloudSyncEngine.get().startSync()
-            registerProcessLevelAccessibilityObserver()
-            startBackgroundMaintenance()
+            runPostUnlockStartup()
         } else {
             Log.i("FocusGuardApp", "Direct Boot mode active: deferring CloudSync and WorkManager until device unlock.")
             val unlockReceiver = object : BroadcastReceiver() {
@@ -108,15 +114,21 @@ class FocusGuardApplication : Application() {
                             Log.d("FocusGuardApp", "unregisterReceiver error: ${e.message}")
                         }
                         Log.i("FocusGuardApp", "Device unlocked (ACTION_USER_UNLOCKED): starting CloudSync and WorkManager.")
-                        startCommitmentRestore()
-                        cloudSyncEngine.get().startSync()
-                        registerProcessLevelAccessibilityObserver()
-                        startBackgroundMaintenance()
+                        runPostUnlockStartup()
                     }
                 }
             }
             try {
                 registerReceiver(unlockReceiver, IntentFilter(Intent.ACTION_USER_UNLOCKED))
+                if (!AccessibilityStatusChecker.isDirectBootLocked(this)) {
+                    ceStorageGate.get().notifyUnlocked()
+                    try {
+                        unregisterReceiver(unlockReceiver)
+                    } catch (e: Exception) {
+                        Log.d("FocusGuardApp", "unregisterReceiver post-check error: ${e.message}")
+                    }
+                    runPostUnlockStartup()
+                }
             } catch (e: Exception) {
                 Log.e("FocusGuardApp", "Failed to register USER_UNLOCKED receiver: ${e.message}")
             }

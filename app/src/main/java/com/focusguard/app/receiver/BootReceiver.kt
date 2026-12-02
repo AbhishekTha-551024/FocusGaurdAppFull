@@ -45,8 +45,6 @@ class BootReceiver : BroadcastReceiver() {
                     Log.i("FG:Boot", "LOCKED_BOOT_COMPLETED t=${SystemClock.elapsedRealtime()}")
                 Intent.ACTION_BOOT_COMPLETED ->
                     Log.i("FG:Boot", "BOOT_COMPLETED t=${SystemClock.elapsedRealtime()}")
-                Intent.ACTION_USER_UNLOCKED ->
-                    Log.i("FG:Boot", "ACTION_USER_UNLOCKED source=bootReceiver t=${SystemClock.elapsedRealtime()}")
             }
         }
 

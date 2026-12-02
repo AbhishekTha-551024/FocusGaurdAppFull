@@ -235,6 +235,7 @@ class SessionBlockManager @Inject constructor(
         isSessionActive.set(true)
 
         scope.launch {
+            ceStorageGate.awaitUnlocked()
             preferences.startSessionLock(snapshot.totalMinutes, packedApps)
         }
 
@@ -250,6 +251,7 @@ class SessionBlockManager @Inject constructor(
         preferences.clearSessionLockSync()
 
         scope.launch {
+            ceStorageGate.awaitUnlocked()
             if (isAborted) {
                 preferences.stopSessionLock()
             } else {
@@ -279,6 +281,7 @@ class SessionBlockManager @Inject constructor(
         preferences.clearSessionLockSync()
 
         scope.launch {
+            ceStorageGate.awaitUnlocked()
             preferences.consumeEmergencyParachute()
         }
 

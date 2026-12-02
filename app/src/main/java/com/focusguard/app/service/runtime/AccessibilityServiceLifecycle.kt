@@ -1,13 +1,12 @@
 package com.focusguard.app.service.runtime
 
 import android.accessibilityservice.AccessibilityServiceInfo
-import android.content.Context
-import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import com.focusguard.app.BuildConfig
 import com.focusguard.app.core.database.entity.EventType
+import com.focusguard.app.core.datastore.DirectBootStorage
 import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.utils.OemScanWindowPolicy
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +55,7 @@ internal class AccessibilityServiceLifecycle(
         )
         Log.i(TAG, "AccessibilityService connected.")
         runtime.scope.launch {
+            deps.ceStorageGate.awaitUnlocked()
             deps.repository.logEvent(
                 eventType,
                 "Service connected. Elapsed: ${elapsedSinceLastAlive}ms | LastFgPkg: $lastPkg"
@@ -215,19 +215,16 @@ internal class AccessibilityServiceLifecycle(
     }
 
     private fun loadDirectBootDeCaches() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            try {
-                val deContext = service.createDeviceProtectedStorageContext()
-                val dePrefs = deContext.getSharedPreferences("focusguard_de_cache", Context.MODE_PRIVATE)
-                val deBlocked = dePrefs.getStringSet("blocked_packages", emptySet()) ?: emptySet()
-                runtime.blockedPackages.clear()
-                runtime.blockedPackages.addAll(deBlocked.map { it.lowercase() })
-                runtime.blockedPackages.addAll(deBlocked)
-                val isDeProtected = dePrefs.getBoolean("uninstall_protection_enabled", false)
-                Log.i(TAG, "Direct Boot DE cache loaded: ${runtime.blockedPackages.size} packages, uninstallProtection=$isDeProtected")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to load DE cache in Direct Boot: ${e.message}", e)
-            }
+        try {
+            val dePrefs = DirectBootStorage.deCache(service)
+            val deBlocked = dePrefs.getStringSet("blocked_packages", emptySet()) ?: emptySet()
+            runtime.blockedPackages.clear()
+            runtime.blockedPackages.addAll(deBlocked.map { it.lowercase() })
+            runtime.blockedPackages.addAll(deBlocked)
+            val isDeProtected = dePrefs.getBoolean("uninstall_protection_enabled", false)
+            Log.i(TAG, "Direct Boot DE cache loaded: ${runtime.blockedPackages.size} packages, uninstallProtection=$isDeProtected")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to load DE cache in Direct Boot: ${e.message}", e)
         }
     }
 

@@ -2,6 +2,7 @@ package com.focusguard.app.service.runtime
 
 import com.focusguard.app.blockers.KeywordBlocker
 import com.focusguard.app.blockers.SessionBlockManager
+import com.focusguard.app.core.startup.CeStorageGate
 import com.focusguard.app.core.startup.ProtectionStartupReadiness
 import com.focusguard.app.core.engine.BlockDecisionEngine
 import com.focusguard.app.core.engine.RulesSnapshotHolder
@@ -78,5 +79,6 @@ class FocusGuardServiceDeps @Inject constructor(
     val oemScanDetector: OemScanDetector,
     val tamperResponseHandler: TamperResponseHandler,
     val startupReadiness: ProtectionStartupReadiness,
+    val ceStorageGate: CeStorageGate,
     val accessibilityPerfMonitor: AccessibilityPerfMonitor
 )
