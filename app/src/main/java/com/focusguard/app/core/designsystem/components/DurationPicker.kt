@@ -1,6 +1,7 @@
 package com.focusguard.app.core.designsystem.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -82,70 +83,81 @@ fun DurationPicker(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, enabled = !saving, modifier = Modifier.size(touchTarget)) {
-                Icon(painterResource(FgIcons.ArrowBack), stringResource(R.string.duration_picker_back))
-            }
-            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-        }
-
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(vertical = spacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(spacing.md)
-        ) {
-            if (subtitle != null) {
-                Text(subtitle, color = colors.textSecondary, textAlign = TextAlign.Center)
+                Icon(
+                    painterResource(FgIcons.ArrowBack),
+                    stringResource(R.string.duration_picker_back),
+                    tint = if (saving) colors.textDisabled else colors.textPrimary
+                )
             }
             Text(
-                formatValue(value),
-                style = MaterialTheme.typography.displaySmall,
+                title,
+                style = MaterialTheme.typography.titleLarge,
                 color = colors.textPrimary,
-                textAlign = TextAlign.Center
+                modifier = Modifier.semantics { heading() }
             )
-            Text(rangeHint, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+        }
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(spacing.xxs),
-                maxItemsInEachRow = 3
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+                    .padding(vertical = spacing.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(spacing.md, Alignment.Bottom)
             ) {
-                presets.forEach { preset ->
-                    FilterChip(
-                        selected = value == preset,
-                        onClick = { updateValue(preset, preset = true) },
-                        label = { Text(formatValue(preset)) },
+                if (subtitle != null) {
+                    Text(subtitle, color = colors.textSecondary, textAlign = TextAlign.Center)
+                }
+                Text(
+                    formatValue(value),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = colors.textPrimary,
+                    textAlign = TextAlign.Center
+                )
+                Text(rangeHint, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xxs),
+                    maxItemsInEachRow = 3
+                ) {
+                    presets.forEach { preset ->
+                        FilterChip(
+                            selected = value == preset,
+                            onClick = { updateValue(preset, preset = true) },
+                            label = { Text(formatValue(preset)) },
+                            enabled = !saving,
+                            modifier = Modifier.heightIn(min = touchTarget)
+                        )
+                    }
+                }
+
+                if (showSlider) {
+                    Slider(
+                        value = value.toFloat(),
+                        onValueChange = { updateValue(it.roundToInt()) },
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = title },
                         enabled = !saving,
-                        modifier = Modifier.heightIn(min = touchTarget)
+                        valueRange = range.first.toFloat()..range.last.toFloat()
                     )
                 }
-            }
 
-            if (showSlider) {
-                Slider(
-                    value = value.toFloat(),
-                    onValueChange = { updateValue(it.roundToInt()) },
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = title },
-                    enabled = !saving,
-                    valueRange = range.first.toFloat()..range.last.toFloat()
-                )
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
-                DurationStepButton(
-                    label = "−",
-                    description = stringResource(R.string.duration_picker_decrease),
-                    enabled = !saving && value > range.first,
-                    onClick = { updateValue(value - 1) }
-                )
-                DurationStepButton(
-                    label = "+",
-                    description = stringResource(R.string.duration_picker_increase),
-                    enabled = !saving && value < range.last,
-                    onClick = { updateValue(value + 1) }
-                )
-            }
-            error?.let {
-                Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = colors.danger)
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
+                    DurationStepButton(
+                        label = "−",
+                        description = stringResource(R.string.duration_picker_decrease),
+                        enabled = !saving && value > range.first,
+                        onClick = { updateValue(value - 1) }
+                    )
+                    DurationStepButton(
+                        label = "+",
+                        description = stringResource(R.string.duration_picker_increase),
+                        enabled = !saving && value < range.last,
+                        onClick = { updateValue(value + 1) }
+                    )
+                }
+                error?.let {
+                    Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = colors.danger)
+                }
             }
         }
 
@@ -170,9 +182,18 @@ fun DurationPicker(
 
 @Composable
 private fun DurationStepButton(label: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+    val colors = FocusTheme.colors
     OutlinedIconButton(
         onClick = onClick,
         enabled = enabled,
+        colors = IconButtonDefaults.outlinedIconButtonColors(
+            contentColor = colors.textPrimary,
+            disabledContentColor = colors.textDisabled
+        ),
+        border = BorderStroke(
+            FocusTheme.sizes.borderHairline,
+            if (enabled) colors.borderStrong else colors.borderSubtle
+        ),
         modifier = Modifier.size(FocusTheme.sizes.touchTargetMin).semantics { contentDescription = description }
     ) {
         Text(label, style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {})

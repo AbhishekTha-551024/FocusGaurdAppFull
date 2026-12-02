@@ -24,6 +24,15 @@ interface MindfulDao {
     @Query("UPDATE mindful_apps SET defaultAllowanceMinutes = :minutes WHERE packageName = :packageName")
     suspend fun updateAllowanceMinutes(packageName: String, minutes: Int)
 
+    @Query("SELECT defaultAllowanceMinutes FROM mindful_apps WHERE packageName = :packageName")
+    suspend fun getAllowanceMinutes(packageName: String): Int?
+
+    @Query(
+        "UPDATE mindful_apps SET defaultAllowanceMinutes = :minutes " +
+            "WHERE packageName = :packageName AND defaultAllowanceMinutes >= :minutes"
+    )
+    suspend fun reduceAllowanceMinutes(packageName: String, minutes: Int): Int
+
     @Query("SELECT EXISTS(SELECT 1 FROM mindful_apps WHERE packageName = :packageName)")
     suspend fun isAppMindful(packageName: String): Boolean
 }

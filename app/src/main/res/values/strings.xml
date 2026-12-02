@@ -526,4 +526,14 @@
     <string name="duration_picker_saving">Saving…</string>
     <string name="duration_picker_save">Save</string>
     <string name="duration_picker_save_error">Couldn’t save the duration. Try again.</string>
+    <string name="mindful_allowance_duration">Conscious time allowance</string>
+    <string name="mindful_allowance_range">1–60 min</string>
+    <string name="mindful_allowance_app_removed">This app no longer has a Mindful Pause.</string>
+    <string name="mindful_allowance_challenge_required">Activate an accountability challenge to increase this allowance.</string>
+    <string name="mindful_allowance_partner_unavailable">Partner approval is unavailable for Mindful Pause. Your allowance is unchanged.</string>
+    <string name="mindful_allowance_challenge_action">increase the allowance for %1$s to %2$d min</string>
+    <string name="mindful_app_allowance">Allowance · %1$d min</string>
+    <string name="mindful_paused_app_subtitle">Breathing pause on launch</string>
+    <string name="mindful_app_add_action">Add to Mindful Pause</string>
+    <string name="mindful_app_remove_action">Remove %1$s from Mindful Pause</string>
 </resources>

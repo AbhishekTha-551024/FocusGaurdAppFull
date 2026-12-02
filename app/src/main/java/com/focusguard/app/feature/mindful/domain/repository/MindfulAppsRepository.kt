@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
 interface MindfulAppsRepository {
     val breathSeconds: Flow<Int>
     suspend fun saveBreathSeconds(seconds: Int)
+    suspend fun readAllowanceMinutes(packageName: String): AppResult<Int?>
+    suspend fun reduceAllowanceMinutes(packageName: String, minutes: Int): AppResult<Boolean>
 
     fun getMindfulApps(): Flow<List<MindfulAppEntity>>
     fun getInstalledApps(): Flow<List<AppInfo>>

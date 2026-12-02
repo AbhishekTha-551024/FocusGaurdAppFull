@@ -1,6 +1,5 @@
 package com.focusguard.app.feature.mindful.ui.components
 
-import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -9,11 +8,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.ui.components.AppIconView
 
@@ -22,50 +23,69 @@ fun MindfulAppCard(
     app: AppInfo,
     isMindful: Boolean,
     onToggle: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    allowanceMinutes: Int? = null,
+    onEditAllowance: (() -> Unit)? = null
 ) {
-    val c = FocusTheme.colors
+    val colors = FocusTheme.colors
+    val spacing = FocusTheme.spacing
+    val sizes = FocusTheme.sizes
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = c.surface1,
-        border = BorderStroke(1.dp, if (isMindful) c.accentBorder else c.borderSubtle),
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onToggle)
+        shape = RoundedCornerShape(FocusTheme.radii.tile),
+        color = colors.surface1,
+        border = BorderStroke(sizes.borderHairline, if (isMindful) colors.accentBorder else colors.borderSubtle),
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = sizes.rowSingle),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AppIconView(packageName = app.packageName, size = 38.dp)
-            Spacer(Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = app.appName,
-                    color = c.textPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (isMindful) "Breathing pause on launch" else app.packageName,
-                    color = if (isMindful) c.accent else c.textMuted,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+            Row(
+                modifier = Modifier.weight(1f).heightIn(min = sizes.rowSingle)
+                    .clickable(role = Role.Button, onClick = onEditAllowance ?: onToggle)
+                    .padding(horizontal = spacing.md, vertical = spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.md)
+            ) {
+                AppIconView(packageName = app.packageName, size = sizes.iconLg + spacing.md)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        app.appName,
+                        color = colors.textPrimary,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (allowanceMinutes != null) {
+                            stringResource(R.string.mindful_app_allowance, allowanceMinutes)
+                        } else if (isMindful) {
+                            stringResource(R.string.mindful_paused_app_subtitle)
+                        } else {
+                            app.packageName
+                        },
+                        color = if (isMindful) colors.accent else colors.textMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(
+                    painter = painterResource(if (isMindful) FgIcons.ChevronRight else FgIcons.Add),
+                    contentDescription = if (isMindful) null else stringResource(R.string.mindful_app_add_action),
+                    tint = if (isMindful) colors.accent else colors.textSecondary,
+                    modifier = Modifier.size(sizes.iconSm)
                 )
             }
-
-            Text(
-                text = if (isMindful) "PAUSED" else "ADD",
-                color = if (isMindful) c.accent else c.textMuted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
-            )
+            if (isMindful && onEditAllowance != null) {
+                IconButton(onClick = onToggle, modifier = Modifier.size(sizes.touchTargetMin)) {
+                    Icon(
+                        painterResource(FgIcons.Close),
+                        contentDescription = stringResource(R.string.mindful_app_remove_action, app.appName),
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(sizes.iconSm)
+                    )
+                }
+            }
         }
     }
 }

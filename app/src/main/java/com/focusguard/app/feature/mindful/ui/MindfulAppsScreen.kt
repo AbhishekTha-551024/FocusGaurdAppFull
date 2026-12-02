@@ -3,6 +3,7 @@ import com.focusguard.app.core.designsystem.icons.FgIcons
 import androidx.compose.ui.res.painterResource
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
+import com.focusguard.app.domain.policy.MindfulTimingPolicy
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,14 +44,27 @@ fun MindfulAppsScreen(
     var showDisclosureDialog by remember { mutableStateOf(false) }
 
     var editingBreath by rememberSaveable { mutableStateOf(false) }
-    if (editingBreath) {
+    var editingPackage by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingAppName by rememberSaveable { mutableStateOf("") }
+    val target = if (editingBreath) MindfulDurationTarget.Breath else
+        editingPackage?.let { MindfulDurationTarget.Allowance(it, editingAppName) }
+    if (target != null) {
+        fun closeEditor() {
+            editingBreath = false
+            editingPackage = null
+        }
+        val initialValue = when (target) {
+            MindfulDurationTarget.Breath -> uiState.breathSeconds
+            is MindfulDurationTarget.Allowance ->
+                uiState.allowancesByPackage[target.packageName] ?: MindfulTimingPolicy.DEFAULT_ALLOWANCE_MINUTES
+        }
         MindfulDurationEditor(
-            target = MindfulDurationTarget.Breath,
-            initialValue = uiState.breathSeconds,
-            onBack = { editingBreath = false },
+            target = target,
+            initialValue = initialValue,
+            onBack = ::closeEditor,
             onSave = { value ->
-                onSaveDuration(MindfulDurationTarget.Breath, value).also { error ->
-                    if (error == null) editingBreath = false
+                onSaveDuration(target, value).also { error ->
+                    if (error == null) closeEditor()
                 }
             }
         )
@@ -106,6 +120,10 @@ fun MindfulAppsScreen(
                     }
                 },
                 onToggleMindfulApp = onToggleMindfulApp,
+                onEditAllowance = { app ->
+                    editingPackage = app.packageName
+                    editingAppName = app.appName
+                },
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -170,6 +188,7 @@ private fun MindfulAppsList(
     uiState: MindfulAppsUiState,
     onCheckPermissionAndToggle: (AppInfo) -> Unit,
     onToggleMindfulApp: (AppInfo, Boolean) -> Unit,
+    onEditAllowance: (AppInfo) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val c = FocusTheme.colors
@@ -192,7 +211,9 @@ private fun MindfulAppsList(
                 MindfulAppCard(
                     app = app,
                     isMindful = true,
-                    onToggle = { onToggleMindfulApp(app, false) }
+                    onToggle = { onToggleMindfulApp(app, false) },
+                    allowanceMinutes = uiState.allowancesByPackage[app.packageName],
+                    onEditAllowance = { onEditAllowance(app) }
                 )
             }
             item {

@@ -125,8 +125,16 @@ class MindfulRepository @Inject constructor(
         activeAllowanceTokens.remove(packageName)
     }
 
+    suspend fun readAllowanceMinutes(packageName: String): Int? =
+        mindfulDao.getAllowanceMinutes(packageName)?.let(MindfulTimingPolicy::coerceAllowanceMinutes)
+
+    suspend fun reduceAllowanceMinutes(packageName: String, minutes: Int): Boolean {
+        require(MindfulTimingPolicy.isAllowanceMinutesValid(minutes))
+        return mindfulDao.reduceAllowanceMinutes(packageName, minutes) > 0
+    }
+
     suspend fun updateAllowanceMinutes(packageName: String, minutes: Int) {
-        mindfulDao.updateAllowanceMinutes(packageName, minutes)
+        mindfulDao.updateAllowanceMinutes(packageName, MindfulTimingPolicy.coerceAllowanceMinutes(minutes))
     }
 
 }
