@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.work.*
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.feature.settings.data.repository.ChallengeRepositoryImpl
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -16,6 +17,7 @@ private const val TAG = "PendingChangeWorker"
 @InstallIn(SingletonComponent::class)
 interface PendingChangeWorkerEntryPoint {
     fun repository(): FocusGuardRepository
+    fun challengeRepository(): ChallengeRepositoryImpl
 }
 
 class PendingChangeApplyWorker(
@@ -23,17 +25,17 @@ class PendingChangeApplyWorker(
     workerParams: WorkerParameters
 ) : CoroutineWorker(appContext, workerParams) {
 
-    private val repository: FocusGuardRepository by lazy {
+    private val entryPoint: PendingChangeWorkerEntryPoint by lazy {
         EntryPointAccessors.fromApplication(
             appContext,
             PendingChangeWorkerEntryPoint::class.java
-        ).repository()
+        )
     }
 
     override suspend fun doWork(): Result {
         return try {
             Log.i(TAG, "Executing scheduled pending changes...")
-            repository.reconcilePendingChanges()
+            entryPoint.challengeRepository().reconcilePendingChanges(rescheduleUnmatured = true)
             Result.success()
         } catch (e: Exception) {
             Log.e(TAG, "Error applying pending changes: ${e.message}", e)
@@ -57,6 +59,21 @@ class PendingChangeApplyWorker(
                 ExistingWorkPolicy.REPLACE,
                 request
             )
+        }
+
+        fun scheduleDelayWork(
+            context: Context,
+            delayMs: Long,
+            changeId: Long,
+            replace: Boolean = false
+        ) {
+            val safeDelayMs = delayMs.coerceAtLeast(1_000L)
+            val request = OneTimeWorkRequestBuilder<PendingChangeApplyWorker>()
+                .setInitialDelay(safeDelayMs, TimeUnit.MILLISECONDS)
+                .build()
+            val workName = if (changeId > 0L) "$BASE_WORK_NAME$changeId" else UNIQUE_WORK_NAME
+            val policy = if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
+            WorkManager.getInstance(context).enqueueUniqueWork(workName, policy, request)
         }
 
         fun cancelWork(context: Context, changeId: Long) {
