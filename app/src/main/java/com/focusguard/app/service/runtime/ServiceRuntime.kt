@@ -56,7 +56,6 @@ internal class ServiceRuntime(
             repository = deps.repository,
             timeLimitEvaluator = deps.timeLimitEvaluator,
             scheduleEvaluator = deps.scheduleEvaluator,
-            mindfulRepository = deps.mindfulRepository,
             scope = scope,
             isSystemOrLauncherPackage = { pkg ->
                 val isProtectionActive = service.isDeviceAdminActive() && deps.repository.isFastUninstallProtectionEnabled()

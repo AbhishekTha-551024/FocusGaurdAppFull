@@ -9,9 +9,8 @@ import androidx.compose.runtime.Composable
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.appblocker.ui.AppBlockerUiState
+import com.focusguard.app.ui.challenge.AccountabilityChallengeDialog
 import com.focusguard.app.ui.challenge.ChangeChallengeTypeDialog
-import com.focusguard.app.ui.challenge.PartnerApprovalPendingDialog
-import com.focusguard.app.ui.challenge.SentenceTypingChallengeDialog
 import com.focusguard.app.ui.components.AccessibilityDisclosureDialog
 import com.focusguard.app.ui.components.FeaturePermissionsDialog
 
@@ -97,10 +96,12 @@ fun AppBlockerDialogHost(
 
     val challenge = uiState.activeChallenge
     if (challenge != null) {
-        if (uiState.challengeType == ChallengeType.PARTNER) {
-            PartnerApprovalPendingDialog(actionDescription = challenge.description, partnerEmail = null, onDismiss = onCancelChallenge)
-        } else {
-            SentenceTypingChallengeDialog(actionDescription = challenge.description, targetSentence = uiState.commitmentSentence, onConfirm = { onChallengeSuccess(context) }, onCancel = onCancelChallenge)
-        }
+        AccountabilityChallengeDialog(
+            challenge = challenge,
+            challengeType = uiState.challengeType,
+            commitmentSentence = uiState.commitmentSentence,
+            onTypingConfirm = { onChallengeSuccess(context) },
+            onCancel = onCancelChallenge
+        )
     }
 }

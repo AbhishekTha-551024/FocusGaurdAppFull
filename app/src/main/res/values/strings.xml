@@ -490,4 +490,47 @@
     <string name="overlay_suggestion_future_self">Your future self will thank you for closing this.</string>
     <string name="overlay_suggestion_discipline">Stay disciplined. One moment of patience wins.</string>
     <string name="overlay_suggestion_reflect">Pause and reflect: why did you open this?</string>
+
+    <!-- Delay (Waiting) challenge -->
+    <string name="delay_challenge_title">Waiting Challenge</string>
+    <string name="delay_challenge_explanation">This change applies once after the waiting period while protection stays on.</string>
+    <string name="delay_challenge_target_label">Requested change: %1$s</string>
+    <string name="delay_challenge_remaining_label">Time remaining (HH:MM)</string>
+    <string name="delay_challenge_ready_note">Tap Request to start the countdown. Changing device time will not skip it.</string>
+    <string name="delay_challenge_pending_note">Waiting in background. Cancel at any time to keep protection on.</string>
+    <string name="delay_challenge_request_btn">Request</string>
+    <string name="delay_challenge_requested_badge">Requested</string>
+    <string name="delay_challenge_request_failed">Couldn’t submit the request. Try again.</string>
+    <string name="delay_challenge_cancel_btn">Cancel request</string>
+    <string name="delay_challenge_close_btn">Close</string>
+    <string name="challenge_picker_delay_title">24h Delay Mode</string>
+    <string name="challenge_picker_delay_badge">100% Offline</string>
+    <string name="challenge_picker_delay_desc">Wait 24 hours on active device time before disabling blocks or changing protections.</string>
+    <string name="home_challenge_delay_title">Delay Protection</string>
+    <string name="home_challenge_delay_active">Active · 24h wait before disabling (Offline)</string>
+    <string name="mindful_pause_app">Mindful Pause · %1$s</string>
+    <string name="mindful_pause_breathe">Take a deep breath</string>
+    <string name="mindful_breath_clock">%1$d:%2$02d</string>
+    <string name="mindful_pause_continue">Continue for %1$d min</string>
+    <string name="mindful_pause_walk_away">Walk away</string>
+    <string name="mindful_confirm_add_message">When you open %1$s, FocusGuard will show a breathing pause before you choose whether to continue.</string>
+    <string name="mindful_breath_duration">Deep breath duration</string>
+    <string name="mindful_breath_range">6 sec–5 min</string>
+    <string name="duration_value_seconds">%1$d sec</string>
+    <string name="duration_value_minutes">%1$d min</string>
+    <string name="duration_value_minutes_seconds">%1$d min %2$d sec</string>
+    <string name="duration_picker_saving">Saving…</string>
+    <string name="duration_picker_save">Save</string>
+    <string name="duration_picker_save_error">Couldn’t save the duration. Try again.</string>
+    <string name="mindful_allowance_duration">Conscious time allowance</string>
+    <string name="mindful_allowance_range">1–60 min</string>
+    <string name="mindful_paused_app_subtitle">Breathing pause on launch</string>
+    <string name="mindful_app_add_action">Add to Mindful Pause</string>
+    <string name="mindful_app_remove_action">Remove %1$s from Mindful Pause</string>
+    <string name="duration_picker_custom">Custom</string>
+    <string name="duration_picker_adjust">Adjust duration</string>
+    <string name="duration_picker_cancel">Cancel</string>
+    <string name="mindful_custom_seconds">Seconds (6–300)</string>
+    <string name="mindful_session_duration">How long do you want to use this app?</string>
+    <string name="mindful_session_continue">Continue</string>
 </resources>

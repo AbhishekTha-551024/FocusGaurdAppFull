@@ -27,9 +27,11 @@ object ChallengePolicy {
 
     private fun strength(type: ChallengeType): Int = when (type) {
         ChallengeType.PARTNER -> STRENGTH_PARTNER
+        ChallengeType.DELAY -> STRENGTH_DELAY
         ChallengeType.TYPING -> STRENGTH_TYPING
     }
 
-    private const val STRENGTH_PARTNER = 2
+    private const val STRENGTH_PARTNER = 3
+    private const val STRENGTH_DELAY = 2
     private const val STRENGTH_TYPING = 1
 }

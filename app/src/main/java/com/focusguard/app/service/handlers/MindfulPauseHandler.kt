@@ -11,15 +11,6 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Data class holding statistics calculated for the mindful pause overlay.
- */
-data class MindfulSessionStats(
-    val isReturning: Boolean,
-    val displayMinutes: Int,
-    val todayCount: Int
-)
-
 @Singleton
 class MindfulPauseHandler @Inject constructor(
     private val mindfulRepository: MindfulRepository,
@@ -55,28 +46,16 @@ class MindfulPauseHandler @Inject constructor(
         appLabel: String,
         isForegroundPackage: () -> Boolean,
         onTriggerBlock: (BlockReason) -> Unit,
-        onForceClose: (String) -> Unit,
-        nowWall: Long = System.currentTimeMillis()
+        onForceClose: (String) -> Unit
     ) {
         Log.i(TAG, "Mindful Pause triggered for $pkg ($appLabel)")
-
-        val sessionInfo = mindfulRepository.getSessionInfo(pkg)
-        val stats = calculateSessionStats(
-            lastClosedTimestamp = sessionInfo.lastClosedTimestamp,
-            todayOpenCount = sessionInfo.todayOpenCount,
-            nowWall = nowWall
-        )
 
         overlayManager.showMindfulPauseOverlay(
             packageName = pkg,
             appName = appLabel,
-            breathingDurationSeconds = 6,
-            isReturning = stats.isReturning,
-            minutesSinceLastSession = stats.displayMinutes,
-            todayOpenCount = stats.todayCount,
-            onAllowanceGranted = { durationMinutes, _, _ ->
+            breathingDurationSeconds = mindfulRepository.configuredBreathSeconds.value,
+            onAllowanceGranted = { durationMinutes ->
                 mindfulRepository.grantAllowance(pkg, durationMinutes)
-                mindfulRepository.recordSessionStarted(pkg)
                 scheduleAllowanceExpiry(
                     pkg = pkg,
                     appLabel = appLabel,
@@ -87,7 +66,6 @@ class MindfulPauseHandler @Inject constructor(
                 )
             },
             onWalkAway = {
-                mindfulRepository.recordSessionEnded(pkg)
                 onForceClose(pkg)
             }
         )
@@ -107,7 +85,6 @@ class MindfulPauseHandler @Inject constructor(
         }
         val r = Runnable {
             mindfulRepository.revokeAllowance(pkg)
-            mindfulRepository.recordSessionEnded(pkg)
             if (isForegroundPackage() && !isOverlayShowing()) {
                 Log.i(TAG, "Mindful allowance expired for $pkg -> Triggering conscious re-block and closing app!")
                 onTriggerBlock(
@@ -128,31 +105,7 @@ class MindfulPauseHandler @Inject constructor(
         mindfulExpiryRunnables.clear()
     }
 
-    companion object {
-        private const val TAG = "FocusGuardService"
-
-        /**
-         * Pure function calculating stats for session display and returning-user determination.
-         */
-        fun calculateSessionStats(
-            lastClosedTimestamp: Long,
-            todayOpenCount: Int,
-            nowWall: Long
-        ): MindfulSessionStats {
-            val minutesSinceLast = if (lastClosedTimestamp > 0L) {
-                ((nowWall - lastClosedTimestamp) / 60000L).coerceAtLeast(0L).toInt()
-            } else {
-                -1
-            }
-            // Mark as returning if app was closed previously today and within recent window
-            val isReturning = lastClosedTimestamp > 0L && minutesSinceLast in 0..120
-            val displayMinutes = if (minutesSinceLast >= 0) minutesSinceLast else 0
-            val todayCount = todayOpenCount + 1
-            return MindfulSessionStats(
-                isReturning = isReturning,
-                displayMinutes = displayMinutes,
-                todayCount = todayCount
-            )
-        }
+    private companion object {
+        const val TAG = "FocusGuardService"
     }
 }

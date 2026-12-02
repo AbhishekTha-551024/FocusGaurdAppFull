@@ -13,6 +13,9 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
+import androidx.core.view.doOnDetach
 import com.focusguard.app.BuildConfig
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -67,44 +70,24 @@ internal object OverlayWindowHelper {
     fun buildMindfulOverlayView(
         service: Context,
         lifecycleOwner: ServiceLifecycleOwner,
-        isCurrentSession: () -> Boolean,
-        tryMarkDismissed: () -> Boolean,
-        packageName: String,
         appName: String,
         breathingDurationSeconds: Int,
-        isReturning: Boolean,
-        minutesSinceLastSession: Int,
-        todayOpenCount: Int,
-        onDismissForContinue: () -> Unit,
-        onDismissForWalkAway: () -> Unit,
-        onAllowanceGranted: (durationMinutes: Int, intentText: String, category: String) -> Unit,
+        deadlineElapsedMs: Long,
+        onContinue: (Int) -> Unit,
         onWalkAway: () -> Unit
-    ): ComposeView = createComposeOverlayView(
-        service = service,
-        lifecycleOwner = lifecycleOwner,
-        content = {
-            MindfulBreathingContent(
-                packageName = packageName,
-                appName = appName,
-                breathingDurationSeconds = breathingDurationSeconds,
-                isReturning = isReturning,
-                minutesSinceLastSession = minutesSinceLastSession,
-                todayOpenCount = todayOpenCount,
-                onContinueWithAllowance = { mins, intentText, cat ->
-                    if (!isCurrentSession() || !tryMarkDismissed()) return@MindfulBreathingContent
-                    onDismissForContinue()
-                    onAllowanceGranted(mins, intentText, cat)
-                },
-                onWalkAway = {
-                    if (!isCurrentSession() || !tryMarkDismissed()) return@MindfulBreathingContent
-                    onDismissForWalkAway()
-                    onWalkAway()
-                }
-            )
-        }
-    )
+    ): ComposeView = createComposeOverlayView(service, lifecycleOwner) {
+        MindfulBreathingContent(appName, breathingDurationSeconds, deadlineElapsedMs, onContinue, onWalkAway)
+    }
 
-    fun configureOverlayView(view: View, allowHomeKey: Boolean) {
+    fun registerMindfulBackCallback(view: View, onExit: () -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val dispatcher = view.findOnBackInvokedDispatcher() ?: return
+        val callback = OnBackInvokedCallback { onExit() }
+        dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+        view.doOnDetach { dispatcher.unregisterOnBackInvokedCallback(callback) }
+    }
+
+    fun configureOverlayView(view: View, allowHomeKey: Boolean, onMindfulExit: (() -> Unit)? = null) {
         applyImmersiveMode(view)
         @Suppress("DEPRECATION")
         view.setOnSystemUiVisibilityChangeListener { visibility ->
@@ -117,8 +100,12 @@ internal object OverlayWindowHelper {
         view.isFocusable = true
         view.isFocusableInTouchMode = true
         view.requestFocus()
-        view.setOnKeyListener { _, keyCode, _ ->
+        view.setOnKeyListener { _, keyCode, event ->
             when {
+                onMindfulExit != null && (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_HOME) -> {
+                    if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) onMindfulExit()
+                    true
+                }
                 keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_APP_SWITCH -> true
                 keyCode == KeyEvent.KEYCODE_HOME -> !allowHomeKey
                 else -> false

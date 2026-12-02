@@ -45,6 +45,7 @@ fun SettingsProfileHeroCard(
     val challengeSubtitle = when {
         !uiState.isChallengeActive -> stringResource(R.string.settings_row_challenge_inactive)
         uiState.challengeType == ChallengeType.TYPING -> stringResource(R.string.settings_row_challenge_active_typing)
+        uiState.challengeType == ChallengeType.DELAY -> stringResource(R.string.settings_row_challenge_active_delay)
         else -> stringResource(R.string.settings_row_challenge_active_partner)
     }
     val allGuardsReady = uiState.permissionStatus.isAccessibilityGranted

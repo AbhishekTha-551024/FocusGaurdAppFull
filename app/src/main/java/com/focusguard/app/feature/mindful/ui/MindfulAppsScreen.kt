@@ -6,10 +6,14 @@ import com.focusguard.app.core.designsystem.theme.FocusTheme
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.stringResource
+import com.focusguard.app.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,58 +36,55 @@ fun MindfulAppsScreen(
     onChallengeSuccess: (Context) -> Unit = {},
     onCancelChallenge: () -> Unit = {},
     onActivateChallenge: (ChallengeType, String) -> Unit = { _, _ -> },
-    onDismissAccountability: () -> Unit = {}
+    onDismissAccountability: () -> Unit = {},
+    onSaveBreathSeconds: suspend (Int) -> Int? = { _ -> R.string.duration_picker_save_error }
 ) {
     val context = LocalContext.current
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
 
+    var editingBreath by rememberSaveable { mutableStateOf(false) }
     val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
     val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
     val isOverlayGranted = permissionState.isOverlayGranted
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .focusPageBackground()
-            .padding(horizontal = 16.dp)
+    MindfulAppsList(
+        uiState = uiState,
+        onCheckPermissionAndToggle = { app ->
+            permissionState.refresh()
+            if (!isAccessibilityEnabled || !isOverlayGranted) {
+                showPermissionsDialog = true
+            } else {
+                onToggleMindfulApp(app, true)
+            }
+        },
+        onToggleMindfulApp = onToggleMindfulApp,
+        modifier = Modifier.fillMaxSize().focusPageBackground().imePadding()
+            .padding(horizontal = FocusTheme.spacing.lg)
     ) {
-        Spacer(Modifier.height(12.dp))
-        MindfulSearchField(
-            query = uiState.searchQuery,
-            onQueryChange = onSearchQueryChange
-        )
-        Spacer(Modifier.height(14.dp))
-        if (uiState.isLoading) {
-            val c = FocusTheme.colors
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(vertical = 48.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CircularProgressIndicator(color = c.accent)
-                    Text("Loading mindful apps...", color = c.textMuted, fontSize = 13.sp)
+        item(key = "breath_duration") {
+            Column(verticalArrangement = Arrangement.spacedBy(FocusTheme.spacing.sm)) {
+                MindfulDurationRow(
+                    title = stringResource(R.string.mindful_breath_duration),
+                    value = formatMindfulBreathSeconds(uiState.breathSeconds),
+                    expanded = editingBreath,
+                    onClick = { editingBreath = !editingBreath }
+                )
+                if (editingBreath) {
+                    MindfulDurationEditor(
+                        initialValue = uiState.breathSeconds,
+                        onCancel = { editingBreath = false },
+                        onSave = { seconds ->
+                            onSaveBreathSeconds(seconds).also { error ->
+                                if (error == null) editingBreath = false
+                            }
+                        }
+                    )
                 }
             }
-        } else {
-            MindfulAppsList(
-                uiState = uiState,
-                onCheckPermissionAndToggle = { app ->
-                    permissionState.refresh()
-                    if (!isAccessibilityEnabled || !isOverlayGranted) {
-                        showPermissionsDialog = true
-                    } else {
-                        onToggleMindfulApp(app, true)
-                    }
-                },
-                onToggleMindfulApp = onToggleMindfulApp,
-                modifier = Modifier.fillMaxSize()
-            )
+        }
+        item(key = "mindful_search") {
+            MindfulSearchField(query = uiState.searchQuery, onQueryChange = onSearchQueryChange)
         }
     }
 
@@ -146,13 +147,26 @@ private fun MindfulAppsList(
     uiState: MindfulAppsUiState,
     onCheckPermissionAndToggle: (AppInfo) -> Unit,
     onToggleMindfulApp: (AppInfo, Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    header: LazyListScope.() -> Unit
 ) {
     val c = FocusTheme.colors
     LazyColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        header()
+        if (uiState.isLoading) {
+            item {
+                Box(
+                    Modifier.fillMaxWidth().padding(vertical = FocusTheme.spacing.xxxl),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = c.accent)
+                }
+            }
+            return@LazyColumn
+        }
         if (uiState.mindfulApps.isNotEmpty()) {
             item {
                 Text(

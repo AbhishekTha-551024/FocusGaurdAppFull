@@ -1,6 +1,8 @@
 package com.focusguard.app.feature.mindful.ui.components
 import com.focusguard.app.core.designsystem.icons.FgIcons
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.focusguard.app.R
 
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import androidx.compose.foundation.BorderStroke
@@ -46,7 +48,7 @@ fun MindfulConfirmAddDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "When you open ${app.appName}, FocusGuard will introduce an intentional breathing pause, ask your conscious reason, and set a time allowance before granting access.",
+                    text = stringResource(R.string.mindful_confirm_add_message, app.appName),
                     color = c.textPrimary,
                     fontSize = 13.sp
                 )

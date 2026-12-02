@@ -13,9 +13,8 @@ import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.timelimits.ui.TimeLimitUiState
 import com.focusguard.app.ui.capability.CapabilityExplanationDialog
+import com.focusguard.app.ui.challenge.AccountabilityChallengeDialog
 import com.focusguard.app.ui.challenge.ChangeChallengeTypeDialog
-import com.focusguard.app.ui.challenge.PartnerApprovalPendingDialog
-import com.focusguard.app.ui.challenge.SentenceTypingChallengeDialog
 import com.focusguard.app.ui.components.AccessibilityDisclosureDialog
 import com.focusguard.app.ui.components.FeaturePermissionsDialog
 
@@ -160,20 +159,13 @@ fun TimeLimitDialogsHost(
     }
 
     uiState.activeChallenge?.let { challenge ->
-        if (uiState.challengeType == ChallengeType.PARTNER) {
-            PartnerApprovalPendingDialog(
-                actionDescription = challenge.description,
-                partnerEmail = null,
-                statusMessage = "Partner approval is not connected for Daily Limits yet. No change has been applied.",
-                onDismiss = onCancelChallenge
-            )
-        } else {
-            SentenceTypingChallengeDialog(
-                actionDescription = challenge.description,
-                targetSentence = uiState.commitmentSentence,
-                onConfirm = { onChallengeSuccess(context) },
-                onCancel = onCancelChallenge
-            )
-        }
+        AccountabilityChallengeDialog(
+            challenge = challenge,
+            challengeType = uiState.challengeType,
+            commitmentSentence = uiState.commitmentSentence,
+            partnerStatusMessage = "Partner approval is not connected for Daily Limits yet. No change has been applied.",
+            onTypingConfirm = { onChallengeSuccess(context) },
+            onCancel = onCancelChallenge
+        )
     }
 }

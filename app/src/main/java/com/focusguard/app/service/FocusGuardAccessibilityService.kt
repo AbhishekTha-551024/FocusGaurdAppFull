@@ -145,7 +145,11 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
     override fun cachedAppLabel(pkg: String): String = getCachedAppLabel(pkg)
 
     override fun forceCloseApp(pkg: String) {
-        runtime.windowActions.forceCloseApp(pkg)
+        if (deps.sessionBlockManager.isSessionCurrentlyActive()) {
+            runtime.windowActions.dismissUnauthorizedAppInDeepFocus(pkg)
+        } else {
+            runtime.windowActions.forceCloseApp(pkg)
+        }
     }
 
     override fun context(): Context = this

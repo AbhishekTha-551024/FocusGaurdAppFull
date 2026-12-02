@@ -17,7 +17,7 @@ import com.focusguard.app.core.database.entity.*
         PartnershipEntity::class,
         MindfulAppEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 @TypeConverters(Converters::class)

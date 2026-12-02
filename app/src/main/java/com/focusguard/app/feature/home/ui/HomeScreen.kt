@@ -182,7 +182,8 @@ fun HomeScreen(
                 isAdultContentBlocked = settingsUiState.isAdultContentBlockEnabled,
                 onToggleAdultContent = onToggleAdultContentBlock,
                 showExactMatchedWord = settingsUiState.showExactMatchedWord,
-                onToggleShowExactMatchedWord = onToggleShowExactMatchedWord
+                onToggleShowExactMatchedWord = onToggleShowExactMatchedWord,
+                pendingFeedDisableIds = settingsUiState.pendingFeedDisableIds
             )
 
             // Accountability Challenge Card

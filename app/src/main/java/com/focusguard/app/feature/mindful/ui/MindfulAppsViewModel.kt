@@ -1,6 +1,10 @@
 package com.focusguard.app.feature.mindful.ui
 
 import android.content.Context
+import com.focusguard.app.R
+import com.focusguard.app.domain.policy.MindfulTimingPolicy
+import com.focusguard.app.feature.mindful.domain.usecase.MindfulDurationSettingsUseCase
+import java.io.IOException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.focusguard.app.core.model.ChallengeType
@@ -22,7 +26,8 @@ class MindfulAppsViewModel @Inject constructor(
     private val getMindfulAppsUseCase: GetMindfulAppsUseCase,
     private val toggleMindfulAppUseCase: ToggleMindfulAppUseCase,
     private val activateMindfulChallengeUseCase: ActivateMindfulChallengeUseCase,
-    private val focusGuardRepository: FocusGuardRepository
+    private val focusGuardRepository: FocusGuardRepository,
+    private val durationSettings: MindfulDurationSettingsUseCase
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
@@ -49,7 +54,7 @@ class MindfulAppsViewModel @Inject constructor(
         getMindfulAppsUseCase.getMindfulApps(),
         _searchQuery
     ) { installedApps, mindfulEntities, query ->
-        val mindfulPackages = mindfulEntities.mapTo(mutableSetOf()) { it.packageName }
+        val pausedPackages = mindfulEntities.mapTo(mutableSetOf()) { it.packageName }
 
         val filteredApps = if (query.isBlank()) {
             installedApps
@@ -60,10 +65,10 @@ class MindfulAppsViewModel @Inject constructor(
             }
         }
 
-        val mindful = filteredApps.filter { it.packageName in mindfulPackages }
+        val mindful = filteredApps.filter { it.packageName in pausedPackages }
             .sortedBy { it.appName.lowercase() }
 
-        val available = filteredApps.filter { it.packageName !in mindfulPackages }
+        val available = filteredApps.filter { it.packageName !in pausedPackages }
             .sortedBy { it.appName.lowercase() }
 
         mindful to available
@@ -72,9 +77,11 @@ class MindfulAppsViewModel @Inject constructor(
     val uiState: StateFlow<MindfulAppsUiState> = combine(
         appsFlow,
         localStateFlow,
-        focusGuardRepository.challengeSettings
-    ) { (mindful, available), local, challengeSettings ->
+        focusGuardRepository.challengeSettings,
+        durationSettings.breathSeconds
+    ) { (mindful, available), local, challengeSettings, breathSeconds ->
         MindfulAppsUiState(
+            breathSeconds = breathSeconds,
             isLoading = false,
             searchQuery = _searchQuery.value,
             mindfulApps = mindful,
@@ -92,6 +99,16 @@ class MindfulAppsViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = MindfulAppsUiState(isLoading = true)
     )
+
+    suspend fun saveBreathSeconds(seconds: Int): Int? {
+        if (!MindfulTimingPolicy.isBreathSecondsValid(seconds)) return R.string.mindful_breath_range
+        return try {
+            durationSettings.saveBreathSeconds(seconds)
+            null
+        } catch (_: IOException) {
+            R.string.duration_picker_save_error
+        }
+    }
 
     fun onEvent(event: MindfulAppsUiEvent) {
         when (event) {

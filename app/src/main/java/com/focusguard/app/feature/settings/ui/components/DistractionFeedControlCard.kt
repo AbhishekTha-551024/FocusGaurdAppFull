@@ -35,7 +35,8 @@ fun DistractionFeedControlCard(
     isAdultContentBlocked: Boolean = false,
     onToggleAdultContent: (Boolean) -> Unit = {},
     showExactMatchedWord: Boolean = false,
-    onToggleShowExactMatchedWord: (Boolean) -> Unit = {}
+    onToggleShowExactMatchedWord: (Boolean) -> Unit = {},
+    pendingFeedDisableIds: Set<String> = emptySet()
 ) {
     var infoDialogTitle by remember { mutableStateOf<String?>(null) }
     var infoDialogMessage by remember { mutableStateOf<String?>(null) }
@@ -59,6 +60,7 @@ fun DistractionFeedControlCard(
                     title = "Block Instagram Reels",
                     isChecked = isInstagramReelsBlocked,
                     onCheckedChange = onToggleInstagramReels,
+                    disableRequested = "instagram" in pendingFeedDisableIds,
                     onInfoClick = {
                         infoDialogTitle = "Block Instagram Reels"
                         infoDialogMessage = "Blocks full-screen algorithmic Instagram Reels specifically! Normal feed posts, profiles, and Direct Messages (DMs) stay fully accessible."
@@ -69,6 +71,7 @@ fun DistractionFeedControlCard(
                     title = "Block Facebook Reels",
                     isChecked = isFacebookReelsBlocked,
                     onCheckedChange = onToggleFacebookReels,
+                    disableRequested = "facebook" in pendingFeedDisableIds,
                     onInfoClick = {
                         infoDialogTitle = "Block Facebook Reels"
                         infoDialogMessage = "Blocks algorithmic Facebook Reels and short video players specifically! Normal news feed, groups, and Messenger stay fully accessible."
@@ -79,6 +82,7 @@ fun DistractionFeedControlCard(
                     title = "Block YouTube Shorts",
                     isChecked = isYouTubeShortsBlocked,
                     onCheckedChange = onToggleYouTubeShorts,
+                    disableRequested = "youtube" in pendingFeedDisableIds,
                     onInfoClick = {
                         infoDialogTitle = "Block YouTube Shorts"
                         infoDialogMessage = "Blocks algorithmic YouTube Shorts specifically. Regular video watch pages, search, and subscriptions stay fully accessible!"
@@ -89,6 +93,7 @@ fun DistractionFeedControlCard(
                     title = "Auto-block newly installed apps",
                     isChecked = isAutoBlockEnabled,
                     onCheckedChange = onToggleAutoBlock,
+                    disableRequested = "auto_block" in pendingFeedDisableIds,
                     onInfoClick = {
                         infoDialogTitle = "Auto-Block Newly Installed Apps"
                         infoDialogMessage = "Any new apps downloaded from Google Play or APK are automatically placed in Pending Review & blocked by default, preventing bypass downloads."
@@ -99,6 +104,7 @@ fun DistractionFeedControlCard(
                     title = "Block Incognito & Private Mode",
                     isChecked = isIncognitoBlocked,
                     onCheckedChange = onToggleIncognito,
+                    disableRequested = "incognito" in pendingFeedDisableIds,
                     onInfoClick = {
                         infoDialogTitle = "Block Incognito & Private Tabs"
                         infoDialogMessage = "Prevents opening private browsing tabs and Secret mode across Chrome, Firefox, Edge, Brave, and Samsung Internet to eliminate loophole browsing."
@@ -109,6 +115,7 @@ fun DistractionFeedControlCard(
                     title = "Block Unsupported Browsers",
                     isChecked = isBlockUnsupportedBrowsers,
                     onCheckedChange = onToggleBlockUnsupportedBrowsers,
+                    disableRequested = "unsupported_browsers" in pendingFeedDisableIds,
                     onInfoClick = {
                         infoDialogTitle = "Block Unsupported Browsers"
                         infoDialogMessage = "Blocks obscure, unverified, or proxy browsers where URL keyword filtering can be bypassed. Permitted safe browsers: Chrome, Firefox, Brave, Opera, DuckDuckGo, Vivaldi, Spin Safe Browser, Ecosia, Free Adblocker Browser, 1DM, Web Video Cast, Edge, and Samsung Internet."
@@ -119,6 +126,7 @@ fun DistractionFeedControlCard(
                     title = "Strict Adult Content & Search Shield",
                     isChecked = isAdultContentBlocked,
                     onCheckedChange = onToggleAdultContent,
+                    disableRequested = "adult_content" in pendingFeedDisableIds,
                     onInfoClick = {
                         infoDialogTitle = "Adult Content Shield"
                         infoDialogMessage = "On-device adult URL, search, and page protection:\n\n" +
@@ -193,12 +201,14 @@ fun DistractionFeedControlCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DistractionSettingRow(
     title: String,
     isChecked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    onInfoClick: () -> Unit
+    onInfoClick: () -> Unit,
+    disableRequested: Boolean = false
 ) {
     val c = FocusTheme.colors
     Row(
@@ -208,13 +218,35 @@ private fun DistractionSettingRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            text = title,
-            color = c.textPrimary,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.weight(1f)
-        )
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(FocusTheme.spacing.sm)
+        ) {
+            Text(
+                text = title,
+                color = c.textPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.align(Alignment.CenterVertically)
+            )
+            if (disableRequested) {
+                Surface(
+                    onClick = { onCheckedChange(false) },
+                    shape = RoundedCornerShape(FocusTheme.radii.pill),
+                    color = c.dangerSoft,
+                    contentColor = c.danger
+                ) {
+                    Text(
+                        text = stringResource(R.string.delay_challenge_requested_badge),
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(
+                            horizontal = FocusTheme.spacing.sm,
+                            vertical = FocusTheme.spacing.xxs
+                        )
+                    )
+                }
+            }
+        }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,

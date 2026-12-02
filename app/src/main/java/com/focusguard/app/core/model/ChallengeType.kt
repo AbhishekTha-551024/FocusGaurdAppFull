@@ -9,5 +9,6 @@ package com.focusguard.app.core.model
  */
 enum class ChallengeType {
     TYPING,
+    DELAY,
     PARTNER
 }

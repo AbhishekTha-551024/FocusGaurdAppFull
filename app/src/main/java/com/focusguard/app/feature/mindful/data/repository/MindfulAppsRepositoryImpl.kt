@@ -24,6 +24,10 @@ class MindfulAppsRepositoryImpl @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : MindfulAppsRepository {
 
+    override val breathSeconds: Flow<Int> = mindfulRepository.configuredBreathSeconds
+
+    override suspend fun saveBreathSeconds(seconds: Int) = mindfulRepository.saveBreathSeconds(seconds)
+
     override fun getMindfulApps(): Flow<List<MindfulAppEntity>> =
         mindfulRepository.allMindfulApps
 

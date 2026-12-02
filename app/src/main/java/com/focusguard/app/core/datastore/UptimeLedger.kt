@@ -3,35 +3,20 @@ package com.focusguard.app.core.datastore
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import com.focusguard.app.core.common.constants.Timings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 
 private const val TAG = "FG:UptimeLedger"
 
 /**
- * UptimeLedger
- * ============
- * Monotonic proof that a timed uninstall lock actually ran for its full duration.
- *
- * The wall clock is user-editable, so an expiry compared against System.currentTimeMillis() can be
- * cancelled from Settings > Date & time: switch automatic time off, jump past the lock end, and the
- * lock reads as expired — opening the uninstall window early. This ledger is built only from
- * [SystemClock.elapsedRealtime] (Invariant Rule 4): it counts real device uptime, ignores date and
- * timezone changes, and resets exactly once per boot.
- *
- * Chain rule: total = persistedBase + (elapsedRealtime - persistedAnchor) while the boot identity is
- * unchanged. A reboot or a clock-epoch change breaks the chain, so only one capped
- * [Timings.UPTIME_LEDGER_MAX_STEP_MS] step is credited for the broken link — rebooting or shifting
- * the clock repeatedly can never buy more credit than the real time it costs. Under-crediting only
- * makes a lock run longer, which is the fail-closed direction.
- *
- * Durable state lives in device-protected storage, so it is readable at direct boot and survives a
- * reboot. Hot paths read the in-memory mirror only (Invariant Rule 3); storage is touched on the
- * throttled persist step.
+ * Monotonic device uptime ledger across reboots, resistant to wall-clock edits and NTP/1ms jitter.
+ * Uses Settings.Global.BOOT_COUNT when available so same-boot reads track exact elapsedRealtime().
  */
 @Singleton
 class UptimeLedger @Inject constructor(
@@ -46,14 +31,23 @@ class UptimeLedger @Inject constructor(
     /** elapsedRealtime() paired with [totalMs]. */
     private val anchorRealtimeMs = AtomicLong(NO_ANCHOR)
 
-    /** Boot identity (wall clock at boot) paired with the anchor. */
+    /** Legacy wall-clock boot identity fallback if BOOT_COUNT is unavailable. */
     private val anchorBootIdMs = AtomicLong(0L)
+
+    /** OS monotonic boot counter paired with the anchor. */
+    private val anchorBootCount = AtomicLong(NO_BOOT_COUNT)
 
     /** Ledger total when the timed lock was armed. */
     private val armedAtMs = AtomicLong(NOT_HYDRATED)
 
-    /** Wall clock reading of when this boot started: changes on reboot or a clock move. */
     private fun bootId(nowWallMs: Long, realtimeMs: Long): Long = nowWallMs - realtimeMs
+
+    private fun readBootCount(): Long = try {
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1).toLong()
+    } catch (e: Exception) {
+        Log.w(TAG, "BOOT_COUNT unavailable: ${e.message}")
+        NO_BOOT_COUNT
+    }
 
     private fun hydrate() {
         if (totalMs.get() != NOT_HYDRATED && armedAtMs.get() != NOT_HYDRATED) return
@@ -63,6 +57,7 @@ class UptimeLedger @Inject constructor(
                 totalMs.set(sp.getLong(KEY_TOTAL_MS, 0L))
                 anchorRealtimeMs.set(sp.getLong(KEY_ANCHOR_REALTIME_MS, NO_ANCHOR))
                 anchorBootIdMs.set(sp.getLong(KEY_ANCHOR_BOOT_ID_MS, 0L))
+                anchorBootCount.set(sp.getLong(KEY_ANCHOR_BOOT_COUNT, NO_BOOT_COUNT))
             }
             if (armedAtMs.get() == NOT_HYDRATED) {
                 armedAtMs.set(sp.getLong(KEY_PROTECTION_ARMED_AT_MS, NO_ARM_STAMP))
@@ -76,38 +71,49 @@ class UptimeLedger @Inject constructor(
 
     /** Monotonic uptime since boot, accumulated across reboots. Never rewinds. */
     fun currentUptimeMs(): Long = synchronized(this) {
-        hydrate()
-        val realtime = SystemClock.elapsedRealtime()
-        val boot = bootId(System.currentTimeMillis(), realtime)
-        val storedTotal = totalMs.get()
-        val storedAnchor = anchorRealtimeMs.get()
-        val storedBoot = anchorBootIdMs.get()
-
-        val accrued = when {
-            // Never anchored (fresh install or first read of a new epoch): this boot counts.
-            storedAnchor == NO_ANCHOR -> realtime
-            // Chain intact: same boot identity and elapsedRealtime still moving forward.
-            storedBoot == boot && realtime >= storedAnchor -> realtime - storedAnchor
-            // Rebooted or clock moved: credit one capped step, never the unverifiable gap.
-            else -> Timings.UPTIME_LEDGER_MAX_STEP_MS.coerceAtMost(realtime.coerceAtLeast(0L))
-        }
-
-        val total = storedTotal + accrued
-        val reanchored = storedAnchor == NO_ANCHOR || storedBoot != boot ||
-            accrued >= Timings.UPTIME_LEDGER_PERSIST_STEP_MS
-        if (reanchored) {
-            totalMs.set(maxOf(total, storedTotal))
-            anchorRealtimeMs.set(realtime)
-            anchorBootIdMs.set(boot)
-            persistLedger()
-        }
-        total
+        readOrCheckpoint(forcePersist = false)
     }
 
     /**
-     * Called when a timed lock starts: pins the ledger value the countdown must run past.
-     * Survives reboot because it lands in device-protected storage.
+     * Returns [currentUptimeMs] and forces an immediate DE storage checkpoint so a newly queued
+     * delay request cannot outrun its persisted anchor if the device reboots seconds later.
      */
+    fun checkpointUptimeMs(): Long = synchronized(this) {
+        readOrCheckpoint(forcePersist = true)
+    }
+
+    private fun readOrCheckpoint(forcePersist: Boolean): Long {
+        hydrate()
+        val realtime = SystemClock.elapsedRealtime().coerceAtLeast(0L)
+        val boot = bootId(System.currentTimeMillis(), realtime)
+        val currentBootCount = readBootCount()
+        val storedTotal = totalMs.get()
+        val storedAnchor = anchorRealtimeMs.get()
+        val storedBoot = anchorBootIdMs.get()
+        val storedBootCount = anchorBootCount.get()
+
+        val result = computeAccrual(
+            storedTotalMs = storedTotal,
+            storedAnchorRealtimeMs = storedAnchor,
+            storedBootIdMs = storedBoot,
+            storedBootCount = storedBootCount,
+            realtimeMs = realtime,
+            bootIdMs = boot,
+            currentBootCount = currentBootCount,
+            forcePersist = forcePersist
+        )
+
+        if (result.shouldPersist) {
+            totalMs.set(maxOf(result.totalMs, storedTotal))
+            anchorRealtimeMs.set(realtime)
+            anchorBootIdMs.set(boot)
+            anchorBootCount.set(currentBootCount)
+            persistLedger()
+        }
+        return result.totalMs
+    }
+
+    /** Called when a timed lock starts: pins the ledger value the countdown must run past. */
     fun recordProtectionArmedAt() {
         val total = synchronized(this) {
             currentUptimeMs().also { armedAtMs.set(it) }
@@ -126,14 +132,7 @@ class UptimeLedger @Inject constructor(
         }
     }
 
-    /**
-     * Monotonic ms elapsed since the timed lock was armed.
-     *
-     * A lock armed before this ledger existed has no stamp. Rather than reading that as "infinitely
-     * elapsed" — the exact bypass this class exists to close — the stamp is pinned now and 0 is
-     * returned, so the lock stays active and expires only after its real duration. Call this only
-     * when a timed lock is configured, so untimed protection never gets a stray stamp.
-     */
+    /** Monotonic ms elapsed since the timed lock was armed (fails closed on missing stamp). */
     fun msSinceProtectionArmed(): Long {
         val total = currentUptimeMs()
         return synchronized(this) {
@@ -154,6 +153,7 @@ class UptimeLedger @Inject constructor(
                 .putLong(KEY_TOTAL_MS, totalMs.get())
                 .putLong(KEY_ANCHOR_REALTIME_MS, anchorRealtimeMs.get())
                 .putLong(KEY_ANCHOR_BOOT_ID_MS, anchorBootIdMs.get())
+                .putLong(KEY_ANCHOR_BOOT_COUNT, anchorBootCount.get())
                 .apply()
         } catch (e: Exception) {
             Log.w(TAG, "UptimeLedger persist failed: ${e.message}")
@@ -172,35 +172,62 @@ class UptimeLedger @Inject constructor(
         }
     }
 
+    internal data class AccrualResult(
+        val totalMs: Long,
+        val shouldPersist: Boolean
+    )
+
     companion object {
-        /** Accumulated monotonic uptime (ms) at the moment of [KEY_ANCHOR_REALTIME_MS]. */
         const val KEY_TOTAL_MS = "uptime_ledger_total_ms"
-
-        /** SystemClock.elapsedRealtime() paired with [KEY_TOTAL_MS]. */
         const val KEY_ANCHOR_REALTIME_MS = "uptime_ledger_anchor_realtime_ms"
-
-        /** Boot identity (wall clock at boot) paired with the anchor. */
         const val KEY_ANCHOR_BOOT_ID_MS = "uptime_ledger_anchor_boot_id"
-
-        /** Ledger total at the instant the timed uninstall lock was armed. */
+        const val KEY_ANCHOR_BOOT_COUNT = "uptime_ledger_anchor_boot_count"
         const val KEY_PROTECTION_ARMED_AT_MS = "protection_uptime_at_arm_ms"
-
-        /**
-         * Last verified answer to "is the timed lock still running?" from the monotonic gate,
-         * published by the single evaluator
-         * [com.focusguard.app.feature.settings.data.repository.ProtectionRepositoryImpl] so
-         * direct-boot readers without a repository cannot be bypassed by wall-clock changes.
-         * Defaults to true (fail closed).
-         */
         const val KEY_TIMED_LOCK_STILL_RUNNING = "protection_timed_lock_still_running"
 
-        /** In-memory marker: not read from storage yet. */
         private const val NOT_HYDRATED = -1L
-
-        /** In-memory marker: no timed lock is armed. */
         private const val NO_ARM_STAMP = -2L
-
-        /** In-memory + stored marker: the ledger has never been anchored. */
         private const val NO_ANCHOR = -3L
+        internal const val NO_BOOT_COUNT = -1L
+        private const val BOOT_ID_TOLERANCE_MS = 5_000L
+
+        internal fun computeAccrual(
+            storedTotalMs: Long,
+            storedAnchorRealtimeMs: Long,
+            storedBootIdMs: Long,
+            storedBootCount: Long,
+            realtimeMs: Long,
+            bootIdMs: Long,
+            currentBootCount: Long,
+            forcePersist: Boolean
+        ): AccrualResult {
+            val safeRealtime = realtimeMs.coerceAtLeast(0L)
+            if (storedAnchorRealtimeMs == NO_ANCHOR) {
+                return AccrualResult(totalMs = storedTotalMs + safeRealtime, shouldPersist = true)
+            }
+
+            val sameBoot = when {
+                currentBootCount > 0L && storedBootCount > 0L ->
+                    currentBootCount == storedBootCount && safeRealtime >= storedAnchorRealtimeMs
+                else ->
+                    abs(bootIdMs - storedBootIdMs) <= BOOT_ID_TOLERANCE_MS &&
+                        safeRealtime >= storedAnchorRealtimeMs
+            }
+
+            val accrued = if (sameBoot) {
+                safeRealtime - storedAnchorRealtimeMs
+            } else {
+                Timings.UPTIME_LEDGER_MAX_STEP_MS.coerceAtMost(safeRealtime)
+            }
+            val needsBootCountUpgrade = currentBootCount > 0L && storedBootCount != currentBootCount
+            val shouldPersist = forcePersist ||
+                !sameBoot ||
+                needsBootCountUpgrade ||
+                accrued >= Timings.UPTIME_LEDGER_PERSIST_STEP_MS
+            return AccrualResult(
+                totalMs = storedTotalMs + accrued,
+                shouldPersist = shouldPersist
+            )
+        }
     }
 }

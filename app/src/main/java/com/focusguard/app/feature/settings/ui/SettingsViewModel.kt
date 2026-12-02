@@ -76,11 +76,21 @@ class SettingsViewModel @Inject constructor(
         state
     }
 
-    val uiState: StateFlow<SettingsUiState> = combine(baseSettingsFlow, partnerUseCase.partnerDataFlow, partnerFormState) { base, partnerTriple, formList ->
+    private val pendingFeedDisableIds = repository.pendingChanges.map { changes ->
+        changes.asSequence()
+            .filter { it.changeType == ChangeType.DISABLE_DISTRACTION_FEED &&
+                it.requestedAtUptimeMs != null && it.requiredDelayMs != null }
+            .map { it.targetId }
+            .toSet()
+    }.distinctUntilChanged()
+
+    val uiState: StateFlow<SettingsUiState> = combine(
+        baseSettingsFlow, partnerUseCase.partnerDataFlow, partnerFormState, pendingFeedDisableIds
+    ) { base, partnerTriple, formList, pendingIds ->
         SettingsUiStateBuilder.buildFullState(
             base, partnerTriple, formList, deviceId,
             repository.getSupportCooldownRemainingSeconds(), authRepository.isSignOutLocked(), authRepository.getSignOutLockReason()
-        )
+        ).copy(pendingFeedDisableIds = pendingIds)
     }.stateIn(
         viewModelScope, SharingStarted.Eagerly,
         repository.getCurrentSettingsSnapshot().copy(
@@ -111,7 +121,7 @@ class SettingsViewModel @Inject constructor(
             }
             _pendingFeedWarning.value = id
         } else {
-            if (uiState.value.isChallengeActive) {
+            if (uiState.value.isChallengeActive || id in uiState.value.pendingFeedDisableIds) {
                 _activeChallenge.value = ActiveChallengeState(
                     changeType = ChangeType.DISABLE_DISTRACTION_FEED,
                     targetId = id,

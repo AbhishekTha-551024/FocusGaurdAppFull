@@ -7,6 +7,9 @@ import com.focusguard.app.core.model.AppInfo
 import kotlinx.coroutines.flow.Flow
 
 interface MindfulAppsRepository {
+    val breathSeconds: Flow<Int>
+    suspend fun saveBreathSeconds(seconds: Int)
+
     fun getMindfulApps(): Flow<List<MindfulAppEntity>>
     fun getInstalledApps(): Flow<List<AppInfo>>
     suspend fun addMindfulApp(packageName: String, appName: String, allowanceMinutes: Int = 5): AppResult<Unit>

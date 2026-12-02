@@ -1,0 +1,73 @@
+# Detekt starter config for FocusGuard (for Detekt 1.23.x with `buildUponDefaultConfig = true`).
+# Place at `config/detekt/detekt.yml` in your Android repo and enable in `build.gradle.kts`.
+
+complexity:
+  active: true
+  LargeClass:
+    active: true
+    threshold: 300
+  LongMethod:
+    active: true
+    threshold: 60
+  LongParameterList:
+    active: true
+    functionThreshold: 6
+    constructorThreshold: 7
+    ignoreDefaultParameters: true
+    ignoreDataClasses: true
+
+coroutines:
+  active: true
+  GlobalCoroutineUsage:
+    active: true
+  InjectDispatcher:
+    active: true
+  RedundantSuspendModifier:
+    active: true
+  SleepInsteadOfDelay:
+    active: true
+
+empty-blocks:
+  active: true
+  EmptyCatchBlock:
+    active: true
+    allowedExceptionNameRegex: '^$'
+  EmptyFunctionBlock:
+    active: true
+    ignoreOverridden: true
+
+potential-bugs:
+  active: true
+  UnsafeCallOnNullableType:
+    active: true
+  UnreachableCatchBlock:
+    active: true
+
+style:
+  active: true
+  MaxLineLength:
+    active: true
+    maxLineLength: 120
+    excludeCommentStatements: true
+  WildcardImport:
+    active: true
+  ForbiddenImport:
+    active: true
+    imports:
+      - value: 'android.app.admin.DevicePolicyManager'
+        reason: 'Use approved device-admin wrapper; lockNow() is strictly forbidden.'
+      - value: 'java.lang.Thread.sleep'
+        reason: 'No blind sleeps (AGENTS.md).'
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - value: 'android.app.admin.DevicePolicyManager.lockNow'
+        reason: 'lockNow() is strictly forbidden by AGENTS.md.'
+      - value: 'kotlin.io.println'
+        reason: 'Use structured logger without raw text/URLs.'
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'

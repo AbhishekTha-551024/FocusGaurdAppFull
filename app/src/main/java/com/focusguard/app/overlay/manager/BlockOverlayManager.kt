@@ -4,9 +4,12 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import com.focusguard.app.domain.policy.MindfulTimingPolicy
 import com.focusguard.app.domain.presenter.BlockReasonPresenter
 import com.focusguard.app.feature.settings.data.repository.DistractionFeedRepositoryImpl
 import com.focusguard.app.feature.settings.data.repository.OverlaySettingsRepositoryImpl
@@ -39,18 +42,14 @@ class BlockOverlayManager @Inject constructor(
     private var windowManager: WindowManager? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val sessionTracker = OverlaySessionTracker()
-
     @Volatile
     private var activeSession: OverlayMountSession? = null
-
     @Volatile
     private var _isShowing = false
     val isOverlayShowing: Boolean get() = _isShowing
-
     @Volatile
     private var _holdPackage: String? = null
     val holdPackage: String? get() = _holdPackage
-
     private val holdWatcher = OverlayHoldWatcher(
         mainHandler = mainHandler,
         serviceProvider = { serviceRef },
@@ -66,7 +65,6 @@ class BlockOverlayManager @Inject constructor(
         serviceRef = WeakReference(service)
         windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     }
-
     fun clearServiceContext() {
         dismissOverlay()
         serviceRef = null
@@ -109,7 +107,7 @@ class BlockOverlayManager @Inject constructor(
         val newState = ActiveBlockOverlayState(revisionGen.incrementAndGet(), request, model)
 
         val liveSession = activeSession
-        if (action == OverlayUpdateAction.UPDATE_IN_PLACE && liveSession != null && sessionTracker.isCurrent(liveSession.id) && liveSession.view != null) {
+        if (action == OverlayUpdateAction.UPDATE_IN_PLACE && liveSession != null && liveSession.onMindfulExit == null && sessionTracker.isCurrent(liveSession.id) && liveSession.view != null) {
             DebugTraceLog.d("Overlay.updateInPlace rev=${newState.revision} ${request.reason.safeAuditSummary()}")
             liveSession.safetyTimeoutRunnable?.let { mainHandler.removeCallbacks(it) }
             liveSession.safetyTimeoutRunnable = null
@@ -144,7 +142,6 @@ class BlockOverlayManager @Inject constructor(
         if (_holdPackage != null) holdWatcher.start()
         scheduleSafetyTimeoutIfTransient(service, session, newHoldPkg, request.durationSeconds)
     }
-
     private fun finishSessionDismiss(
         service: AccessibilityService,
         session: OverlayMountSession,
@@ -161,7 +158,6 @@ class BlockOverlayManager @Inject constructor(
         }
         onDismissed()
     }
-
     private fun scheduleSafetyTimeoutIfTransient(
         service: AccessibilityService,
         session: OverlayMountSession,
@@ -180,40 +176,51 @@ class BlockOverlayManager @Inject constructor(
     fun showMindfulPauseOverlay(
         packageName: String,
         appName: String,
-        breathingDurationSeconds: Int = 6,
-        isReturning: Boolean = false,
-        minutesSinceLastSession: Int = 0,
-        todayOpenCount: Int = 1,
-        onAllowanceGranted: (durationMinutes: Int, intentText: String, category: String) -> Unit,
+        breathingDurationSeconds: Int,
+        onAllowanceGranted: (Int) -> Unit,
         onWalkAway: () -> Unit
     ) {
         val task = Runnable {
             val service = serviceRef?.get() ?: return@Runnable
             dismissInternal("showMindful_prepare")
-            val session = beginNewSession(holdPackage = null, sendHomeOnDismiss = false, onDismissed = {})
-            val composeView = OverlayWindowHelper.buildMindfulOverlayView(
-                service = service,
-                lifecycleOwner = session.lifecycleOwner,
-                isCurrentSession = { sessionTracker.isCurrent(session.id) },
-                tryMarkDismissed = { session.tryMarkDismissed() },
-                packageName = packageName,
-                appName = appName,
-                breathingDurationSeconds = breathingDurationSeconds,
-                isReturning = isReturning,
-                minutesSinceLastSession = minutesSinceLastSession,
-                todayOpenCount = todayOpenCount,
-                onDismissForContinue = { dismissInternal("mindful_continue") },
-                onDismissForWalkAway = { dismissInternal("mindful_walkaway") },
-                onAllowanceGranted = onAllowanceGranted,
-                onWalkAway = onWalkAway
+            val session = beginNewSession(holdPackage = packageName, sendHomeOnDismiss = false, onDismissed = {})
+            val deadline = MindfulTimingPolicy.breathDeadline(SystemClock.elapsedRealtime(), breathingDurationSeconds)
+            fun finish(reason: String, action: () -> Unit) {
+                if (sessionTracker.isCurrent(session.id) && session.tryMarkDismissed()) {
+                    dismissInternal(reason)
+                    action()
+                }
+            }
+            val walkAway = { finish("mindful_walkaway", onWalkAway) }
+            session.onMindfulExit = walkAway
+            val view = OverlayWindowHelper.buildMindfulOverlayView(
+                service, session.lifecycleOwner, appName, breathingDurationSeconds, deadline,
+                onContinue = { minutes ->
+                    if (MindfulTimingPolicy.canGrantSession(deadline, SystemClock.elapsedRealtime(), minutes) &&
+                        ActiveWindowProbe.isPackageInForeground(service, packageName)
+                    ) finish("mindful_continue") { onAllowanceGranted(minutes) }
+                },
+                onWalkAway = walkAway
             )
-            session.view = composeView
-            attachOverlay(service, session, composeView)
-            if (_isShowing && sessionTracker.isCurrent(session.id)) scheduleSafetyTimeout(session, 180_000L, onWalkAway)
+            session.view = view
+            attachOverlay(service, session, view, allowHomeKey = true) {
+                OverlayWindowHelper.registerMindfulBackCallback(view, walkAway)
+            }
+            if (_isShowing && sessionTracker.isCurrent(session.id)) {
+                _holdPackage = packageName
+                holdWatcher.start()
+                scheduleSafetyTimeout(session, MindfulTimingPolicy.watchdogMillis(breathingDurationSeconds), onWalkAway)
+            }
         }
         if (Looper.myLooper() == Looper.getMainLooper()) task.run() else mainHandler.post(task)
     }
 
+    fun handleMindfulExitKey(event: KeyEvent): Boolean {
+        val exit = activeSession?.onMindfulExit ?: return false
+        if (event.keyCode != KeyEvent.KEYCODE_BACK && event.keyCode != KeyEvent.KEYCODE_HOME) return false
+        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) mainHandler.post { exit() }
+        return true
+    }
     private fun beginNewSession(
         holdPackage: String?,
         sendHomeOnDismiss: Boolean,
@@ -224,7 +231,6 @@ class BlockOverlayManager @Inject constructor(
         session.startLifecycle()
         return session
     }
-
     private fun scheduleSafetyTimeout(session: OverlayMountSession, delayMs: Long, onTimeout: () -> Unit) {
         val runnable = Runnable {
             if (sessionTracker.isCurrent(session.id) && _isShowing && session.tryMarkDismissed()) {
@@ -236,7 +242,6 @@ class BlockOverlayManager @Inject constructor(
         session.safetyTimeoutRunnable = runnable
         mainHandler.postDelayed(runnable, delayMs)
     }
-
     private fun attachOverlay(
         service: Context,
         session: OverlayMountSession,
@@ -246,7 +251,7 @@ class BlockOverlayManager @Inject constructor(
     ) {
         val wm = windowManager ?: (service.getSystemService(Context.WINDOW_SERVICE) as WindowManager).also { windowManager = it }
         val params = OverlayWindowHelper.createOverlayLayoutParams()
-        OverlayWindowHelper.configureOverlayView(view, allowHomeKey)
+        OverlayWindowHelper.configureOverlayView(view, allowHomeKey, session.onMindfulExit)
         try {
             wm.addView(view, params)
             _isShowing = true
@@ -268,16 +273,12 @@ class BlockOverlayManager @Inject constructor(
             OverlayWindowHelper.sendToHome(service, TAG)
         }
     }
-
     fun attachFailureCount(): Long = attachFailureCounter.get()
-
     fun releaseHeldShieldIfForegroundLeft(): Boolean = holdWatcher.releaseHeldShieldIfForegroundLeft()
-
     fun dismissOverlay() {
         if (Looper.myLooper() == Looper.getMainLooper()) dismissInternal("dismissOverlay_direct")
         else mainHandler.post { dismissInternal("dismissOverlay_posted") }
     }
-
     private fun dismissInternal(callerReason: String = "unknown") {
         DebugTraceLog.d("Overlay.dismissInternal caller=$callerReason wasShowing=$_isShowing")
         holdWatcher.stop()

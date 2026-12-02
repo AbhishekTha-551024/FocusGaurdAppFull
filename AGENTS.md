@@ -1,59 +1,38 @@
-# FocusGuard — Agent Rules (read fully before every task)
+# FocusGuard: Agent Rules
+
+Always-on rules. Keep this file short. Details live in `docs/PROTECTIONS.md` and `docs/ARCHITECTURE-MAP.md`.
 
 ## Project
-Android app (Kotlin, Compose, Hilt, Room, DataStore, Firebase). Accessibility-based focus blocker supporting stock AOSP and OEM skins (`minSdk 26` to `targetSdk 35`).
+- Native Android self-control app (`com.focusguard.app`): Kotlin 2.0.21, Jetpack Compose, Hilt, Room, DataStore, WorkManager, Firebase Auth/Firestore (`minSdk 26`, `targetSdk 35`, JVM 17). Also `admin-panel/` (Vite + React).
+- Distributed as an APK from the owner's website (not Google Play).
+- Clean Architecture: `domain/` = pure Kotlin (no `android.*`); `ui` -> `domain` -> `data` (ViewModels must NOT use DAOs; Compose must NOT use Room `@Entity`); Hilt `@Singleton` (no mutable static/companion state).
+- Test device: Vivo V2355 over adb (code must work on all OEMs via `dp`/ratios + generic fallbacks).
+- Before touching accessibility, guards, overlays, or Deep Focus, read `docs/PROTECTIONS.md`.
 
-## Mode
-- Current mode: BUILD. New features are allowed. Every new behavior must still be justified, layered (ui -> domain -> data), covered by a unit test where it is pure logic, and verified before reporting.
-- Behavior changes are allowed but must be declared explicitly in the report ("behavior changed: yes" + what changed for the user).
-- Work on ONE phase/task at a time. Stop and report after it. Never continue to the next phase on your own.
-
-## Workflow (every task)
-1. Show a short plan and the list of files you will touch. Wait if the task is risky.
-2. Touch ONLY the files in the plan. If you need another file, say so first.
-3. After changes run: .\gradlew.bat assembleDebug and .\gradlew.bat testDebugUnitTest. Fix errors before reporting.
-4. Report: files changed, line counts, what moved, and "behavior changed: yes/no".
-5. If unsure, write UNSURE and ask. Never guess.
+## Working style
+1. Plan first for any change touching more than 3 files or risky areas. Show the plan and wait for approval (`/plan-first`).
+2. One task per chat. Change ONLY the files needed; do not start unrelated work.
+3. Decide small details yourself and note the assumption in one line. Ask only when unsure or costly — never guess.
+4. When moving code, copy logic exact first; delete old dead code, unused imports, commented-out code. Never delete a file without grepping references first.
+5. No new dependencies, Gradle, or manifest changes without asking.
+6. Verify unknown APIs/symbols via codebase search or Context7 docs before using them. Never invent names.
 
 ## Code rules
-1. Max 300 lines per file. Propose a split before editing a larger file.
-2. One file = one responsibility.
-3. Layers: ui -> domain -> data. ViewModels must NOT use DAOs directly. Compose must NOT use Room @Entity classes.
-4. Domain layer is pure Kotlin: no android.* imports.
-5. No mutable static/companion state. Use Hilt @Singleton.
-6. No unused code, no uncollected Flows, no duplicate helpers.
-7. No magic numbers or hardcoded package names inline. Use named constants.
-8. Never log URLs, search queries, passcodes or secrets.
-9. When moving code, copy logic EXACTLY. Do not "improve" it in the same step.
-10. Never delete a file without first showing a grep of its references.
+- Max 300 lines per file (propose split before editing larger files). User-facing strings in resources. No empty `catch` blocks. Flows must be collected.
+- Design tokens only (colors, `dp`, fonts, motion) from `core/designsystem`. Named constants for magic numbers/packages.
+- `domain/` uses pure Kotlin / injected time params (no `android.*`); service/guard timers use `SystemClock.elapsedRealtime()`. Never query Room/DataStore on the accessibility thread (use in-memory caches).
+- Event-driven with bounded re-checks. No infinite polling, no blind sleeps. Every new pure policy/use case gets a JVM test.
 
-## Protected invariants (never break)
-1. Global block navigation: for eligible app blocks, send one BACK before mounting the overlay, then send HOME only after the overlay is attached. Do not send an additional automatic HOME on countdown dismissal; a deliberate tap on "Leave this app" remains a separate user action. Confirmed FocusGuard launcher protection follows the same BACK -> overlay -> HOME order; unknown/other launcher targets remain untouched. System Settings/installer tamper keeps its existing tapjacking-safe BACK -> HOME -> delayed-overlay sequence. Deep Focus kiosk blocks must not send HOME because that would hide the session lock.
-2. First check in event processing: skip our own package.
-3. Never run Room/DataStore queries on the accessibility thread. Use in-memory caches.
-4. Use SystemClock.elapsedRealtime() for timers and tamper checks.
-5. Launcher protection blocks ONLY FocusGuard. Classify target as FOCUSGUARD / OTHER / UNKNOWN. UNKNOWN and OTHER are ignored. Never use a guess or fallback to decide FOCUSGUARD.
-6. Anti-cloning has no UI toggle.
-7. Unblock, limit change or protection disable requires an active challenge.
+## Protected invariants & hard rules (never break)
+- **Never touch without explicit OK:** `LauncherEventHandler`, `LauncherTargetResolver`, `LauncherPopupDetector`, `BlockOverlayManager` window type (`TYPE_ACCESSIBILITY_OVERLAY`), `AndroidManifest.xml`, `build.gradle.kts`, ProGuard rules, Firebase config.
+- **Navigation invariant:** App blocks & confirmed FocusGuard launcher protection use `BACK -> overlay -> HOME` (no auto `HOME` on countdown dismiss; "Leave this app" is separate). Settings/installer tamper uses `BACK -> HOME -> delayed-overlay`. Deep Focus kiosk must NOT send `HOME`.
+- **Event safety:** First check skips `com.focusguard.app`. Launcher classifies `FOCUSGUARD / OTHER / UNKNOWN` and ignores `OTHER`/`UNKNOWN` (never fallback-guess `FOCUSGUARD`). Anti-cloning has no UI toggle. Unblock/limit/disable requires an active challenge.
+- **Safety & Privacy:** No `lockNow()`, no Recovery Mode, no BootCover. Emergency numbers (`112`/`100`) and authorized exit paths must always work. Never store, log (`FG:*`), or upload raw typed text, URLs, passcodes, or secrets; strip debug logs in release and keep `FLAG_SECURE`. Never copy another app's assets/text.
 
-## Never touch without explicit permission
-- LauncherEventHandler, LauncherTargetResolver, LauncherPopupDetector (just fixed, test-verified)
-- BlockOverlayManager window type (TYPE_ACCESSIBILITY_OVERLAY)
-- AndroidManifest.xml, build.gradle.kts, ProGuard rules, Firebase config
-
-## Verification & Device Test Matrix
-Changes to service, launcher, overlay or handlers need verification before commit:
-long-press FocusGuard -> overlay shows; long-press another app -> normal menu, no overlay; Settings App Info & uninstall protection work cleanly.
-
-| Platform / OEM Skin | Status | Notes |
-|---|---|---|
-| Pixel / Stock AOSP | Not tested on real device yet | Uses generic Intent & standard AOSP Settings fallback |
-| Samsung One UI | Not tested on real device yet | Device Care / Smart Manager & One UI App Info |
-| Xiaomi HyperOS / MIUI | Not tested on real device yet | Security Center Autostart & Battery Saver |
-| Oppo / Realme ColorOS | Not tested on real device yet | ColorOS / Oplus SafeCenter startup & battery |
-| Vivo FuntouchOS / OriginOS | Previously tested on Vivo V2355 (prior builds; re-test after OEM compatibility refactor) | iManager / PermissionManager & launcher long-press |
-| OnePlus OxygenOS | Not tested on real device yet | OnePlus / Oplus auto-launch & battery optimization |
-| Motorola / Nothing / Huawei / Honor / Unknown | Not tested on real device yet | Falls back cleanly to standard Android Settings |
-
-## Logging tags
-FG:Service, FG:Launcher, FG:Settings, FG:Installer, FG:Keys, FG:TargetApp, FG:Reels, FG:Keywords, FG:Mindful, FG:Commitment, FGBlockOverlay.
+## Testing, permissions & report
+- Build: `.\gradlew.bat assembleDebug "-Psupport.master.secret=dev_placeholder"` (never commit real secrets; quotes needed in PowerShell). Install: `adb install -r -d`.
+- Gates (`/run-gates`): `scripts\protection_audit.ps1` and `scripts\feature_audit.ps1` (5 runs smoke), then `.\gradlew.bat testDebugUnitTest lintDebug --no-daemon`.
+- Never run `uiautomator dump` while measuring guards (use `screencap`, `dumpsys`, `logcat`). Run canary before every measured batch.
+- Mark results `PASS / FAIL / WEAK / FALSE-POSITIVE / UNTESTED` (never claim `PASS` unrun). Max 2 fix loops, then stop and report evidence. Never claim "unbypassable".
+- Pre-authorized adb: `install -r -d`, `am start`, `input`, `screencap`, `logcat`, `dumpsys`, rebinding FocusGuard a11y service. Needs OK: `pm clear`, uninstalling apps, factory reset, changing date/time, other apps' data.
+- Report (max 12 lines + before/after table): what changed | files touched (line counts) | behavior changed: yes/no | gate scores | test+lint numbers | untested items | manual steps (one numbered list).

@@ -1,5 +1,6 @@
 package com.focusguard.app.overlay.manager
 
+import android.util.Log
 import android.view.View
 import androidx.compose.ui.platform.ComposeView
 import com.focusguard.app.utils.ServiceLifecycleOwner
@@ -29,6 +30,8 @@ internal class OverlayMountSession(
     @Volatile
     var safetyTimeoutRunnable: Runnable? = null
 
+    @Volatile var onMindfulExit: (() -> Unit)? = null
+
     private val attachedFired = AtomicBoolean(false)
     private val dismissedFired = AtomicBoolean(false)
     private val lifecycleStopped = AtomicBoolean(false)
@@ -46,14 +49,16 @@ internal class OverlayMountSession(
             view = null
             try {
                 (attachedView as? ComposeView)?.disposeComposition()
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                Log.w("FGBlockOverlay", "Composition disposal failed: ${error.javaClass.simpleName}")
             }
             removeFromWindow(attachedView)
         }
         if (lifecycleStopped.compareAndSet(false, true)) {
             try {
                 lifecycleOwner.stop()
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                Log.w("FGBlockOverlay", "Overlay lifecycle stop failed: ${error.javaClass.simpleName}")
             }
         }
     }
