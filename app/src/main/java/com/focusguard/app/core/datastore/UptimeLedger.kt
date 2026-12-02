@@ -105,6 +105,21 @@ class UptimeLedger @Inject constructor(
     }
 
     /**
+     * Returns [currentUptimeMs] and forces an immediate DE storage checkpoint so a newly queued
+     * delay request cannot outrun its persisted anchor if the device reboots seconds later.
+     */
+    fun checkpointUptimeMs(): Long = synchronized(this) {
+        val total = currentUptimeMs()
+        val realtime = SystemClock.elapsedRealtime()
+        val boot = bootId(System.currentTimeMillis(), realtime)
+        totalMs.set(maxOf(total, totalMs.get()))
+        anchorRealtimeMs.set(realtime)
+        anchorBootIdMs.set(boot)
+        persistLedger()
+        total
+    }
+
+    /**
      * Called when a timed lock starts: pins the ledger value the countdown must run past.
      * Survives reboot because it lands in device-protected storage.
      */

@@ -15,7 +15,7 @@ class DatabaseMigrationsTest {
     @Test
     fun testAllMigrationsCountAndVersions() {
         val migrations = DatabaseMigrations.ALL_MIGRATIONS
-        assertEquals(7, migrations.size)
+        assertEquals(8, migrations.size)
         assertEquals(1, migrations[0].startVersion)
         assertEquals(2, migrations[0].endVersion)
         assertEquals(2, migrations[1].startVersion)
@@ -30,6 +30,8 @@ class DatabaseMigrationsTest {
         assertEquals(7, migrations[5].endVersion)
         assertEquals(7, migrations[6].startVersion)
         assertEquals(8, migrations[6].endVersion)
+        assertEquals(8, migrations[7].startVersion)
+        assertEquals(9, migrations[7].endVersion)
     }
 
     @Test
@@ -60,5 +62,7 @@ class DatabaseMigrationsTest {
         assertTrue(executedSql.any { it.contains("CREATE TABLE IF NOT EXISTS `mindful_apps`") })
         assertTrue(executedSql.any { it == "DROP TABLE IF EXISTS `mindful_intent_logs`" })
         assertTrue(executedSql.any { it.contains("ALTER TABLE `blocked_apps` ADD COLUMN") })
+        assertTrue(executedSql.any { it.contains("ALTER TABLE `pending_changes` ADD COLUMN `requestedAtUptimeMs`") })
+        assertTrue(executedSql.any { it.contains("ALTER TABLE `pending_changes` ADD COLUMN `requiredDelayMs`") })
     }
 }
