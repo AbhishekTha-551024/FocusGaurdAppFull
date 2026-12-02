@@ -10,6 +10,7 @@ import com.focusguard.app.BuildConfig
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.utils.OemScanWindowPolicy
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 private const val TAG = "FocusGuardService"
@@ -33,25 +34,49 @@ internal class AccessibilityServiceLifecycle(
         if (BuildConfig.DEBUG) {
             Log.i("FG:Boot", "onServiceConnected start t=${SystemClock.elapsedRealtime()}")
         }
-        com.focusguard.app.service.utils.FgDiagnostics.logLifecycleEvent(
-            service, "onServiceConnected", deps.globalActionGate.lastNavigationSentElapsed
-        )
+        // ── PHASE 1: Guards-ready work FIRST (zero blocking IPC or Room/DataStore) ──
         FocusGuardAccessibilityService.bindInstance(service)
+        deps.overlayManager.setServiceContext(service)
         deps.startupReadiness.beginAccessibilityConnection()
-        Log.i(TAG, "AccessibilityService connected.")
-        val now = android.os.SystemClock.elapsedRealtime()
+        deps.deviceAdminManager.preWarmFromDeCache()
+        loadDirectBootDeCaches()
+        deps.rulesSnapshotSynchronizer.preloadFromDeCache(markReady = true)
+        applyServiceInfo()
+
+        val now = SystemClock.elapsedRealtime()
         val elapsedSinceLastAlive = if (runtime.timestamps.lastAliveTimestamp > 0L) now - runtime.timestamps.lastAliveTimestamp else 0L
         val isUnexpectedRestart = elapsedSinceLastAlive in 1..45_000L
         val eventType = if (isUnexpectedRestart) EventType.SERVICE_RESTARTED_UNEXPECTEDLY else EventType.SERVICE_CONNECTED
         val lastPkg = runtime.foregroundSessionTracker.currentPackage ?: "unknown"
+        runtime.timestamps.lastAliveTimestamp = now
+
+        // ── PHASE 2: Observers, loops, diagnostics, and sweeps AFTER guards-ready ─
+        com.focusguard.app.service.utils.FgDiagnostics.logLifecycleEvent(
+            service, "onServiceConnected", deps.globalActionGate.lastNavigationSentElapsed
+        )
+        Log.i(TAG, "AccessibilityService connected.")
         runtime.scope.launch {
             deps.repository.logEvent(
                 eventType,
                 "Service connected. Elapsed: ${elapsedSinceLastAlive}ms | LastFgPkg: $lastPkg"
             )
         }
-        runtime.timestamps.lastAliveTimestamp = now
-        deps.overlayManager.setServiceContext(service)
+
+        deps.serviceReceiverManager.registerEarlyReceivers(service)
+        deps.serviceReceiverManager.registerNewAppReceiver(service)
+
+        // Reconcile Device Admin cache off the main thread and refresh every 30s
+        deps.deviceAdminManager.startPeriodicRefresh(runtime.scope)
+        val isDirectBoot = com.focusguard.app.utils.AccessibilityStatusChecker.isDirectBootLocked(service)
+        if (isDirectBoot) {
+            Log.i(TAG, "Direct Boot detected during onServiceConnected -- DE guards active; deferring CE observers.")
+            deps.serviceReceiverManager.registerUserUnlockedReceiver(service) {
+                initCeStorageAndObservers()
+            }
+        } else {
+            initCeStorageAndObservers()
+        }
+
         // ── SETTINGS COOLDOWN: ONLY FOR CONNECTS THAT CAN BE MID-SCAN ───────
         // On an OEM-forced connect (or a manual re-enable while the user is still on the
         // Accessibility screen) the service reconnects while that Settings window is still up.
@@ -79,42 +104,6 @@ internal class AccessibilityServiceLifecycle(
             Log.i(TAG, "onServiceConnected: post-connect blindfold skipped (fg=$foregroundPackage is not a Settings/OEM screen)")
         }
 
-        deps.serviceReceiverManager.registerEarlyReceivers(service)
-
-        // Pre-populate device admin cache and start 30s background refresh (AGENTS Rule 5)
-        deps.deviceAdminManager.startPeriodicRefresh(runtime.scope)
-        val isDirectBoot = com.focusguard.app.utils.AccessibilityStatusChecker.isDirectBootLocked(service)
-        if (isDirectBoot) {
-            Log.i(TAG, "Direct Boot detected during onServiceConnected -- loading caches from DE storage.")
-            loadDirectBootDeCaches()
-            deps.serviceReceiverManager.registerUserUnlockedReceiver(service) {
-                initCeStorageAndObservers()
-            }
-        } else {
-            initCeStorageAndObservers()
-        }
-
-        val info = AccessibilityServiceInfo().apply {
-            eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
-                    AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or
-                    AccessibilityEvent.TYPE_VIEW_CLICKED or
-                    AccessibilityEvent.TYPE_VIEW_LONG_CLICKED or
-                    AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED or
-                    // SECURITY FIX (AGENTS Rule 8): TYPE_WINDOWS_CHANGED is required so that
-                    // MultiWindowGuard.checkAndInterceptMultiWindow() actually receives split-screen
-                    // and PiP window events. Without this flag the OS never delivers these events
-                    // and the entire multi-window block path is silently bypassed.
-                    AccessibilityEvent.TYPE_WINDOWS_CHANGED
-            feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
-            flags = AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
-                    AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
-            notificationTimeout =
-                com.focusguard.app.core.common.constants.Timings.A11Y_EVENT_BATCH_WINDOW_MS
-        }
-        service.serviceInfo = info
-
-        deps.serviceReceiverManager.registerNewAppReceiver(service)
-
         // SWEEP ON RECONNECT: Delayed by 3s on every connect.
         // Live events arrive within < 100ms -- the OEM scan window keeps their response safe.
         // Sweep runs at 3s to catch any blocked app that was open BEFORE the service started.
@@ -122,6 +111,27 @@ internal class AccessibilityServiceLifecycle(
         if (BuildConfig.DEBUG) {
             Log.i("FG:Boot", "onServiceConnected end t=${SystemClock.elapsedRealtime()}")
         }
+    }
+
+    private fun applyServiceInfo() {
+        val info = AccessibilityServiceInfo().apply {
+            eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
+                AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or
+                AccessibilityEvent.TYPE_VIEW_CLICKED or
+                AccessibilityEvent.TYPE_VIEW_LONG_CLICKED or
+                AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED or
+                // SECURITY FIX (AGENTS Rule 8): TYPE_WINDOWS_CHANGED is required so that
+                // MultiWindowGuard.checkAndInterceptMultiWindow() actually receives split-screen
+                // and PiP window events. Without this flag the OS never delivers these events
+                // and the entire multi-window block path is silently bypassed.
+                AccessibilityEvent.TYPE_WINDOWS_CHANGED
+            feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
+            flags = AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
+                AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+            notificationTimeout =
+                com.focusguard.app.core.common.constants.Timings.A11Y_EVENT_BATCH_WINDOW_MS
+        }
+        service.serviceInfo = info
     }
 
     /**
@@ -170,8 +180,10 @@ internal class AccessibilityServiceLifecycle(
             }
         }
 
-        // Eagerly refresh exceeded time limits cache
-        deps.repository.refreshExceededTimeLimits()
+        // Refresh exceeded time limits off the main thread to avoid blocking UsageStats IPC
+        runtime.scope.launch(Dispatchers.IO) {
+            deps.repository.refreshExceededTimeLimits()
+        }
 
         // Immediately synchronize in-memory blocked keywords
         val fastKeywords = deps.repository.getFastBlockedKeywords()

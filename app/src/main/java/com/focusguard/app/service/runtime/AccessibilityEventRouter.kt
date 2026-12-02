@@ -85,7 +85,8 @@ internal class AccessibilityEventRouter(
                     nowRealtime = SystemClock.elapsedRealtime(),
                     protectionWanted = isDeviceAdminMw && isUninstallProtectionOnMw,
                     isDeviceAdminCurrentlyActive = isDeviceAdminMw,
-                    isOnboardingDone = runtime.deps.repository.isFastOnboardingComplete()
+                    isOnboardingDone = runtime.deps.rulesSnapshotHolder.current.isOnboardingComplete ||
+                        runtime.deps.repository.isFastOnboardingComplete()
                 )
             ) return
             if (rawPkg.isBlank()) return
@@ -146,7 +147,8 @@ internal class AccessibilityEventRouter(
 
         // ── PROTECTION STATE RESOLUTION (<0.001ms cached atomic lookup) ───────
         val isUninstallProtectionOn = runtime.deps.repository.isFastUninstallProtectionEnabled()
-        val isOnboardingDone = runtime.deps.repository.isFastOnboardingComplete()
+        val isOnboardingDone = runtime.deps.rulesSnapshotHolder.current.isOnboardingComplete ||
+            runtime.deps.repository.isFastOnboardingComplete()
         val isDeviceAdminCurrentlyActive = service.isDeviceAdminActive()
         val protectionWanted = isDeviceAdminCurrentlyActive && isUninstallProtectionOn
 

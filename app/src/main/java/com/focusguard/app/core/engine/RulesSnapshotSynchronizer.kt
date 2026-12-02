@@ -7,12 +7,15 @@ import android.util.Log
 import com.focusguard.app.BuildConfig
 import com.focusguard.app.blockers.SessionBlockManager
 import com.focusguard.app.core.database.dao.MindfulDao
+import com.focusguard.app.core.datastore.DirectBootStorage
 import com.focusguard.app.core.datastore.FocusGuardPreferences
-import com.focusguard.app.core.startup.ProtectionStartupReadiness
 import com.focusguard.app.core.model.RulesSnapshot
+import com.focusguard.app.core.startup.CeStorageGate
+import com.focusguard.app.core.startup.ProtectionStartupReadiness
 import com.focusguard.app.data.repository.FocusGuardRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -32,22 +35,45 @@ class RulesSnapshotSynchronizer @Inject constructor(
     private val mindfulDao: MindfulDao,
     private val preferences: FocusGuardPreferences,
     private val sessionBlockManager: SessionBlockManager,
+    private val ceStorageGate: CeStorageGate,
     private val startupReadiness: ProtectionStartupReadiness
 ) {
+    private var syncJob: Job? = null
+
+    /**
+     * Synchronously pre-loads DE/fast-read protection state into [RulesSnapshotHolder] and marks
+     * [ProtectionStartupReadiness] ready before CE collectors or accessibility events run.
+     */
+    fun preloadFromDeCache(markReady: Boolean = true) {
+        loadDirectBootCache()
+        if (markReady) {
+            val wasReady = startupReadiness.isReady()
+            startupReadiness.markRulesSnapshotReady()
+            if (BuildConfig.DEBUG && !wasReady && startupReadiness.isReady()) {
+                Log.i("FG:Boot", "first guard-ready t=${SystemClock.elapsedRealtime()}")
+            }
+        }
+    }
 
     fun start(scope: CoroutineScope) {
-        // Step 1: Pre-load Direct Boot (DE) cache immediately so zero gaps exist before CE unlocks
-        loadDirectBootCache()
+        preloadFromDeCache(markReady = true)
 
-        // Step 2: Combine all Room & DataStore flows into a single unified RulesSnapshot stream
-        scope.launch {
+        syncJob?.cancel()
+        syncJob = scope.launch {
+            ceStorageGate.awaitUnlocked()
+            val settingsWithOnboarding = combine(
+                preferences.settingsSnapshot,
+                preferences.isOnboardingComplete
+            ) { settings, onboardingComplete ->
+                settings to onboardingComplete
+            }
             combine(
                 repository.blockedApps,
                 repository.blockedKeywordsSet,
                 mindfulDao.getAllMindfulApps(),
-                preferences.settingsSnapshot,
+                settingsWithOnboarding,
                 sessionBlockManager.sessionStateFlow
-            ) { blockedApps, keywords, mindfulApps, settings, sessionState ->
+            ) { blockedApps, keywords, mindfulApps, (settings, onboardingComplete), sessionState ->
                 val blockedPkgSet = HashSet<String>(blockedApps.size * 2)
                 for (app in blockedApps) {
                     blockedPkgSet.add(app.packageName.lowercase())
@@ -65,6 +91,7 @@ class RulesSnapshotSynchronizer @Inject constructor(
                     blockedKeywords = keywords,
                     mindfulPackages = mindfulPkgSet,
                     isUninstallProtectionEnabled = settings.isUninstallProtectionEnabled,
+                    isOnboardingComplete = onboardingComplete,
                     isShortsBlockingEnabled = settings.isShortsReelsBlockEnabled || settings.isYouTubeShortsBlockEnabled,
                     isReelsBlockingEnabled = settings.isShortsReelsBlockEnabled || settings.isInstagramReelsBlockEnabled || settings.isFacebookReelsBlockEnabled,
                     isIncognitoBlockingEnabled = settings.isIncognitoBlockEnabled,
@@ -93,10 +120,15 @@ class RulesSnapshotSynchronizer @Inject constructor(
     private fun loadDirectBootCache() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             try {
-                val deContext = context.createDeviceProtectedStorageContext()
-                val dePrefs = deContext.getSharedPreferences("focusguard_de_cache", Context.MODE_PRIVATE)
+                val dePrefs = DirectBootStorage.deCache(context)
+                val readPrefs = DirectBootStorage.readCache(context)
                 val deBlocked = dePrefs.getStringSet("blocked_packages", emptySet()) ?: emptySet()
                 val isDeProtected = dePrefs.getBoolean("uninstall_protection_enabled", false)
+                val isOnboardingDone =
+                    readPrefs.getBoolean("onboarding_complete", false) ||
+                        dePrefs.getBoolean("onboarding_complete", false)
+                val isDeepFocusActive = sessionBlockManager.isSessionCurrentlyActive()
+                val suitcase = sessionBlockManager.suitcasePackages.toSet()
 
                 val blockedSet = HashSet<String>(deBlocked.size * 2)
                 for (pkg in deBlocked) {
@@ -107,7 +139,10 @@ class RulesSnapshotSynchronizer @Inject constructor(
                 snapshotHolder.update { current ->
                     current.copy(
                         blockedPackages = blockedSet,
-                        isUninstallProtectionEnabled = isDeProtected
+                        isUninstallProtectionEnabled = isDeProtected,
+                        isOnboardingComplete = isOnboardingDone,
+                        isDeepFocusActive = isDeepFocusActive,
+                        deepFocusSuitcasePackages = suitcase
                     )
                 }
                 Log.i(TAG, "Direct Boot DE cache loaded into snapshot: ${blockedSet.size} packages")
