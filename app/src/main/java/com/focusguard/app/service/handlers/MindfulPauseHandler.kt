@@ -55,7 +55,7 @@ class MindfulPauseHandler @Inject constructor(
         val durationMinutes = mindfulRepository.configuredAllowanceMinutes(pkg)
         overlayManager.showMindfulPauseOverlay(
             appName = appLabel,
-            breathingDurationSeconds = 6,
+            breathingDurationSeconds = mindfulRepository.configuredBreathSeconds.value,
             allowanceMinutes = durationMinutes,
             onAllowanceGranted = {
                 mindfulRepository.grantAllowance(pkg, durationMinutes)

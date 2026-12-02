@@ -1,5 +1,7 @@
 package com.focusguard.app.core.datastore
 
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.AuthUser
 import com.focusguard.app.domain.model.CommitmentLockState
@@ -7,9 +9,15 @@ import com.focusguard.app.domain.model.DeepFocusClockSample
 import com.focusguard.app.domain.model.DeepFocusEvaluation
 import com.focusguard.app.domain.model.DeepFocusLedgerSnapshot
 import com.focusguard.app.domain.repository.LocalCommitmentStore
+import com.focusguard.app.domain.policy.MindfulTimingPolicy
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private val mindfulBreathKey = intPreferencesKey("mindful_breath_seconds")
 
 /**
  * Facade over the split preference files. It also *is* the [LocalCommitmentStore] the restore engine
@@ -24,6 +32,20 @@ class FocusGuardPreferences @Inject constructor(
     private val onboarding: OnboardingPreferences,
     private val session: SessionPreferences
 ) : LocalCommitmentStore {
+    val mindfulBreathSeconds: Flow<Int>
+        get() = core.dataStore.data.map { prefs ->
+            val stored = prefs[mindfulBreathKey] ?: MindfulTimingPolicy.DEFAULT_BREATH_SECONDS
+            MindfulTimingPolicy.coerceBreathSeconds(stored)
+        }.catch { error ->
+            if (error !is IOException) throw error
+            emit(MindfulTimingPolicy.DEFAULT_BREATH_SECONDS)
+        }
+
+    suspend fun setMindfulBreathSeconds(seconds: Int) {
+        require(MindfulTimingPolicy.isBreathSecondsValid(seconds))
+        core.dataStore.edit { it[mindfulBreathKey] = seconds }
+    }
+
     data class SettingsSnapshot(
         val challengeType: ChallengeType = ChallengeType.TYPING,
         val commitmentSentence: String = DEFAULT_COMMITMENT_SENTENCE,

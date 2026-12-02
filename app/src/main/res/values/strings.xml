@@ -515,4 +515,15 @@
     <string name="mindful_pause_skip">Skip breathing</string>
     <string name="mindful_pause_walk_away">Walk away</string>
     <string name="mindful_confirm_add_message">When you open %1$s, FocusGuard will show a breathing pause before you choose whether to continue.</string>
+    <string name="mindful_breath_duration">Deep breath duration</string>
+    <string name="mindful_breath_range">6 sec–5 min</string>
+    <string name="duration_value_seconds">%1$d sec</string>
+    <string name="duration_value_minutes">%1$d min</string>
+    <string name="duration_value_minutes_seconds">%1$d min %2$d sec</string>
+    <string name="duration_picker_back">Back</string>
+    <string name="duration_picker_decrease">Decrease duration by one</string>
+    <string name="duration_picker_increase">Increase duration by one</string>
+    <string name="duration_picker_saving">Saving…</string>
+    <string name="duration_picker_save">Save</string>
+    <string name="duration_picker_save_error">Couldn’t save the duration. Try again.</string>
 </resources>

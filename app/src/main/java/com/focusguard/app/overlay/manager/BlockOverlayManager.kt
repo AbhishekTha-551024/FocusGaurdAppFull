@@ -8,6 +8,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import com.focusguard.app.domain.policy.MindfulTimingPolicy
 import com.focusguard.app.domain.presenter.BlockReasonPresenter
 import com.focusguard.app.feature.settings.data.repository.DistractionFeedRepositoryImpl
 import com.focusguard.app.feature.settings.data.repository.OverlaySettingsRepositoryImpl
@@ -40,7 +41,6 @@ class BlockOverlayManager @Inject constructor(
     private var windowManager: WindowManager? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val sessionTracker = OverlaySessionTracker()
-
     @Volatile
     private var activeSession: OverlayMountSession? = null
 
@@ -203,7 +203,7 @@ class BlockOverlayManager @Inject constructor(
             )
             session.view = view
             attachOverlay(service, session, view)
-            if (_isShowing && sessionTracker.isCurrent(session.id)) scheduleSafetyTimeout(session, 180_000L, onWalkAway)
+            if (_isShowing && sessionTracker.isCurrent(session.id)) scheduleSafetyTimeout(session, MindfulTimingPolicy.watchdogMillis(breathingDurationSeconds), onWalkAway)
         }
         if (Looper.myLooper() == Looper.getMainLooper()) task.run() else mainHandler.post(task)
     }

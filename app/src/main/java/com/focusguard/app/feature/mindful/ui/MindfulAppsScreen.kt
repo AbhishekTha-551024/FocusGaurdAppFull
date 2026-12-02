@@ -10,6 +10,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.stringResource
+import com.focusguard.app.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,11 +35,27 @@ fun MindfulAppsScreen(
     onChallengeSuccess: (Context) -> Unit = {},
     onCancelChallenge: () -> Unit = {},
     onActivateChallenge: (ChallengeType, String) -> Unit = { _, _ -> },
-    onDismissAccountability: () -> Unit = {}
+    onDismissAccountability: () -> Unit = {},
+    onSaveDuration: suspend (MindfulDurationTarget, Int) -> Int? = { _, _ -> R.string.duration_picker_save_error }
 ) {
     val context = LocalContext.current
     var showPermissionsDialog by remember { mutableStateOf(false) }
     var showDisclosureDialog by remember { mutableStateOf(false) }
+
+    var editingBreath by rememberSaveable { mutableStateOf(false) }
+    if (editingBreath) {
+        MindfulDurationEditor(
+            target = MindfulDurationTarget.Breath,
+            initialValue = uiState.breathSeconds,
+            onBack = { editingBreath = false },
+            onSave = { value ->
+                onSaveDuration(MindfulDurationTarget.Breath, value).also { error ->
+                    if (error == null) editingBreath = false
+                }
+            }
+        )
+        return
+    }
 
     val permissionState = rememberOverlayAndAccessibilityPermissionState(context)
     val isAccessibilityEnabled = permissionState.isAccessibilityEnabled
@@ -49,6 +68,11 @@ fun MindfulAppsScreen(
             .padding(horizontal = 16.dp)
     ) {
         Spacer(Modifier.height(12.dp))
+        MindfulDurationRow(
+            title = stringResource(R.string.mindful_breath_duration),
+            value = formatMindfulBreathSeconds(uiState.breathSeconds),
+            onClick = { editingBreath = true }
+        )
         MindfulSearchField(
             query = uiState.searchQuery,
             onQueryChange = onSearchQueryChange

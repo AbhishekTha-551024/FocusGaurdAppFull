@@ -4,7 +4,10 @@ import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.ActiveChallengeState
 import com.focusguard.app.core.model.AppInfo
 
+import com.focusguard.app.domain.policy.MindfulTimingPolicy
+
 data class MindfulAppsUiState(
+    val breathSeconds: Int = MindfulTimingPolicy.DEFAULT_BREATH_SECONDS,
     val isLoading: Boolean = false,
     val searchQuery: String = "",
     val mindfulApps: List<AppInfo> = emptyList(),

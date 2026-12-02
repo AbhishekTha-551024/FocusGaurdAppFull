@@ -1,5 +1,6 @@
 package com.focusguard.app.overlay.mindful
 
+import android.os.SystemClock
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -22,6 +23,7 @@ import com.focusguard.app.R
 import com.focusguard.app.core.designsystem.motion.FocusMotion
 import com.focusguard.app.core.designsystem.motion.rememberReducedMotion
 import com.focusguard.app.core.designsystem.theme.FocusTheme
+import com.focusguard.app.domain.policy.MindfulTimingPolicy
 import kotlinx.coroutines.delay
 
 @Composable
@@ -39,9 +41,12 @@ fun MindfulBreathingContent(
     var remaining by remember { mutableIntStateOf(breathingDurationSeconds) }
     val ready = remaining == 0
     LaunchedEffect(ready) {
-        while (remaining > 0) {
-            delay(1_000)
-            remaining--
+        if (!ready) {
+            val deadline = MindfulTimingPolicy.breathDeadline(SystemClock.elapsedRealtime(), breathingDurationSeconds)
+            while (remaining > 0) {
+                delay(MindfulTimingPolicy.millisUntilBreathTick(deadline, SystemClock.elapsedRealtime()))
+                remaining = MindfulTimingPolicy.remainingBreathSeconds(deadline, SystemClock.elapsedRealtime())
+            }
         }
     }
 

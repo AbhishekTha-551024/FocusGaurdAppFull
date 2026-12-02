@@ -4,14 +4,21 @@ import android.os.SystemClock
 import android.util.Log
 import com.focusguard.app.core.database.dao.MindfulDao
 import com.focusguard.app.core.database.entity.MindfulAppEntity
+import com.focusguard.app.core.datastore.FocusGuardPreferences
 import com.focusguard.app.core.startup.CeStorageGate
+import com.focusguard.app.domain.policy.MindfulTimingPolicy
 import com.focusguard.app.feature.mindful.domain.model.MindfulAllowancePolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,17 +28,26 @@ private const val TAG = "MindfulRepo"
 @Singleton
 class MindfulRepository @Inject constructor(
     private val mindfulDao: MindfulDao,
-    private val ceStorageGate: CeStorageGate
+    private val ceStorageGate: CeStorageGate,
+    private val prefs: FocusGuardPreferences
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // ── Zero-Latency RAM Caches (<0.01ms Fast Path) ─────────────────────────
     @Volatile private var configuredAllowances: Map<String, Int> = emptyMap()
+    private val breathWriteMutex = Mutex()
+    private val breathSeconds = MutableStateFlow(MindfulTimingPolicy.DEFAULT_BREATH_SECONDS)
+    val configuredBreathSeconds = breathSeconds.asStateFlow()
+
     private val activeAllowanceTokens = ConcurrentHashMap<String, Long>()
 
     val allMindfulApps: Flow<List<MindfulAppEntity>> = mindfulDao.getAllMindfulApps()
 
     init {
+        scope.launch {
+            ceStorageGate.awaitUnlocked()
+            breathWriteMutex.withLock { breathSeconds.value = prefs.mindfulBreathSeconds.first() }
+        }
         // Continuously synchronize RAM cache from Room Database in real-time
         scope.launch {
             ceStorageGate.awaitUnlocked()
@@ -50,7 +66,14 @@ class MindfulRepository @Inject constructor(
     }
 
     fun configuredAllowanceMinutes(packageName: String): Int =
-        configuredAllowances[packageName] ?: 5
+        MindfulTimingPolicy.coerceAllowanceMinutes(
+            configuredAllowances[packageName] ?: MindfulTimingPolicy.DEFAULT_ALLOWANCE_MINUTES
+        )
+
+    suspend fun saveBreathSeconds(seconds: Int) = breathWriteMutex.withLock {
+        prefs.setMindfulBreathSeconds(seconds)
+        breathSeconds.value = seconds
+    }
 
     /**
      * Checks if the package has an active, unexpired allowance token.
