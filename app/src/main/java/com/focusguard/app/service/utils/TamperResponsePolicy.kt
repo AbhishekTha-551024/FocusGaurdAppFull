@@ -9,6 +9,12 @@ enum class TamperResponse {
     SILENT
 }
 
+enum class TamperCooldownDecision {
+    PROCEED,
+    SKIP_IN_FLIGHT,
+    SKIP_COOLDOWN
+}
+
 /**
  * Pure decision table determining how FocusGuard responds to a tamper [BlockReason].
  * Executed only by [com.focusguard.app.service.handlers.TamperResponseHandler].
@@ -24,6 +30,22 @@ object TamperResponsePolicy {
     /** Settings guard screens pop one back-stack level first so reopening Settings lands on the list. */
     fun shouldPopBeforeHome(pkg: String): Boolean =
         PackageClassifier.isSettingsPackage(pkg.trim().lowercase())
+
+    /** Enforces an in-flight lock and bounded cooldown across rapid window/content bursts. */
+    fun evaluateTamperEntry(
+        isInFlight: Boolean,
+        lastTamperElapsed: Long,
+        nowElapsed: Long,
+        cooldownMs: Long = Timings.SETTINGS_TAMPER_COOLDOWN_MS
+    ): TamperCooldownDecision {
+        if (isInFlight) return TamperCooldownDecision.SKIP_IN_FLIGHT
+        if (lastTamperElapsed >= 0L && nowElapsed >= lastTamperElapsed) {
+            if (nowElapsed - lastTamperElapsed < cooldownMs) {
+                return TamperCooldownDecision.SKIP_COOLDOWN
+            }
+        }
+        return TamperCooldownDecision.PROCEED
+    }
 
     fun decide(
         isOemScanWindowActive: Boolean,

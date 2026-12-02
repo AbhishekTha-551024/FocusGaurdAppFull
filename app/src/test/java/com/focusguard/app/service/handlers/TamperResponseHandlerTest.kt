@@ -6,6 +6,7 @@ import com.focusguard.app.domain.model.*
 import com.focusguard.app.service.utils.TamperResponse
 import com.focusguard.app.service.utils.TamperResponsePolicy
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -21,6 +22,81 @@ class TamperResponseHandlerTest {
 
     private val settingsApp = TriggerAppInfo("com.android.settings", "Settings")
     private val installerApp = TriggerAppInfo("com.google.android.packageinstaller", "Package Installer")
+
+    private class Harness(
+        val scope: TestScope,
+        private val homeSucceeds: Boolean = true,
+        private val throwOnHaptic: Boolean = false,
+        private val throwOnOverlay: Boolean = false
+    ) {
+        val events = mutableListOf<String>()
+        val loggedEvents = mutableListOf<String>()
+        val loggedErrors = mutableListOf<String>()
+        var activeJob: Job? = null
+        var lastTamperElapsed: Long = -1L
+
+        val handler = TamperResponseHandler(
+            nowElapsed = { scope.testScheduler.currentTime },
+            nowUptime = { scope.testScheduler.currentTime },
+            logInfo = {},
+            logWarn = {},
+            logError = { msg, _ -> loggedErrors += msg },
+            logTamperEvent = { loggedEvents += it }
+        )
+
+        fun dispatch(reason: BlockReason, includeCooldownState: Boolean = true): Job? {
+            val now = { scope.testScheduler.currentTime }
+            val launched = handler.handleSecurityTamper(
+                reason = reason,
+                toastMessage = "Protected",
+                isOemScanWindowActive = { false },
+                onUpdateLastBlockTimestamp = {},
+                triggerBlockHaptic = {
+                    if (throwOnHaptic) throw IllegalStateException("vibrator busy")
+                    events += "HAPTIC@${now()}"
+                },
+                showHudToast = {},
+                sendGlobalAction = { action ->
+                    when (action) {
+                        AccessibilityService.GLOBAL_ACTION_BACK -> {
+                            events += "BACK@${now()}"
+                            true
+                        }
+                        AccessibilityService.GLOBAL_ACTION_HOME -> {
+                            events += if (homeSucceeds) "HOME@${now()}" else "HOME_DENIED@${now()}"
+                            homeSucceeds
+                        }
+                        else -> false
+                    }
+                },
+                launchHomeIntent = { events += "HOME_INTENT@${now()}" },
+                onTriggerBlockWithHomeAlreadySent = {
+                    if (throwOnOverlay) throw RuntimeException("WindowManager BadTokenException")
+                    events += "OVERLAY@${now()}"
+                },
+                scope = scope,
+                isTamperInFlight = if (includeCooldownState) ({ activeJob?.isActive == true }) else ({ false }),
+                lastTamperElapsed = if (includeCooldownState) ({ lastTamperElapsed }) else ({ -1L }),
+                onMarkTamperStarted = if (includeCooldownState) ({ lastTamperElapsed = it }) else ({})
+            )
+            if (includeCooldownState && launched != null) {
+                activeJob = launched
+                launched.invokeOnCompletion { if (activeJob === launched) activeJob = null }
+            }
+            return launched
+        }
+    }
+
+    private fun TestScope.newHarness(
+        homeSucceeds: Boolean = true,
+        throwOnHaptic: Boolean = false,
+        throwOnOverlay: Boolean = false
+    ) = Harness(
+        scope = TestScope(StandardTestDispatcher(testScheduler)),
+        homeSucceeds = homeSucceeds,
+        throwOnHaptic = throwOnHaptic,
+        throwOnOverlay = throwOnOverlay
+    )
 
     @Test
     fun exemptReasonsIncludeDeviceAdminHideAppsUninstallAndA11yDetail() {
@@ -50,144 +126,93 @@ class TamperResponseHandlerTest {
 
     @Test
     fun settingsTamper_sendsBackImmediately_thenHomeAfter120ms_thenOverlayAfter150ms() = runTest {
-        val events = mutableListOf<String>()
-        val loggedEvents = mutableListOf<String>()
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val serviceScope = TestScope(dispatcher)
-        val handler = TamperResponseHandler(
-            nowElapsed = { testScheduler.currentTime },
-            nowUptime = { testScheduler.currentTime },
-            logInfo = {},
-            logWarn = {},
-            logError = { _, _ -> },
-            logTamperEvent = { loggedEvents += it }
-        )
+        val h = newHarness()
+        h.dispatch(BlockReason.DeviceAdminDeactivation(settingsApp, deactivateClicked = false))
 
-        val reason = BlockReason.DeviceAdminDeactivation(settingsApp, deactivateClicked = false)
-        handler.handleSecurityTamper(
-            reason = reason,
-            toastMessage = "Protected",
-            isOemScanWindowActive = { false },
-            onUpdateLastBlockTimestamp = { events += "stamp@$it" },
-            triggerBlockHaptic = { events += "haptic@${testScheduler.currentTime}" },
-            showHudToast = { msg -> events += "toast:$msg@${testScheduler.currentTime}" },
-            sendGlobalAction = { action ->
-                val label = when (action) {
-                    AccessibilityService.GLOBAL_ACTION_BACK -> "BACK"
-                    AccessibilityService.GLOBAL_ACTION_HOME -> "HOME"
-                    else -> "ACTION_$action"
-                }
-                events += "$label@${testScheduler.currentTime}"
-                true
-            },
-            launchHomeIntent = { events += "HOME_INTENT@${testScheduler.currentTime}" },
-            onTriggerBlockWithHomeAlreadySent = { events += "OVERLAY@${testScheduler.currentTime}" },
-            scope = serviceScope
-        )
+        assertTrue(h.events.contains("BACK@0"))
+        assertFalse(h.events.any { it.startsWith("HOME@") || it.startsWith("OVERLAY@") })
 
-        // Synchronously: BACK ran at t=0; neither HOME nor OVERLAY has fired yet
-        assertTrue(events.contains("BACK@0"))
-        assertFalse(events.any { it.startsWith("HOME@") || it.startsWith("OVERLAY@") })
+        h.scope.advanceTimeBy(Timings.SETTINGS_TAMPER_BACK_TO_HOME_DELAY_MS - 1)
+        h.scope.runCurrent()
+        assertFalse(h.events.any { it.startsWith("HOME@") })
 
-        // Right before 120ms delay expires: still waiting
-        serviceScope.advanceTimeBy(Timings.SETTINGS_TAMPER_BACK_TO_HOME_DELAY_MS - 1)
-        serviceScope.runCurrent()
-        assertFalse(events.any { it.startsWith("HOME@") })
+        h.scope.advanceTimeBy(1L)
+        h.scope.runCurrent()
+        assertTrue(h.events.contains("HOME@120"))
+        assertFalse(h.events.any { it.startsWith("HOME_INTENT@") || it.startsWith("OVERLAY@") })
 
-        // At 120ms: HOME fires (no redundant fallback intent when HOME succeeded); overlay waits 150ms
-        serviceScope.advanceTimeBy(1L)
-        serviceScope.runCurrent()
-        assertTrue(events.contains("HOME@120"))
-        assertFalse(events.any { it.startsWith("HOME_INTENT@") })
-        assertFalse(events.any { it.startsWith("OVERLAY@") })
-
-        // At 120 + 150 = 270ms: overlay mounts cleanly once
-        serviceScope.advanceTimeBy(Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS)
-        serviceScope.runCurrent()
-        assertTrue(events.contains("OVERLAY@270"))
-        assertEquals(1, events.count { it.startsWith("OVERLAY@") })
-        assertEquals(1, loggedEvents.size)
+        h.scope.advanceTimeBy(Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS)
+        h.scope.runCurrent()
+        assertTrue(h.events.contains("OVERLAY@270"))
+        assertEquals(1, h.events.count { it.startsWith("OVERLAY@") })
+        assertEquals(1, h.loggedEvents.size)
     }
 
     @Test
     fun settingsTamper_dispatchesFallbackHomeIntent_onlyWhenGlobalHomeRefused() = runTest {
-        val events = mutableListOf<String>()
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val serviceScope = TestScope(dispatcher)
-        val handler = TamperResponseHandler(
-            nowElapsed = { testScheduler.currentTime },
-            nowUptime = { testScheduler.currentTime },
-            logInfo = {},
-            logWarn = {},
-            logError = { _, _ -> },
-            logTamperEvent = {}
-        )
+        val h = newHarness(homeSucceeds = false)
+        h.dispatch(BlockReason.AccessibilityDisableAttempt(settingsApp, AccessibilityTamperSurface.DETAIL_PAGE))
 
-        val reason = BlockReason.AccessibilityDisableAttempt(settingsApp, AccessibilityTamperSurface.DETAIL_PAGE)
-        handler.handleSecurityTamper(
-            reason = reason,
-            toastMessage = "Protected",
-            isOemScanWindowActive = { false },
-            onUpdateLastBlockTimestamp = {},
-            triggerBlockHaptic = {},
-            showHudToast = {},
-            sendGlobalAction = { action ->
-                when (action) {
-                    AccessibilityService.GLOBAL_ACTION_BACK -> {
-                        events += "BACK@${testScheduler.currentTime}"
-                        true
-                    }
-                    AccessibilityService.GLOBAL_ACTION_HOME -> {
-                        events += "HOME_DENIED@${testScheduler.currentTime}"
-                        false
-                    }
-                    else -> false
-                }
-            },
-            launchHomeIntent = { events += "HOME_INTENT@${testScheduler.currentTime}" },
-            onTriggerBlockWithHomeAlreadySent = { events += "OVERLAY@${testScheduler.currentTime}" },
-            scope = serviceScope
+        h.scope.advanceTimeBy(Timings.SETTINGS_TAMPER_BACK_TO_HOME_DELAY_MS + Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS)
+        h.scope.runCurrent()
+        assertEquals(
+            listOf("HAPTIC@0", "BACK@0", "HOME_DENIED@120", "HOME_INTENT@120", "OVERLAY@270"),
+            h.events
         )
-
-        serviceScope.advanceTimeBy(Timings.SETTINGS_TAMPER_BACK_TO_HOME_DELAY_MS + Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS)
-        serviceScope.runCurrent()
-        assertEquals(listOf("BACK@0", "HOME_DENIED@120", "HOME_INTENT@120", "OVERLAY@270"), events)
     }
 
     @Test
     fun cancelledJobDuringDelay_preventsStaleHomeAndOverlay() = runTest {
-        val events = mutableListOf<String>()
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val serviceScope = TestScope(dispatcher)
-        val handler = TamperResponseHandler(
-            nowElapsed = { testScheduler.currentTime },
-            nowUptime = { testScheduler.currentTime },
-            logInfo = {},
-            logWarn = {},
-            logError = { _, _ -> },
-            logTamperEvent = {}
-        )
+        val h = newHarness()
+        val job = h.dispatch(BlockReason.SettingsTamper.DateTimeSettingsBlocked(settingsApp), includeCooldownState = false)
 
-        val job = handler.handleSecurityTamper(
-            reason = BlockReason.SettingsTamper.DateTimeSettingsBlocked(settingsApp),
-            toastMessage = "Protected",
-            isOemScanWindowActive = { false },
-            onUpdateLastBlockTimestamp = {},
-            triggerBlockHaptic = {},
-            showHudToast = {},
-            sendGlobalAction = { action ->
-                events += if (action == AccessibilityService.GLOBAL_ACTION_BACK) "BACK" else "HOME"
-                true
-            },
-            launchHomeIntent = { events += "HOME_INTENT" },
-            onTriggerBlockWithHomeAlreadySent = { events += "OVERLAY" },
-            scope = serviceScope
-        )
-
-        serviceScope.advanceTimeBy(60L)
+        h.scope.advanceTimeBy(60L)
         job?.cancel()
-        serviceScope.advanceTimeBy(500L)
-        serviceScope.runCurrent()
-        assertEquals(listOf("BACK"), events)
+        h.scope.advanceTimeBy(500L)
+        h.scope.runCurrent()
+        assertEquals(listOf("HAPTIC@0", "BACK@0"), h.events)
+    }
+
+    @Test
+    fun settingsTamper_burstDuringInFlightOrCooldown600ms_skipsDuplicates_thenRetriggersAt600ms() = runTest {
+        val h = newHarness()
+        val reason = BlockReason.AccessibilityDisableAttempt(settingsApp, AccessibilityTamperSurface.DETAIL_PAGE)
+
+        assertTrue(h.dispatch(reason) != null)
+        assertTrue(h.events.contains("BACK@0"))
+
+        h.scope.advanceTimeBy(50L)
+        assertTrue(h.dispatch(reason) == null)
+
+        h.scope.advanceTimeBy(350L)
+        h.scope.runCurrent()
+        assertTrue(h.dispatch(reason) == null)
+        assertEquals(1, h.events.count { it.startsWith("BACK@") })
+        assertEquals(1, h.events.count { it.startsWith("HOME@") })
+        assertEquals(1, h.events.count { it.startsWith("OVERLAY@") })
+
+        h.scope.advanceTimeBy(200L)
+        assertTrue(h.dispatch(reason) != null)
+        h.scope.advanceTimeBy(Timings.SETTINGS_TAMPER_BACK_TO_HOME_DELAY_MS + Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS)
+        h.scope.runCurrent()
+
+        assertEquals(2, h.events.count { it.startsWith("BACK@") })
+        assertEquals(2, h.events.count { it.startsWith("HOME@") })
+        assertEquals(2, h.events.count { it.startsWith("OVERLAY@") })
+        assertEquals(2, h.loggedEvents.size)
+        assertTrue(h.events.containsAll(listOf("BACK@600", "HOME@720", "OVERLAY@870")))
+    }
+
+    @Test
+    fun settingsTamper_hapticAndOverlayExceptions_caughtWithoutCrashing() = runTest {
+        val h = newHarness(throwOnHaptic = true, throwOnOverlay = true)
+        h.dispatch(BlockReason.DeviceAdminDeactivation(settingsApp, deactivateClicked = true))
+
+        h.scope.advanceTimeBy(Timings.SETTINGS_TAMPER_BACK_TO_HOME_DELAY_MS + Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS)
+        h.scope.runCurrent()
+
+        assertEquals(listOf("BACK@0", "HOME@120"), h.events)
+        assertEquals(2, h.loggedErrors.size)
+        assertFalse(h.activeJob?.isActive == true)
     }
 }

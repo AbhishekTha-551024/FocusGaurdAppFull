@@ -46,7 +46,10 @@ internal class SecurityTamperDelegate(
             onTriggerBlockWithHomeAlreadySent = { blockReason ->
                 runtime.blockTrigger.triggerBlockWithHomeAlreadySent(blockReason)
             },
-            scope = runtime.scope
+            scope = runtime.scope,
+            isTamperInFlight = { pendingTamperJob?.isActive == true },
+            lastTamperElapsed = { runtime.timestamps.lastSecurityTamperElapsed },
+            onMarkTamperStarted = { runtime.timestamps.lastSecurityTamperElapsed = it }
         )
         if (launched != null) {
             pendingTamperJob = launched

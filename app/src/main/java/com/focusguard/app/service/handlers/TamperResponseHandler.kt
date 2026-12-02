@@ -7,6 +7,7 @@ import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.service.utils.TamperCooldownDecision
 import com.focusguard.app.service.utils.TamperResponse
 import com.focusguard.app.service.utils.TamperResponsePolicy
 import kotlinx.coroutines.CoroutineScope
@@ -51,7 +52,10 @@ class TamperResponseHandler internal constructor(
         sendGlobalAction: (Int) -> Boolean,
         launchHomeIntent: () -> Unit,
         onTriggerBlockWithHomeAlreadySent: (BlockReason) -> Unit,
-        scope: CoroutineScope
+        scope: CoroutineScope,
+        isTamperInFlight: () -> Boolean = { false },
+        lastTamperElapsed: () -> Long = { -1L },
+        onMarkTamperStarted: (Long) -> Unit = {}
     ): Job? {
         val pkg = reason.sourceApp?.packageName.orEmpty()
         val response = TamperResponsePolicy.decide(
@@ -67,16 +71,31 @@ class TamperResponseHandler internal constructor(
         }
 
         val nowRealtime = nowElapsed()
-        onUpdateLastBlockTimestamp(nowRealtime)
-        triggerBlockHaptic()
-        logWarn("SECURITY TAMPER INTERCEPTED: $auditSummary")
-        showHudToastSafe(showHudToast, toastMessage)
-
         if (response == TamperResponse.CONTEST_WITHOUT_NAVIGATING) {
+            onUpdateLastBlockTimestamp(nowRealtime)
+            triggerHapticSafe(triggerBlockHaptic)
+            logWarn("SECURITY TAMPER INTERCEPTED: $auditSummary")
+            showHudToastSafe(showHudToast, toastMessage)
             logWarn("OEM scan window active: contested without global action ($auditSummary)")
             logTamper(scope, auditSummary)
             return null
         }
+
+        val entryDecision = TamperResponsePolicy.evaluateTamperEntry(
+            isInFlight = isTamperInFlight(),
+            lastTamperElapsed = lastTamperElapsed(),
+            nowElapsed = nowRealtime
+        )
+        if (entryDecision != TamperCooldownDecision.PROCEED) {
+            logInfo("handleSecurityTamper skipped ($entryDecision): $auditSummary")
+            return null
+        }
+
+        onMarkTamperStarted(nowRealtime)
+        onUpdateLastBlockTimestamp(nowRealtime)
+        triggerHapticSafe(triggerBlockHaptic)
+        logWarn("SECURITY TAMPER INTERCEPTED: $auditSummary")
+        showHudToastSafe(showHudToast, toastMessage)
 
         val isSettingsPopBeforeHome = TamperResponsePolicy.shouldPopBeforeHome(pkg)
         sendActionSafe(sendGlobalAction, AccessibilityService.GLOBAL_ACTION_BACK)
@@ -131,7 +150,19 @@ class TamperResponseHandler internal constructor(
                     "(uptimeDelta=${uptimeDelta}ms, expected=${Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS}ms)"
             )
         }
-        onTriggerBlockWithHomeAlreadySent(reason)
+        try {
+            onTriggerBlockWithHomeAlreadySent(reason)
+        } catch (e: Exception) {
+            logError("Failed to trigger block overlay after tamper HOME", e)
+        }
+    }
+
+    private fun triggerHapticSafe(triggerBlockHaptic: () -> Unit) {
+        try {
+            triggerBlockHaptic()
+        } catch (e: Exception) {
+            logError("Failed to trigger tamper haptic", e)
+        }
     }
 
     private fun sendActionSafe(sendGlobalAction: (Int) -> Boolean, action: Int): Boolean = try {

@@ -48,6 +48,9 @@ object Timings {
     /** Non-blocking delay between popping a guarded Settings subpage (BACK) and leaving Settings (HOME). */
     const val SETTINGS_TAMPER_BACK_TO_HOME_DELAY_MS = 120L
 
+    /** Cooldown preventing burst window/content events from re-triggering tamper navigation mid-transition. */
+    const val SETTINGS_TAMPER_COOLDOWN_MS = 600L
+
     /** Debounce for repeated notification-shade collapse attempts while a block overlay is showing (1s). */
     const val OVERLAY_SHADE_COLLAPSE_DEBOUNCE_MS = 1_000L
 
