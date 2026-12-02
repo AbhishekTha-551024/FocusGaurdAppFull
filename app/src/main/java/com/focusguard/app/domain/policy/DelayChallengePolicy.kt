@@ -95,16 +95,30 @@ object DelayChallengePolicy {
     fun pendingKey(changeType: ChangeType, targetId: String): String =
         "${changeType.name}:$targetId"
 
+    private fun isActiveDelayRequest(record: DelayRequestRecord, types: Array<out ChangeType>): Boolean =
+        record.status == PendingStatus.PENDING &&
+            record.requestedAtUptimeMs != null &&
+            record.requiredDelayMs != null &&
+            (types.isEmpty() || record.changeType in types)
+
     fun pendingTargetIds(records: List<DelayRequestRecord>, vararg types: ChangeType): Set<String> =
         records.asSequence()
-            .filter {
-                it.status == PendingStatus.PENDING &&
-                    it.requestedAtUptimeMs != null &&
-                    it.requiredDelayMs != null &&
-                    (types.isEmpty() || it.changeType in types)
-            }
+            .filter { isActiveDelayRequest(it, types) }
             .map { it.targetId }
             .toSet()
+
+    fun pendingTargetTypes(
+        records: List<DelayRequestRecord>,
+        vararg types: ChangeType
+    ): Map<String, ChangeType> {
+        val result = linkedMapOf<String, ChangeType>()
+        for (record in records) {
+            if (isActiveDelayRequest(record, types)) {
+                result.putIfAbsent(record.targetId, record.changeType)
+            }
+        }
+        return result
+    }
 
     fun resolveEffectiveChallengeType(
         configuredType: ChallengeType,

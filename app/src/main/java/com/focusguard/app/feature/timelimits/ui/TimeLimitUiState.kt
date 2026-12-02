@@ -1,8 +1,10 @@
 package com.focusguard.app.feature.timelimits.ui
 
 import com.focusguard.app.core.model.ChallengeType
+import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.database.entity.PendingChangeEntity
 import com.focusguard.app.core.model.ActiveChallengeState
+import com.focusguard.app.domain.policy.DelayChallengePolicy
 
 /**
  * =====================================================================
@@ -36,6 +38,7 @@ data class TimeLimitUiState(
     val hasUsagePermission: Boolean = false,
     val isLoading: Boolean = false,
     val pendingChanges: List<PendingChangeEntity> = emptyList(),
+    val pendingLimitChangeTypes: Map<String, ChangeType> = emptyMap(),
     val activeChallenge: ActiveChallengeState? = null,
     val isChallengeActive: Boolean = false,
     val challengeType: ChallengeType = ChallengeType.TYPING,
@@ -43,4 +46,13 @@ data class TimeLimitUiState(
     val timeDelayHours: Int = 24,
     val pendingAccountabilityLimit: PendingAccountabilityLimit? = null,
     val errorMessage: String? = null
-)
+) {
+    val activeChallengeType: ChallengeType
+        get() = DelayChallengePolicy.resolveEffectiveChallengeType(
+            configuredType = challengeType,
+            activeChallenge = activeChallenge,
+            pendingKeys = pendingLimitChangeTypes.entries.mapTo(mutableSetOf()) { (targetId, type) ->
+                DelayChallengePolicy.pendingKey(type, targetId)
+            }
+        )
+}

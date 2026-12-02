@@ -10,6 +10,7 @@ import com.focusguard.app.R
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.feature.timelimits.ui.TimeLimitUiState
+import com.focusguard.app.ui.challenge.PendingRequestedBadge
 import com.focusguard.app.ui.components.AppPickerAction
 import com.focusguard.app.ui.components.AppPickerRow
 import com.focusguard.app.ui.components.AppPickerScreen
@@ -39,8 +40,20 @@ fun AddLimitPickerDialog(
             } else {
                 stringResource(R.string.limit_picker_no_cap)
             }
-            AppPickerRow(model.appInfo, onClick = { selectedApp = model.appInfo }, subtitle = detail) {
-                if (model.isLimitConfigured) {
+            AppPickerRow(model.appInfo, onClick = {
+                if (model.appInfo.packageName in uiState.pendingLimitChangeTypes) {
+                    onSetLimit(model.appInfo, model.dailyLimitMinutes)
+                    onDismiss()
+                } else {
+                    selectedApp = model.appInfo
+                }
+            }, subtitle = detail) {
+                if (model.appInfo.packageName in uiState.pendingLimitChangeTypes) {
+                    PendingRequestedBadge(onClick = {
+                        onSetLimit(model.appInfo, model.dailyLimitMinutes)
+                        onDismiss()
+                    })
+                } else if (model.isLimitConfigured) {
                     Text(
                         stringResource(R.string.limit_picker_active),
                         color = FocusTheme.colors.textSecondary,

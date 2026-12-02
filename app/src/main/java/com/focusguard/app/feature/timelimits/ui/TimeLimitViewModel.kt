@@ -144,12 +144,18 @@ class TimeLimitViewModel @Inject constructor(
                 ))
             }
         } else {
-            if (uiState.value.isChallengeActive) {
+            val pendingType = uiState.value.pendingLimitChangeTypes[app.packageName]
+            if (uiState.value.isChallengeActive || pendingType != null) {
+                val resolvedType = pendingType ?: ChangeType.DISABLE_LIMIT
                 _activeChallenge.value = ActiveChallengeState(
-                    changeType = ChangeType.DISABLE_LIMIT,
+                    changeType = resolvedType,
                     targetId = app.packageName,
                     targetName = app.appName,
-                    description = "remove daily limit for ${app.appName}"
+                    description = if (resolvedType == ChangeType.LOWER_LIMIT) {
+                        "change daily limit for ${app.appName}"
+                    } else {
+                        "remove daily limit for ${app.appName}"
+                    }
                 )
             } else {
                 _pendingAccountabilityLimit.value = PendingAccountabilityLimit(
@@ -169,13 +175,19 @@ class TimeLimitViewModel @Inject constructor(
         val currentMinutes = currentModel?.dailyLimitMinutes ?: Int.MAX_VALUE
 
         if (currentModel?.isLimitConfigured == true) {
-            if (uiState.value.isChallengeActive) {
+            val pendingType = uiState.value.pendingLimitChangeTypes[app.packageName]
+            if (uiState.value.isChallengeActive || pendingType != null) {
+                val resolvedType = pendingType ?: ChangeType.LOWER_LIMIT
                 _activeChallenge.value = ActiveChallengeState(
-                    changeType = ChangeType.LOWER_LIMIT,
+                    changeType = resolvedType,
                     targetId = app.packageName,
                     targetName = app.appName,
                     targetPayload = newMinutes.toString(),
-                    description = "change daily limit for ${app.appName} from ${currentMinutes}m to ${newMinutes}m"
+                    description = if (resolvedType == ChangeType.DISABLE_LIMIT) {
+                        "remove daily limit for ${app.appName}"
+                    } else {
+                        "change daily limit for ${app.appName} from ${currentMinutes}m to ${newMinutes}m"
+                    }
                 )
             } else {
                 _pendingAccountabilityLimit.value = PendingAccountabilityLimit(

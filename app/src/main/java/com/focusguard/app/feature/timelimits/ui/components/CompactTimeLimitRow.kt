@@ -16,32 +16,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.feature.timelimits.ui.AppTimeLimitUiModel
+import com.focusguard.app.ui.challenge.PendingRequestedBadge
 import com.focusguard.app.ui.components.AppIconView
 
-/**
- * =====================================================================
- * CompactTimeLimitRow.kt - Active Time Cap List Item Component
- * =====================================================================
- *
- * ## 1. Yeh File Kya Karti Hai? (Core Responsibility)
- * Yeh Compose component active limited apps ki list ka single row card draw karta hai.
- * Isme app icon, app name, kitna time use ho chuka hai out of daily cap,
- * locked minutes badge, delete trash icon, aur linear progress bar hoti hai.
- *
- * ## 2. Visual & Dynamic States:
- * - `Normal State`: Accent progress bar on card surface.
- * - `Over-Limit State (Limit Exceeded)`: Jab `usedMinutesToday >= dailyLimitMinutes` ho jata hai,
- *   toh card ka background aur progress bar Danger tint me shift ho jati hai,
- *   jisse user ko instantly visual cue milta hai ki yeh app lock ho chuka hai.
- *
- * ## 3. Performance & Stability (Senior Dev Note):
- * - `maxOf(1, model.dailyLimitMinutes)` guard use kiya gaya hai taaki zero-division se NaN/crash na ho.
- * - Progress ko `.coerceIn(0f, 1f)` me lock kiya gaya hai taaki bar card se bahar na nikle.
- * =====================================================================
- */
+/** Active time cap list row displaying usage progress, limit pill, and delete/pending actions. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CompactTimeLimitRow(
     model: AppTimeLimitUiModel,
+    isPendingRequest: Boolean = false,
     onDelete: () -> Unit
 ) {
     val c = FocusTheme.colors
@@ -68,14 +51,23 @@ fun CompactTimeLimitRow(
                 AppIconView(packageName = model.appInfo.packageName, size = 36.dp)
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = model.appInfo.appName,
-                        color = c.textPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = model.appInfo.appName,
+                            color = c.textPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        )
+                        if (isPendingRequest) {
+                            PendingRequestedBadge(onClick = onDelete)
+                        }
+                    }
                     Text(
                         text = "${model.usedMinutesToday}m used of ${model.dailyLimitMinutes}m cap",
                         color = if (isOverLimit) c.danger else c.accent,

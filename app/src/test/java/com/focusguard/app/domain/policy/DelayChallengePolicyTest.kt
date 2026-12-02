@@ -244,4 +244,21 @@ class DelayChallengePolicyTest {
             DelayChallengePolicy.resolveEffectiveChallengeType(ChallengeType.PARTNER, null, pendingKeys)
         )
     }
+
+    @Test
+    fun `pendingTargetTypes extracts active delay requests and ignores untracked or non-pending`() {
+        val records = listOf(
+            record(id = 1L, changeType = ChangeType.DISABLE_LIMIT, targetId = "com.a", requestedAtUptimeMs = 1_000L, requiredDelayMs = delay24hMs),
+            record(id = 2L, changeType = ChangeType.LOWER_LIMIT, targetId = "com.b", requestedAtUptimeMs = 2_000L, requiredDelayMs = delay24hMs),
+            record(id = 3L, changeType = ChangeType.DISABLE_LIMIT, targetId = "com.legacy", requestedAtUptimeMs = null, requiredDelayMs = null),
+            record(id = 4L, changeType = ChangeType.DELETE_SCHEDULE, targetId = "7", requestedAtUptimeMs = 3_000L, requiredDelayMs = delay24hMs, status = PendingStatus.APPLIED),
+            record(id = 5L, changeType = ChangeType.DISABLE_SCHEDULE, targetId = "8", requestedAtUptimeMs = 4_000L, requiredDelayMs = delay24hMs)
+        )
+
+        val limitsMap = DelayChallengePolicy.pendingTargetTypes(records, ChangeType.DISABLE_LIMIT, ChangeType.LOWER_LIMIT)
+        assertEquals(mapOf("com.a" to ChangeType.DISABLE_LIMIT, "com.b" to ChangeType.LOWER_LIMIT), limitsMap)
+
+        val schedMap = DelayChallengePolicy.pendingTargetTypes(records, ChangeType.DISABLE_SCHEDULE, ChangeType.DELETE_SCHEDULE)
+        assertEquals(mapOf("8" to ChangeType.DISABLE_SCHEDULE), schedMap)
+    }
 }
