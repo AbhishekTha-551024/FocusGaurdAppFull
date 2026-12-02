@@ -8,7 +8,9 @@ import com.focusguard.app.R
 import com.focusguard.app.core.database.dao.SecurityEventDao
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.core.database.entity.SecurityEvent
+import com.focusguard.app.core.datastore.DirectBootStorage
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.service.utils.DeviceAdminManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +28,8 @@ class FocusGuardDeviceAdminReceiver : DeviceAdminReceiver() {
     lateinit var eventDao: SecurityEventDao
     @Inject
     lateinit var repository: FocusGuardRepository
+    @Inject
+    lateinit var deviceAdminManager: DeviceAdminManager
 
     private val adminExceptionHandler = CoroutineExceptionHandler { _, throwable ->
         Log.e(TAG, "Uncaught error in FocusGuardDeviceAdminReceiver scope: ${throwable.message}", throwable)
@@ -35,6 +39,7 @@ class FocusGuardDeviceAdminReceiver : DeviceAdminReceiver() {
     override fun onEnabled(context: Context, intent: Intent) {
         super.onEnabled(context, intent)
         Log.i(TAG, "Device Admin activated — FocusGuard protection layer is up.")
+        deviceAdminManager.updateCache(true)
         com.focusguard.app.service.FocusGuardAccessibilityService.updateDeviceAdminCache(true)
 
         // If app has been provisioned as Device Owner, lock uninstallation in OS so even ADB pm uninstall fails!
@@ -76,6 +81,7 @@ class FocusGuardDeviceAdminReceiver : DeviceAdminReceiver() {
     override fun onDisabled(context: Context, intent: Intent) {
         super.onDisabled(context, intent)
         Log.w(TAG, "Device Admin was deactivated! Protection layer is down.")
+        deviceAdminManager.updateCache(false)
         com.focusguard.app.service.FocusGuardAccessibilityService.updateDeviceAdminCache(false)
 
         scope.launch {
@@ -229,6 +235,11 @@ class FocusGuardDeviceAdminReceiver : DeviceAdminReceiver() {
                         }
                     }
                     dpm.removeActiveAdmin(adminComponent)
+                    runCatching {
+                        DirectBootStorage.deCache(context).edit()
+                            .putBoolean(DeviceAdminManager.KEY_DEVICE_ADMIN_ACTIVE, false)
+                            .apply()
+                    }
                     com.focusguard.app.service.FocusGuardAccessibilityService.updateDeviceAdminCache(false)
                     Log.i(TAG, "Device Admin successfully deactivated.")
                     true
