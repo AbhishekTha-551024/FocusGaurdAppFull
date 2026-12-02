@@ -506,4 +506,13 @@
     <string name="challenge_picker_delay_desc">Wait 24 hours on active device time before disabling blocks or changing protections.</string>
     <string name="home_challenge_delay_title">Delay Protection</string>
     <string name="home_challenge_delay_active">Active · 24h wait before disabling (Offline)</string>
+    <string name="mindful_pause_app">Mindful Pause · %1$s</string>
+    <string name="mindful_pause_ready">Ready</string>
+    <string name="mindful_pause_choose">Choose whether to continue</string>
+    <string name="mindful_pause_breathe">Take a deep breath</string>
+    <string name="mindful_breath_clock">%1$d:%2$02d</string>
+    <string name="mindful_pause_continue">Continue for %1$d min</string>
+    <string name="mindful_pause_skip">Skip breathing</string>
+    <string name="mindful_pause_walk_away">Walk away</string>
+    <string name="mindful_confirm_add_message">When you open %1$s, FocusGuard will show a breathing pause before you choose whether to continue.</string>
 </resources>

@@ -39,7 +39,8 @@ data class FocusSizes(
     val iconMd: Dp = 22.dp,
     val iconLg: Dp = 26.dp,
     val switchWidth: Dp = 50.dp,
-    val switchHeight: Dp = 28.dp
+    val switchHeight: Dp = 28.dp,
+    val breathRing: Dp = 160.dp
 )
 
 val LocalFocusSpacing = staticCompositionLocalOf { FocusSpacing() }

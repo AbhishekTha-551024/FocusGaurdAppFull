@@ -4,7 +4,6 @@ import android.os.SystemClock
 import android.util.Log
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.data.repository.FocusGuardRepository
-import com.focusguard.app.data.repository.MindfulRepository
 import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.usage.ScheduleEvaluator
@@ -53,7 +52,6 @@ class ForegroundSessionTracker(
     private val repository: FocusGuardRepository,
     private val timeLimitEvaluator: TimeLimitEvaluator,
     private val scheduleEvaluator: ScheduleEvaluator,
-    private val mindfulRepository: MindfulRepository,
     private val scope: CoroutineScope,
     private val isSystemOrLauncherPackage: (String) -> Boolean,
     private val onTriggerBlock: (BlockReason) -> Unit,
@@ -82,7 +80,7 @@ class ForegroundSessionTracker(
     }
 
     /**
-     * Manages In-Foreground package transitions: records previous session usage and mindful session end,
+     * Manages In-Foreground package transitions: records previous session usage,
      * cancels previous polling, and updates current package and start timestamp.
      */
     fun onPackageChanged(pkg: String, nowRealtime: Long) {
@@ -92,9 +90,6 @@ class ForegroundSessionTracker(
             val sessionDuration = nowRealtime - prevStart
             if (sessionDuration > Timings.MIN_RECORDABLE_SESSION_MS) {
                 timeLimitEvaluator.recordSessionUsage(prevPkg, sessionDuration)
-            }
-            if (mindfulRepository.isPackageMindful(prevPkg)) {
-                mindfulRepository.recordSessionEnded(prevPkg)
             }
         }
 

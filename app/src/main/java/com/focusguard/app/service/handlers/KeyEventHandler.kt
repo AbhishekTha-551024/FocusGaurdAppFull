@@ -82,6 +82,8 @@ class KeyEventHandler @Inject constructor(
             return true
         }
 
+        if (!isDeepFocus && overlayManager.handleMindfulExitKey(event)) return true
+
         // 🚨 NAVIGATION KEY ISOLATION: Back, App-Switch, Home
         if ((isOverlayShowing || (isDeepFocus && !isAllowedTool)) &&
             (keyCode == KeyEvent.KEYCODE_BACK ||

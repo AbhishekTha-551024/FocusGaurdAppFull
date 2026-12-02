@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
  * Shared animation timings, spring curves, decay specs, and OS reduced-motion detection.
  */
 object FocusMotion {
+    const val BREATH_HALF_CYCLE_MS = 3_000
     const val FAST_MS = 140
     const val MEDIUM_MS = 260
     const val EMPHASIS_MS = 380
