@@ -27,9 +27,27 @@ object TamperResponsePolicy {
     fun isExemptFromSuppression(reason: BlockReason): Boolean =
         reason.isExemptFromOemScanSuppression()
 
-    /** Settings guard screens pop one back-stack level first so reopening Settings lands on the list. */
-    fun shouldPopBeforeHome(pkg: String): Boolean =
-        PackageClassifier.isSettingsPackage(pkg.trim().lowercase())
+    /** Identifies Settings subpage tamper categories eligible for Pop-before-Home + burst cooldown. */
+    fun isSettingsTamperReason(reason: BlockReason): Boolean = when (reason) {
+        is BlockReason.AccessibilityDisableAttempt,
+        is BlockReason.DeviceAdminDeactivation,
+        is BlockReason.SettingsTamper,
+        is BlockReason.UninstallProtection.AppInfoScreen,
+        is BlockReason.UninstallProtection.SettingsForceStopOrClearData -> true
+        else -> false
+    }
+
+    /**
+     * Settings guard screens pop one back-stack level first so reopening Settings lands on the list.
+     * Excludes installer packages (`permissioncontroller`, `packageinstaller`) even when PackageClassifier
+     * flags them as Settings-adjacent windows, so UninstallDialog / AntiCloner still exit immediately.
+     */
+    fun shouldPopBeforeHome(reason: BlockReason, pkg: String): Boolean {
+        if (!isSettingsTamperReason(reason)) return false
+        val lower = pkg.trim().lowercase()
+        if (PackageClassifier.isInstallerPackage(lower, "")) return false
+        return PackageClassifier.isSettingsPackage(lower)
+    }
 
     /** Enforces an in-flight lock and bounded cooldown across rapid window/content bursts. */
     fun evaluateTamperEntry(

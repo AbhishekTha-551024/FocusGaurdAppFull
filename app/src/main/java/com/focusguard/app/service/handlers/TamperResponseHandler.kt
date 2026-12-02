@@ -81,23 +81,25 @@ class TamperResponseHandler internal constructor(
             return null
         }
 
-        val entryDecision = TamperResponsePolicy.evaluateTamperEntry(
-            isInFlight = isTamperInFlight(),
-            lastTamperElapsed = lastTamperElapsed(),
-            nowElapsed = nowRealtime
-        )
-        if (entryDecision != TamperCooldownDecision.PROCEED) {
-            logInfo("handleSecurityTamper skipped ($entryDecision): $auditSummary")
-            return null
+        val isSettingsPopBeforeHome = TamperResponsePolicy.shouldPopBeforeHome(reason, pkg)
+        if (isSettingsPopBeforeHome) {
+            val entryDecision = TamperResponsePolicy.evaluateTamperEntry(
+                isInFlight = isTamperInFlight(),
+                lastTamperElapsed = lastTamperElapsed(),
+                nowElapsed = nowRealtime
+            )
+            if (entryDecision != TamperCooldownDecision.PROCEED) {
+                logInfo("handleSecurityTamper skipped ($entryDecision): $auditSummary")
+                return null
+            }
+            onMarkTamperStarted(nowRealtime)
         }
 
-        onMarkTamperStarted(nowRealtime)
         onUpdateLastBlockTimestamp(nowRealtime)
         triggerHapticSafe(triggerBlockHaptic)
         logWarn("SECURITY TAMPER INTERCEPTED: $auditSummary")
         showHudToastSafe(showHudToast, toastMessage)
 
-        val isSettingsPopBeforeHome = TamperResponsePolicy.shouldPopBeforeHome(pkg)
         sendActionSafe(sendGlobalAction, AccessibilityService.GLOBAL_ACTION_BACK)
 
         val job = if (isSettingsPopBeforeHome) {

@@ -5,6 +5,7 @@ import android.widget.Toast
 import com.focusguard.app.R
 import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.service.FocusGuardAccessibilityService
+import com.focusguard.app.service.utils.TamperResponsePolicy
 import kotlinx.coroutines.Job
 
 internal class SecurityTamperDelegate(
@@ -14,7 +15,12 @@ internal class SecurityTamperDelegate(
     @Volatile
     private var pendingTamperJob: Job? = null
 
+    @Volatile
+    private var pendingSettingsJob: Job? = null
+
     fun cancelPending() {
+        pendingSettingsJob?.cancel()
+        pendingSettingsJob = null
         pendingTamperJob?.cancel()
         pendingTamperJob = null
     }
@@ -23,6 +29,12 @@ internal class SecurityTamperDelegate(
         reason: BlockReason,
         toastMessage: String? = null
     ) {
+        val pkg = reason.sourceApp?.packageName.orEmpty()
+        val isSettingsPop = TamperResponsePolicy.shouldPopBeforeHome(reason, pkg)
+        if (!isSettingsPop) {
+            pendingSettingsJob?.cancel()
+            pendingSettingsJob = null
+        }
         val resolvedToast = toastMessage ?: defaultToastFor(reason)
         val launched = runtime.deps.tamperResponseHandler.handleSecurityTamper(
             reason = reason,
@@ -47,7 +59,7 @@ internal class SecurityTamperDelegate(
                 runtime.blockTrigger.triggerBlockWithHomeAlreadySent(blockReason)
             },
             scope = runtime.scope,
-            isTamperInFlight = { pendingTamperJob?.isActive == true },
+            isTamperInFlight = { pendingSettingsJob?.isActive == true },
             lastTamperElapsed = { runtime.timestamps.lastSecurityTamperElapsed },
             onMarkTamperStarted = { runtime.timestamps.lastSecurityTamperElapsed = it }
         )
@@ -55,6 +67,12 @@ internal class SecurityTamperDelegate(
             pendingTamperJob = launched
             launched.invokeOnCompletion {
                 if (pendingTamperJob === launched) pendingTamperJob = null
+            }
+            if (isSettingsPop) {
+                pendingSettingsJob = launched
+                launched.invokeOnCompletion {
+                    if (pendingSettingsJob === launched) pendingSettingsJob = null
+                }
             }
         }
     }

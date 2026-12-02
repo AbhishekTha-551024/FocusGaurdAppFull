@@ -101,11 +101,43 @@ class TamperResponsePolicyTest {
     }
 
     @Test
-    fun shouldPopBeforeHome_matchesSettingsPackagesCaseInsensitiveAndExcludesInstallers() {
-        assertTrue(TamperResponsePolicy.shouldPopBeforeHome("com.android.settings"))
-        assertTrue(TamperResponsePolicy.shouldPopBeforeHome("  COM.ANDROID.SETTINGS "))
-        assertFalse(TamperResponsePolicy.shouldPopBeforeHome("com.google.android.packageinstaller"))
-        assertFalse(TamperResponsePolicy.shouldPopBeforeHome(""))
+    fun shouldPopBeforeHome_matchesSettingsReasonsOnlyAndExcludesUninstallAndCloner() {
+        assertTrue(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.DeviceAdminDeactivation(settingsApp, deactivateClicked = false),
+                "com.android.settings"
+            )
+        )
+        assertTrue(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.AccessibilityDisableAttempt(settingsApp, AccessibilityTamperSurface.DETAIL_PAGE),
+                "  COM.ANDROID.SETTINGS "
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.UninstallProtection.UninstallDialog(TriggerAppInfo("com.google.android.permissioncontroller", "")),
+                "com.google.android.permissioncontroller"
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.AntiCloner(TriggerAppInfo("com.miui.securityadd", ""), ClonerDetectionSource.CLONER_PACKAGE),
+                "com.miui.securityadd"
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.UninstallProtection.UninstallDialog(installerApp),
+                installerApp.packageName
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.SettingsTamper.DateTimeSettingsBlocked(settingsApp),
+                ""
+            )
+        )
     }
 
     @Test
