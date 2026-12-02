@@ -21,6 +21,10 @@ object TamperResponsePolicy {
     fun isExemptFromSuppression(reason: BlockReason): Boolean =
         reason.isExemptFromOemScanSuppression()
 
+    /** Settings guard screens pop one back-stack level first so reopening Settings lands on the list. */
+    fun shouldPopBeforeHome(pkg: String): Boolean =
+        PackageClassifier.isSettingsPackage(pkg.trim().lowercase())
+
     fun decide(
         isOemScanWindowActive: Boolean,
         isExemptFromSuppression: Boolean,

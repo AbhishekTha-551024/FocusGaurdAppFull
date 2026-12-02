@@ -5,17 +5,26 @@ import android.widget.Toast
 import com.focusguard.app.R
 import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.service.FocusGuardAccessibilityService
+import kotlinx.coroutines.Job
 
 internal class SecurityTamperDelegate(
     private val service: FocusGuardAccessibilityService,
     private val runtime: ServiceRuntime
 ) {
+    @Volatile
+    private var pendingTamperJob: Job? = null
+
+    fun cancelPending() {
+        pendingTamperJob?.cancel()
+        pendingTamperJob = null
+    }
+
     fun handleSecurityTamper(
         reason: BlockReason,
         toastMessage: String? = null
     ) {
         val resolvedToast = toastMessage ?: defaultToastFor(reason)
-        runtime.deps.tamperResponseHandler.handleSecurityTamper(
+        val launched = runtime.deps.tamperResponseHandler.handleSecurityTamper(
             reason = reason,
             toastMessage = resolvedToast,
             isOemScanWindowActive = { service.isOemScanWindowActive() },
@@ -34,12 +43,17 @@ internal class SecurityTamperDelegate(
                 }
                 service.startActivity(homeIntent)
             },
-            postDelayed = { delayMs, action -> runtime.mainHandler.postDelayed(action, delayMs) },
             onTriggerBlockWithHomeAlreadySent = { blockReason ->
                 runtime.blockTrigger.triggerBlockWithHomeAlreadySent(blockReason)
             },
             scope = runtime.scope
         )
+        if (launched != null) {
+            pendingTamperJob = launched
+            launched.invokeOnCompletion {
+                if (pendingTamperJob === launched) pendingTamperJob = null
+            }
+        }
     }
 
     private fun defaultToastFor(reason: BlockReason): String = when (reason) {

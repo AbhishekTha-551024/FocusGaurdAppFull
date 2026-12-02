@@ -7,10 +7,11 @@ import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.domain.model.BlockReason
-import com.focusguard.app.service.utils.PackageClassifier
 import com.focusguard.app.service.utils.TamperResponse
 import com.focusguard.app.service.utils.TamperResponsePolicy
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -20,9 +21,26 @@ import javax.inject.Singleton
  * carried by strongly-typed [BlockReason] instances.
  */
 @Singleton
-class TamperResponseHandler @Inject constructor(
-    private val repository: FocusGuardRepository
+class TamperResponseHandler internal constructor(
+    private val nowElapsed: () -> Long,
+    private val nowUptime: () -> Long,
+    private val logInfo: (String) -> Unit,
+    private val logWarn: (String) -> Unit,
+    private val logError: (String, Throwable?) -> Unit,
+    private val logTamperEvent: suspend (String) -> Unit
 ) {
+    @Inject
+    constructor(repository: FocusGuardRepository) : this(
+        nowElapsed = { SystemClock.elapsedRealtime() },
+        nowUptime = { SystemClock.uptimeMillis() },
+        logInfo = { msg -> Log.i(TAG, msg) },
+        logWarn = { msg -> Log.w(TAG, msg) },
+        logError = { msg, t -> Log.e(TAG, msg, t) },
+        logTamperEvent = { auditSummary ->
+            repository.logEvent(EventType.APP_BLOCKED, "[SETTINGS_TAMPER] $auditSummary")
+        }
+    )
+
     fun handleSecurityTamper(
         reason: BlockReason,
         toastMessage: String,
@@ -32,10 +50,9 @@ class TamperResponseHandler @Inject constructor(
         showHudToast: (String) -> Unit,
         sendGlobalAction: (Int) -> Boolean,
         launchHomeIntent: () -> Unit,
-        postDelayed: (delayMs: Long, action: () -> Unit) -> Unit,
         onTriggerBlockWithHomeAlreadySent: (BlockReason) -> Unit,
         scope: CoroutineScope
-    ) {
+    ): Job? {
         val pkg = reason.sourceApp?.packageName.orEmpty()
         val response = TamperResponsePolicy.decide(
             isOemScanWindowActive = isOemScanWindowActive(),
@@ -45,57 +62,96 @@ class TamperResponseHandler @Inject constructor(
 
         val auditSummary = reason.safeAuditSummary()
         if (response == TamperResponse.SILENT) {
-            Log.i(TAG, "handleSecurityTamper SUPPRESSED during OEM security scan window ($auditSummary)")
-            return
+            logInfo("handleSecurityTamper SUPPRESSED during OEM security scan window ($auditSummary)")
+            return null
         }
-        val nowRealtime = SystemClock.elapsedRealtime()
+
+        val nowRealtime = nowElapsed()
         onUpdateLastBlockTimestamp(nowRealtime)
         triggerBlockHaptic()
-        Log.w(TAG, "SECURITY TAMPER INTERCEPTED: $auditSummary")
-
-        showHudToast(toastMessage)
+        logWarn("SECURITY TAMPER INTERCEPTED: $auditSummary")
+        showHudToastSafe(showHudToast, toastMessage)
 
         if (response == TamperResponse.CONTEST_WITHOUT_NAVIGATING) {
-            Log.w(TAG, "OEM scan window active: contested without global action ($auditSummary)")
+            logWarn("OEM scan window active: contested without global action ($auditSummary)")
             logTamper(scope, auditSummary)
-            return
+            return null
         }
 
-        if (!PackageClassifier.isSettingsPackage(pkg.lowercase())) {
-            sendGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-        }
+        val isSettingsPopBeforeHome = TamperResponsePolicy.shouldPopBeforeHome(pkg)
+        sendActionSafe(sendGlobalAction, AccessibilityService.GLOBAL_ACTION_BACK)
 
-        val homeSent = sendGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
-        if (!homeSent) {
-            Log.w(TAG, "HOME refused by navigation budget; dispatching fallback home intent.")
-        }
-        try {
-            launchHomeIntent()
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to launch home intent on security tamper", e)
-        }
-
-        val postedElapsed = SystemClock.elapsedRealtime()
-        val postedUptime = SystemClock.uptimeMillis()
-        postDelayed(Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS) {
-            val elapsedDelta = SystemClock.elapsedRealtime() - postedElapsed
-            val uptimeDelta = SystemClock.uptimeMillis() - postedUptime
-            if (elapsedDelta > Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS + 250L) {
-                Log.w(
-                    TAG,
-                    "MAIN_LOOPER_LAG tamper overlay delay=${elapsedDelta}ms " +
-                        "(uptimeDelta=${uptimeDelta}ms, expected=${Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS}ms)"
-                )
+        val job = if (isSettingsPopBeforeHome) {
+            scope.launch {
+                delay(Timings.SETTINGS_TAMPER_BACK_TO_HOME_DELAY_MS)
+                dispatchHomeNavigation(sendGlobalAction, launchHomeIntent, fallbackOnlyWhenRefused = true)
+                delayAndMountOverlay(reason, onTriggerBlockWithHomeAlreadySent)
             }
-            onTriggerBlockWithHomeAlreadySent(reason)
+        } else {
+            dispatchHomeNavigation(sendGlobalAction, launchHomeIntent, fallbackOnlyWhenRefused = false)
+            scope.launch {
+                delayAndMountOverlay(reason, onTriggerBlockWithHomeAlreadySent)
+            }
         }
 
         logTamper(scope, auditSummary)
+        return job
+    }
+
+    private fun dispatchHomeNavigation(
+        sendGlobalAction: (Int) -> Boolean,
+        launchHomeIntent: () -> Unit,
+        fallbackOnlyWhenRefused: Boolean
+    ) {
+        val homeSent = sendActionSafe(sendGlobalAction, AccessibilityService.GLOBAL_ACTION_HOME)
+        if (!homeSent) {
+            logWarn("HOME refused by navigation budget; dispatching fallback home intent.")
+        }
+        if (!homeSent || !fallbackOnlyWhenRefused) {
+            try {
+                launchHomeIntent()
+            } catch (e: Exception) {
+                logError("Failed to launch home intent on security tamper", e)
+            }
+        }
+    }
+
+    private suspend fun delayAndMountOverlay(
+        reason: BlockReason,
+        onTriggerBlockWithHomeAlreadySent: (BlockReason) -> Unit
+    ) {
+        val postedElapsed = nowElapsed()
+        val postedUptime = nowUptime()
+        delay(Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS)
+        val elapsedDelta = nowElapsed() - postedElapsed
+        val uptimeDelta = nowUptime() - postedUptime
+        if (elapsedDelta > Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS + 250L) {
+            logWarn(
+                "MAIN_LOOPER_LAG tamper overlay delay=${elapsedDelta}ms " +
+                    "(uptimeDelta=${uptimeDelta}ms, expected=${Timings.OVERLAY_MOUNT_AFTER_HOME_DELAY_MS}ms)"
+            )
+        }
+        onTriggerBlockWithHomeAlreadySent(reason)
+    }
+
+    private fun sendActionSafe(sendGlobalAction: (Int) -> Boolean, action: Int): Boolean = try {
+        sendGlobalAction(action)
+    } catch (e: Exception) {
+        logError("Failed global action $action on security tamper", e)
+        false
+    }
+
+    private fun showHudToastSafe(showHudToast: (String) -> Unit, toastMessage: String) {
+        try {
+            showHudToast(toastMessage)
+        } catch (e: Exception) {
+            logError("Failed to show tamper toast", e)
+        }
     }
 
     private fun logTamper(scope: CoroutineScope, auditSummary: String) {
         scope.launch {
-            repository.logEvent(EventType.APP_BLOCKED, "[SETTINGS_TAMPER] $auditSummary")
+            logTamperEvent(auditSummary)
         }
     }
 
