@@ -7,6 +7,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.service.handlers.SystemGuardHost
 import com.focusguard.app.service.handlers.TargetAppHost
@@ -43,6 +44,7 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
 
     private val runtimeDelegate = lazy { ServiceRuntime(this, deps, scope) }
     private val runtime: ServiceRuntime by runtimeDelegate
+    private val loggedFirstEvent = java.util.concurrent.atomic.AtomicBoolean(false)
 
     // In-memory app label cache to avoid expensive main-thread PackageManager IPC
     private val appLabelCache = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -71,6 +73,7 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        loggedFirstEvent.set(false)
         DebugTraceLog.init(this)
         DebugTraceLog.d("Service.onServiceConnected pid=${android.os.Process.myPid()}")
         isServiceRunning = true
@@ -102,6 +105,9 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
         try {
             runtime.timestamps.lastAliveTimestamp = android.os.SystemClock.elapsedRealtime()
             runtime.router.process(event)
+            if (BuildConfig.DEBUG && event != null && loggedFirstEvent.compareAndSet(false, true)) {
+                Log.i("FG:Boot", "first_a11y_event t=${android.os.SystemClock.elapsedRealtime()} type=${event.eventType}")
+            }
         } catch (t: Throwable) {
             // Must catch Exception and Error (including StackOverflowError) with zero async allocation in catch
             Log.e(TAG, "Crash-proof guard caught unhandled exception in onAccessibilityEvent: ${t.javaClass.simpleName} - ${t.message}", t)

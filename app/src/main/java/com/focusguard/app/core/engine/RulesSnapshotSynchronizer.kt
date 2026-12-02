@@ -2,7 +2,9 @@ package com.focusguard.app.core.engine
 
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.blockers.SessionBlockManager
 import com.focusguard.app.core.database.dao.MindfulDao
 import com.focusguard.app.core.datastore.FocusGuardPreferences
@@ -74,7 +76,11 @@ class RulesSnapshotSynchronizer @Inject constructor(
                 )
             }.collect { snapshot ->
                 snapshotHolder.set(snapshot)
+                val wasReady = startupReadiness.isReady()
                 startupReadiness.markRulesSnapshotReady()
+                if (BuildConfig.DEBUG && !wasReady && startupReadiness.isReady()) {
+                    Log.i("FG:Boot", "first guard-ready t=${SystemClock.elapsedRealtime()}")
+                }
                 Log.d(
                     TAG,
                     "RulesSnapshot atomically refreshed: ${snapshot.blockedPackages.size} blocked apps, " +

@@ -3,8 +3,10 @@ package com.focusguard.app.service.runtime
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.utils.OemScanWindowPolicy
@@ -28,6 +30,9 @@ internal class AccessibilityServiceLifecycle(
     private var isCeStorageInitialized = false
 
     fun onConnected() {
+        if (BuildConfig.DEBUG) {
+            Log.i("FG:Boot", "onServiceConnected start t=${SystemClock.elapsedRealtime()}")
+        }
         com.focusguard.app.service.utils.FgDiagnostics.logLifecycleEvent(
             service, "onServiceConnected", deps.globalActionGate.lastNavigationSentElapsed
         )
@@ -114,6 +119,9 @@ internal class AccessibilityServiceLifecycle(
         // Live events arrive within < 100ms -- the OEM scan window keeps their response safe.
         // Sweep runs at 3s to catch any blocked app that was open BEFORE the service started.
         runtime.mainHandler.postDelayed({ runtime.sweep.sweepActiveWindowOnConnect() }, 3000L)
+        if (BuildConfig.DEBUG) {
+            Log.i("FG:Boot", "onServiceConnected end t=${SystemClock.elapsedRealtime()}")
+        }
     }
 
     /**

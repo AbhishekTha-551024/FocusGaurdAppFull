@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -69,6 +70,11 @@ class FocusGuardApplication : Application() {
 
         super.onCreate()
 
+        val isDirectBoot = AccessibilityStatusChecker.isDirectBootLocked(this)
+        if (BuildConfig.DEBUG) {
+            Log.i("FG:Boot", "Application.onCreate t=${SystemClock.elapsedRealtime()} directBoot=$isDirectBoot")
+        }
+
         applyNightModeOverride(ThemeModeSync.readSync(this))
 
         FgDiagnostics.logHistoricalExitReasons(this)
@@ -79,7 +85,6 @@ class FocusGuardApplication : Application() {
             defaultHandler?.uncaughtException(thread, throwable)
         }
 
-        val isDirectBoot = AccessibilityStatusChecker.isDirectBootLocked(this)
         if (!isDirectBoot) {
             startCommitmentRestore()
             cloudSyncEngine.get().startSync()
@@ -90,6 +95,9 @@ class FocusGuardApplication : Application() {
             val unlockReceiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
                     if (intent?.action == Intent.ACTION_USER_UNLOCKED) {
+                        if (BuildConfig.DEBUG) {
+                            Log.i("FG:Boot", "ACTION_USER_UNLOCKED source=app t=${SystemClock.elapsedRealtime()}")
+                        }
                         try {
                             unregisterReceiver(this)
                         } catch (e: Exception) {

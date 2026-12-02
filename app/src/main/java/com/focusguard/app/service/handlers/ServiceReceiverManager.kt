@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.receiver.NewAppInstallReceiver
 import com.focusguard.app.service.FocusGuardAccessibilityService
@@ -116,6 +118,9 @@ class ServiceReceiverManager @Inject constructor(
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
                 if (intent?.action == Intent.ACTION_USER_UNLOCKED) {
+                    if (BuildConfig.DEBUG) {
+                        Log.i("FG:Boot", "ACTION_USER_UNLOCKED source=service t=${SystemClock.elapsedRealtime()}")
+                    }
                     Log.i(TAG, "ACTION_USER_UNLOCKED received -- initializing CE storage and observers.")
                     try {
                         context.unregisterReceiver(this)
