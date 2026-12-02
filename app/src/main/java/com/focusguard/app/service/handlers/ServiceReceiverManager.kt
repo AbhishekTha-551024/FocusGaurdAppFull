@@ -9,6 +9,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.focusguard.app.BuildConfig
+import com.focusguard.app.core.startup.CeStorageGate
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.receiver.NewAppInstallReceiver
 import com.focusguard.app.service.FocusGuardAccessibilityService
@@ -27,7 +28,8 @@ import javax.inject.Inject
 class ServiceReceiverManager @Inject constructor(
     private val repository: FocusGuardRepository,
     private val deviceAdminManager: DeviceAdminManager,
-    private val newAppInstallReceiver: NewAppInstallReceiver
+    private val newAppInstallReceiver: NewAppInstallReceiver,
+    private val ceStorageGate: CeStorageGate
 ) {
 
     // When the UI process (Main) toggles uninstall protection, it broadcasts
@@ -121,6 +123,7 @@ class ServiceReceiverManager @Inject constructor(
                     if (BuildConfig.DEBUG) {
                         Log.i("FG:Boot", "ACTION_USER_UNLOCKED source=service t=${SystemClock.elapsedRealtime()}")
                     }
+                    ceStorageGate.notifyUnlocked()
                     Log.i(TAG, "ACTION_USER_UNLOCKED received -- initializing CE storage and observers.")
                     try {
                         context.unregisterReceiver(this)

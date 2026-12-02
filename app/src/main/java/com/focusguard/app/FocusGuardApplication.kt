@@ -57,6 +57,9 @@ class FocusGuardApplication : Application() {
     @Inject
     lateinit var commitmentRestoreEngine: dagger.Lazy<com.focusguard.app.commitment.CommitmentRestoreEngine>
 
+    @Inject
+    lateinit var ceStorageGate: dagger.Lazy<com.focusguard.app.core.startup.CeStorageGate>
+
     /** Process-level Settings toggle detector (outlives the AccessibilityService). */
     private var accessibilityObserver: AccessibilityStateObserver? = null
 
@@ -98,6 +101,7 @@ class FocusGuardApplication : Application() {
                         if (BuildConfig.DEBUG) {
                             Log.i("FG:Boot", "ACTION_USER_UNLOCKED source=app t=${SystemClock.elapsedRealtime()}")
                         }
+                        ceStorageGate.get().notifyUnlocked()
                         try {
                             unregisterReceiver(this)
                         } catch (e: Exception) {

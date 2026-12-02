@@ -87,6 +87,17 @@ class CeStorageGate @Inject constructor(
         storageReady.first { it }
     }
 
+    /**
+     * Releases all gated collectors immediately when `ACTION_USER_UNLOCKED` arrives, avoiding the
+     * 500 ms poll latency.
+     */
+    fun notifyUnlocked() {
+        if (!storageReady.value && DirectBootStorage.isUserUnlocked(context)) {
+            storageReady.value = true
+            Log.i(TAG, "CE storage unlocked via ACTION_USER_UNLOCKED: cache warmers released.")
+        }
+    }
+
     private suspend fun pollUntilUnlocked() {
         var lockedPollsSinceLog = 0
         while (true) {

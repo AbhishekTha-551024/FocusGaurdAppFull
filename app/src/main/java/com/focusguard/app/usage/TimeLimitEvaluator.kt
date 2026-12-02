@@ -38,20 +38,54 @@ class TimeLimitEvaluator @Inject constructor(
     private val trackingDayLock = Any()
     private var trackingDayKey: String
     private var maxObservedWallMs: Long
+    private var hydratedFromLedger: Boolean = false
 
     init {
         val currentKey = clock.currentDayKey()
         val currentWall = clock.currentTimeMillis()
-        val savedDayKey = ledger.readDayKey()
-        val savedMaxWall = ledger.readMaxWallMs()
-        if (savedDayKey == currentKey || (savedDayKey != null && currentWall < savedMaxWall - CLOCK_ROLLBACK_TOLERANCE_MS)) {
-            trackingDayKey = savedDayKey
-            maxObservedWallMs = maxOf(savedMaxWall, currentWall)
-            accumulatedSessionMsToday.putAll(ledger.readUsageMap())
+        if (ledger.isStorageReadable()) {
+            hydratedFromLedger = true
+            val savedDayKey = ledger.readDayKey()
+            val savedMaxWall = ledger.readMaxWallMs()
+            if (savedDayKey == currentKey || (savedDayKey != null && currentWall < savedMaxWall - CLOCK_ROLLBACK_TOLERANCE_MS)) {
+                trackingDayKey = savedDayKey
+                maxObservedWallMs = maxOf(savedMaxWall, currentWall)
+                accumulatedSessionMsToday.putAll(ledger.readUsageMap())
+            } else {
+                trackingDayKey = currentKey
+                maxObservedWallMs = currentWall
+                ledger.writeSnapshot(currentKey, emptyMap(), maxObservedWallMs)
+            }
         } else {
             trackingDayKey = currentKey
             maxObservedWallMs = currentWall
-            ledger.writeSnapshot(currentKey, emptyMap(), maxObservedWallMs)
+        }
+    }
+
+    /**
+     * Hydrates persisted today usage once CE storage unlocks after a Direct Boot startup,
+     * preserving any session milliseconds already recorded in RAM while locked.
+     */
+    fun hydrateFromLedgerIfNeeded() {
+        val currentKey = clock.currentDayKey()
+        val currentWall = clock.currentTimeMillis()
+        synchronized(trackingDayLock) {
+            if (hydratedFromLedger || !ledger.isStorageReadable()) return
+            hydratedFromLedger = true
+            val savedDayKey = ledger.readDayKey()
+            val savedMaxWall = ledger.readMaxWallMs()
+            if (savedDayKey == currentKey || (savedDayKey != null && currentWall < savedMaxWall - CLOCK_ROLLBACK_TOLERANCE_MS)) {
+                trackingDayKey = savedDayKey
+                maxObservedWallMs = maxOf(savedMaxWall, maxObservedWallMs, currentWall)
+                for ((pkg, ms) in ledger.readUsageMap()) {
+                    if (ms > 0L) accumulatedSessionMsToday.merge(pkg, ms, Long::plus)
+                }
+                if (accumulatedSessionMsToday.isNotEmpty()) {
+                    ledger.writeSnapshot(trackingDayKey, accumulatedSessionMsToday, maxObservedWallMs)
+                }
+            } else {
+                ledger.writeSnapshot(trackingDayKey, accumulatedSessionMsToday, maxObservedWallMs)
+            }
         }
     }
 

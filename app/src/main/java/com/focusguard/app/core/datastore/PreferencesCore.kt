@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import com.focusguard.app.core.model.ChallengeType
+import com.focusguard.app.core.startup.CeStorageGate
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -13,6 +14,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -91,11 +94,18 @@ typealias SettingsSnapshot = FocusGuardPreferences.SettingsSnapshot
 
 @Singleton
 class PreferencesCore @Inject constructor(
-    @ApplicationContext val context: Context
+    @ApplicationContext val context: Context,
+    val ceStorageGate: CeStorageGate
 ) {
     // Lazy: resolving the DataStore file touches CE storage, which throws before the first user
     // unlock after a reboot and would kill the process during Hilt graph construction.
     val dataStore: DataStore<Preferences> by lazy { context.focusGuardDataStore }
+
+    /** CE DataStore stream gated on [CeStorageGate] so Direct Boot collectors wait safely. */
+    val unlockedData: Flow<Preferences> = flow {
+        ceStorageGate.awaitUnlocked()
+        emitAll(dataStore.data)
+    }
 
     /** Fast-read cache: CE snapshot once unlocked, DE mirror during the direct-boot window. */
     val syncPrefs: SharedPreferences
@@ -121,10 +131,7 @@ class PreferencesCore @Inject constructor(
         prefScope.launch {
             var failures = 0
             while (isActive && failures < MAX_HYDRATION_FAILURES) {
-                if (!DirectBootStorage.isUserUnlocked(context)) {
-                    delay(HYDRATION_RETRY_DELAY_MS)
-                    continue
-                }
+                ceStorageGate.awaitUnlocked()
                 try {
                     dataStore.data.collect { prefs -> writeSnapshot(prefs) }
                     failures = MAX_HYDRATION_FAILURES
@@ -156,6 +163,7 @@ class PreferencesCore @Inject constructor(
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
             try {
                 val deEditor = DirectBootStorage.deCache(context).edit()
+                prefs[PreferenceKeys.ONBOARDING_COMPLETE]?.let { deEditor.putBoolean("onboarding_complete", it) }
                 prefs[PreferenceKeys.UNINSTALL_PROTECTION_ENABLED]?.let { deEditor.putBoolean("uninstall_protection_enabled", it) }
                 prefs[PreferenceKeys.UNINSTALL_PROTECTION_EXPIRY_TIMESTAMP]?.let { deEditor.putLong("uninstall_protection_expiry_timestamp", it) }
                 prefs[PreferenceKeys.UNINSTALL_PROTECTION_DAYS]?.let { deEditor.putInt("uninstall_protection_days", it) }
@@ -200,7 +208,7 @@ class PreferencesCore @Inject constructor(
         editor.apply()
     }
 
-    val settingsSnapshot: Flow<SettingsSnapshot> = dataStore.data.map { prefs ->
+    val settingsSnapshot: Flow<SettingsSnapshot> = unlockedData.map { prefs ->
         val challengeTypeName = prefs[PreferenceKeys.CHALLENGE_TYPE] ?: ChallengeType.TYPING.name
         val cType = try { ChallengeType.valueOf(challengeTypeName) } catch (_: Exception) { ChallengeType.TYPING }
         SettingsSnapshot(

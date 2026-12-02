@@ -28,7 +28,7 @@ class DesignPreferences @Inject constructor(
 
     init {
         core.prefScope.launch {
-            core.dataStore.data.collect { prefs ->
+            core.unlockedData.collect { prefs ->
                 val editor = (DirectBootStorage.ceCacheOrNull(core.context) ?: return@collect).edit()
                 prefs[Keys.DIAL_HAPTICS_ENABLED]?.let { editor.putBoolean("dial_haptics_enabled", it) }
                 prefs[Keys.DIAL_SOUND_ENABLED]?.let { editor.putBoolean("dial_sound_enabled", it) }
@@ -39,19 +39,19 @@ class DesignPreferences @Inject constructor(
         }
     }
 
-    val dialHapticsEnabled: Flow<Boolean> = core.dataStore.data.map {
+    val dialHapticsEnabled: Flow<Boolean> = core.unlockedData.map {
         it[Keys.DIAL_HAPTICS_ENABLED] ?: true
     }
 
-    val dialSoundEnabled: Flow<Boolean> = core.dataStore.data.map {
+    val dialSoundEnabled: Flow<Boolean> = core.unlockedData.map {
         it[Keys.DIAL_SOUND_ENABLED] ?: true
     }
 
-    val themeMode: Flow<ThemeMode> = core.dataStore.data.map {
+    val themeMode: Flow<ThemeMode> = core.unlockedData.map {
         ThemeMode.fromStorageKey(it[Keys.THEME_MODE])
     }
 
-    val lastReadNoticeVersion: Flow<String> = core.dataStore.data.map {
+    val lastReadNoticeVersion: Flow<String> = core.unlockedData.map {
         it[Keys.LAST_READ_NOTICE_VERSION] ?: ""
     }
 

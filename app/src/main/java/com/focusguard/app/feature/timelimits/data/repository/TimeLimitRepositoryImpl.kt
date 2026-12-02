@@ -50,6 +50,7 @@ class TimeLimitRepositoryImpl @Inject constructor(
     init {
         repoScope.launch {
             ceStorageGate.awaitUnlocked()
+            timeLimitEvaluator.hydrateFromLedgerIfNeeded()
             try {
                 appTimeLimitDao.watchAllTimeLimits().collect { list ->
                     cachedTimeLimits.clear()
@@ -61,7 +62,11 @@ class TimeLimitRepositoryImpl @Inject constructor(
                     prefs.updateSyncCounts(limits = cachedTimeLimits.size)
                     refreshExceededTimeLimits()
                 }
-            } catch (_: Exception) {}
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("TimeLimitRepo", "Time limits observer failed: ${e.message}")
+            }
         }
     }
 

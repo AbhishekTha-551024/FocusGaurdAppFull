@@ -23,15 +23,16 @@ class OnboardingPreferences @Inject constructor(
     private val core: PreferencesCore
 ) {
     private val dataStore = core.dataStore
+    private val unlockedData = core.unlockedData
     private val syncPrefs get() = core.syncPrefs
     private val context = core.context
     private val prefScope = core.prefScope
 
-    val isOnboardingComplete: Flow<Boolean> = dataStore.data.map {
+    val isOnboardingComplete: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.ONBOARDING_COMPLETE] ?: false
     }
 
-    val currentAuthUser: Flow<AuthUser?> = dataStore.data.map { prefs ->
+    val currentAuthUser: Flow<AuthUser?> = unlockedData.map { prefs ->
         val isLoggedIn = prefs[PreferenceKeys.AUTH_IS_LOGGED_IN] ?: false
         if (!isLoggedIn) {
             null
@@ -50,7 +51,7 @@ class OnboardingPreferences @Inject constructor(
         }
     }
 
-    val oemGuidanceAcknowledged: Flow<Boolean> = dataStore.data.map {
+    val oemGuidanceAcknowledged: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.OEM_GUIDANCE_ACKNOWLEDGED] ?: false
     }
 
@@ -88,6 +89,7 @@ class OnboardingPreferences @Inject constructor(
 
     suspend fun setOnboardingComplete(complete: Boolean) {
         syncPrefs.edit().putBoolean("onboarding_complete", complete).apply()
+        runCatching { DirectBootStorage.deCache(context).edit().putBoolean("onboarding_complete", complete).apply() }
         dataStore.edit { it[PreferenceKeys.ONBOARDING_COMPLETE] = complete }
     }
 
@@ -263,7 +265,8 @@ class OnboardingPreferences @Inject constructor(
                     }
                     return outSdf.format(parsed)
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                android.util.Log.d("OnboardingPrefs", "Date format $pattern skipped: ${e.javaClass.simpleName}")
             }
         }
         return null

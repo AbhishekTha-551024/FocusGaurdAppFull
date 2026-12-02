@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.focusguard.app.core.datastore.DirectBootStorage
 import com.focusguard.app.core.designsystem.motion.FocusMotion
 import com.focusguard.app.core.designsystem.motion.rememberReducedMotion
 import com.focusguard.app.domain.model.ThemeMode
@@ -63,6 +64,7 @@ object ThemeModeSync {
     private const val KEY_THEME_MODE = "theme_mode"
 
     fun readSync(context: Context): ThemeMode {
+        if (!DirectBootStorage.isUserUnlocked(context)) return ThemeMode.SYSTEM
         val raw = runCatching {
             context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE)
                 .getString(KEY_THEME_MODE, null)
