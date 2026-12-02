@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import com.focusguard.app.R
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.model.DelayStatus
@@ -24,6 +23,7 @@ internal fun DelayChallengeCard(
     defaultFormattedHhMm: String,
     initialized: Boolean,
     isBusy: Boolean,
+    submissionFailed: Boolean,
     onRequest: () -> Unit,
     onCancelRequest: (Long) -> Unit,
     onClose: () -> Unit
@@ -129,8 +129,8 @@ internal fun DelayChallengeCard(
                             )
                             Text(
                                 text = countdownText,
+                                style = MaterialTheme.typography.headlineLarge,
                                 color = if (isPending) c.warning else c.accent,
-                                fontSize = 32.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
@@ -142,6 +142,13 @@ internal fun DelayChallengeCard(
                                 color = c.textSecondary
                             )
                         }
+                    }
+                    if (submissionFailed) {
+                        Text(
+                            text = stringResource(R.string.delay_challenge_request_failed),
+                            color = c.danger,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
                 Row(

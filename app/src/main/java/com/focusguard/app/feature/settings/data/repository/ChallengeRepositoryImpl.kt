@@ -16,6 +16,7 @@ import com.focusguard.app.core.model.DelayStatus
 import com.focusguard.app.core.model.PendingStatus
 import com.focusguard.app.core.startup.CeStorageGate
 import com.focusguard.app.domain.policy.DelayChallengePolicy
+import com.focusguard.app.domain.repository.DelayChallengeGateway
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -51,7 +52,7 @@ class ChallengeRepositoryImpl @Inject constructor(
     private val applier: PendingChangeApplier,
     private val delayWorkScheduler: DelayWorkScheduler,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
-) {
+) : DelayChallengeGateway {
     private val repoScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     private val delayCoordinator = DelayChangeCoordinator(
@@ -61,8 +62,8 @@ class ChallengeRepositoryImpl @Inject constructor(
         delayHours = { prefs.timeDelayHours.first() },
         overrideDelayMs = { delayDurationOverride.overrideDelayMs() },
         wallClockNowMs = { System.currentTimeMillis() },
-        scheduleWork = { delayMs, changeId, replace ->
-            delayWorkScheduler.scheduleDelay(delayMs, changeId, replace)
+        scheduleWork = { delayMs, changeId, replace, appendIfRunning ->
+            delayWorkScheduler.scheduleDelay(delayMs, changeId, replace, appendIfRunning)
         },
         cancelWork = { changeId -> delayWorkScheduler.cancel(changeId) },
         applyEntity = { change -> applier.apply(change) },
@@ -77,6 +78,8 @@ class ChallengeRepositoryImpl @Inject constructor(
     init {
         repoScope.launch {
             ceStorageGate.awaitUnlocked()
+            // Preserve saved challengeType across restarts; purge historical rows before reconciling.
+            pendingChangeDao.deleteApplied()
             try {
                 reconcilePendingChanges(rescheduleUnmatured = true)
             } catch (e: Exception) {
@@ -90,12 +93,6 @@ class ChallengeRepositoryImpl @Inject constructor(
                     Log.e(TAG, "Error in pending changes auto-reconciliation: ${e.message}")
                 }
             }
-        }
-
-        // Preserve saved challengeType across restarts; only clear historical completed rows.
-        repoScope.launch {
-            ceStorageGate.awaitUnlocked()
-            pendingChangeDao.deleteApplied()
         }
 
         repoScope.launch { prefs.challengeType.collect { } }
@@ -154,7 +151,7 @@ class ChallengeRepositoryImpl @Inject constructor(
         entity.copy(id = id)
     }
 
-    suspend fun requiredDelayDurationMs(): Long = withContext(ioDispatcher) {
+    override suspend fun requiredDelayDurationMs(): Long = withContext(ioDispatcher) {
         val hours = prefs.timeDelayHours.first()
         DelayChallengePolicy.requiredDelayMs(
             delayHours = hours,
@@ -162,18 +159,18 @@ class ChallengeRepositoryImpl @Inject constructor(
         )
     }
 
-    suspend fun evaluateDelayStatus(
+    override suspend fun evaluateDelayStatus(
         changeType: ChangeType,
         targetId: String
     ): DelayStatus = withContext(ioDispatcher) {
         delayCoordinator.evaluateDelayStatus(changeType, targetId)
     }
 
-    suspend fun requestDelayChange(
+    override suspend fun requestDelayChange(
         changeType: ChangeType,
         targetId: String,
         targetName: String,
-        targetPayload: String? = null
+        targetPayload: String?
     ): DelayStatus = withContext(ioDispatcher) {
         val status = delayCoordinator.requestDelayChange(changeType, targetId, targetName, targetPayload)
         Log.i(TAG, "Delay request active (type=$changeType)")
@@ -184,12 +181,15 @@ class ChallengeRepositoryImpl @Inject constructor(
         delayCoordinator.applyPendingChange(pendingChange)
     }
 
-    suspend fun cancelPendingChange(id: Long) = withContext(ioDispatcher) {
+    override suspend fun cancelPendingChange(id: Long) = withContext(ioDispatcher) {
         delayCoordinator.cancelPendingChange(id)
     }
 
-    suspend fun reconcilePendingChanges(rescheduleUnmatured: Boolean = false) = withContext(ioDispatcher) {
-        delayCoordinator.reconcilePendingChanges(rescheduleUnmatured)
+    override suspend fun reconcilePendingChanges(
+        rescheduleUnmatured: Boolean,
+        fromWorker: Boolean
+    ) = withContext(ioDispatcher) {
+        delayCoordinator.reconcilePendingChanges(rescheduleUnmatured, fromWorker)
     }
 
     suspend fun logEvent(type: EventType, detail: String = "") = withContext(ioDispatcher) {

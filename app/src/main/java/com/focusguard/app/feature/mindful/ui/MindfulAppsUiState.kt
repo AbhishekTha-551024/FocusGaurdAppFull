@@ -11,7 +11,6 @@ data class MindfulAppsUiState(
     val isLoading: Boolean = false,
     val searchQuery: String = "",
     val mindfulApps: List<AppInfo> = emptyList(),
-    val allowancesByPackage: Map<String, Int> = emptyMap(),
     val availableApps: List<AppInfo> = emptyList(),
     val activeChallenge: ActiveChallengeState? = null,
     val isChallengeActive: Boolean = false,

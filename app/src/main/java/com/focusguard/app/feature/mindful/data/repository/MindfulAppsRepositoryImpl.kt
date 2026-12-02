@@ -10,7 +10,6 @@ import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.data.repository.MindfulRepository
 import com.focusguard.app.domain.usecase.GetInstalledAppsUseCase
 import com.focusguard.app.feature.mindful.domain.repository.MindfulAppsRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -28,22 +27,6 @@ class MindfulAppsRepositoryImpl @Inject constructor(
     override val breathSeconds: Flow<Int> = mindfulRepository.configuredBreathSeconds
 
     override suspend fun saveBreathSeconds(seconds: Int) = mindfulRepository.saveBreathSeconds(seconds)
-
-    override suspend fun readAllowanceMinutes(packageName: String): AppResult<Int?> =
-        accessAllowance { mindfulRepository.readAllowanceMinutes(packageName) }
-
-    override suspend fun reduceAllowanceMinutes(packageName: String, minutes: Int): AppResult<Boolean> =
-        accessAllowance { mindfulRepository.reduceAllowanceMinutes(packageName, minutes) }
-
-    private suspend fun <T> accessAllowance(action: suspend () -> T): AppResult<T> = withContext(ioDispatcher) {
-        try {
-            AppResult.Success(action())
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            AppResult.Failure(AppError.DatabaseError("DB-022", "Mindful allowance update failed", error))
-        }
-    }
 
     override fun getMindfulApps(): Flow<List<MindfulAppEntity>> =
         mindfulRepository.allMindfulApps

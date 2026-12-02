@@ -162,9 +162,7 @@ class PendingChangeApplier @Inject constructor(
                 distractionFeedRepository.setYouTubeShortsBlockEnabled(false)
             }
             else -> {
-                distractionFeedRepository.setInstagramReelsBlockEnabled(false)
-                distractionFeedRepository.setFacebookReelsBlockEnabled(false)
-                distractionFeedRepository.setYouTubeShortsBlockEnabled(false)
+                Log.w(TAG, "Ignored unknown distraction feed targetId in delayed change")
             }
         }
     }

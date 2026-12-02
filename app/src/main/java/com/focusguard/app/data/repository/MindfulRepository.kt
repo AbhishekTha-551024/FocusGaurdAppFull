@@ -34,7 +34,7 @@ class MindfulRepository @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // ── Zero-Latency RAM Caches (<0.01ms Fast Path) ─────────────────────────
-    @Volatile private var configuredAllowances: Map<String, Int> = emptyMap()
+    @Volatile private var mindfulPackages: Set<String> = emptySet()
     private val breathWriteMutex = Mutex()
     private val breathSeconds = MutableStateFlow(MindfulTimingPolicy.DEFAULT_BREATH_SECONDS)
     val configuredBreathSeconds = breathSeconds.asStateFlow()
@@ -54,7 +54,7 @@ class MindfulRepository @Inject constructor(
             mindfulDao.getAllMindfulApps()
                 .distinctUntilChanged()
                 .collect { apps ->
-                    configuredAllowances = apps.associate { it.packageName to it.defaultAllowanceMinutes }
+                    mindfulPackages = apps.mapTo(mutableSetOf()) { it.packageName }
                 }
         }
     }
@@ -62,13 +62,8 @@ class MindfulRepository @Inject constructor(
     // ── Zero-Latency Fast Path Methods (<0.01ms for Accessibility Thread) ────
 
     fun isPackageMindful(packageName: String): Boolean {
-        return configuredAllowances.containsKey(packageName)
+        return packageName in mindfulPackages
     }
-
-    fun configuredAllowanceMinutes(packageName: String): Int =
-        MindfulTimingPolicy.coerceAllowanceMinutes(
-            configuredAllowances[packageName] ?: MindfulTimingPolicy.DEFAULT_ALLOWANCE_MINUTES
-        )
 
     suspend fun saveBreathSeconds(seconds: Int) = breathWriteMutex.withLock {
         prefs.setMindfulBreathSeconds(seconds)
@@ -123,14 +118,6 @@ class MindfulRepository @Inject constructor(
     suspend fun removeMindfulApp(packageName: String) {
         mindfulDao.deleteMindfulApp(packageName)
         activeAllowanceTokens.remove(packageName)
-    }
-
-    suspend fun readAllowanceMinutes(packageName: String): Int? =
-        mindfulDao.getAllowanceMinutes(packageName)?.let(MindfulTimingPolicy::coerceAllowanceMinutes)
-
-    suspend fun reduceAllowanceMinutes(packageName: String, minutes: Int): Boolean {
-        require(MindfulTimingPolicy.isAllowanceMinutesValid(minutes))
-        return mindfulDao.reduceAllowanceMinutes(packageName, minutes) > 0
     }
 
     suspend fun updateAllowanceMinutes(packageName: String, minutes: Int) {

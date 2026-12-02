@@ -13,6 +13,9 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
+import androidx.core.view.doOnDetach
 import com.focusguard.app.BuildConfig
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -69,11 +72,19 @@ internal object OverlayWindowHelper {
         lifecycleOwner: ServiceLifecycleOwner,
         appName: String,
         breathingDurationSeconds: Int,
-        allowanceMinutes: Int,
-        onContinue: () -> Unit,
+        deadlineElapsedMs: Long,
+        onContinue: (Int) -> Unit,
         onWalkAway: () -> Unit
     ): ComposeView = createComposeOverlayView(service, lifecycleOwner) {
-        MindfulBreathingContent(appName, breathingDurationSeconds, allowanceMinutes, onContinue, onWalkAway)
+        MindfulBreathingContent(appName, breathingDurationSeconds, deadlineElapsedMs, onContinue, onWalkAway)
+    }
+
+    fun registerMindfulBackCallback(view: View, onExit: () -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val dispatcher = view.findOnBackInvokedDispatcher() ?: return
+        val callback = OnBackInvokedCallback { onExit() }
+        dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+        view.doOnDetach { dispatcher.unregisterOnBackInvokedCallback(callback) }
     }
 
     fun configureOverlayView(view: View, allowHomeKey: Boolean, onMindfulExit: (() -> Unit)? = null) {

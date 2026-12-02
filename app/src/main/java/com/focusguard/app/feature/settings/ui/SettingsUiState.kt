@@ -1,6 +1,7 @@
 package com.focusguard.app.feature.settings.ui
 
 import com.focusguard.app.core.model.ChallengeType
+import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.database.entity.PartnershipEntity
 import com.focusguard.app.core.model.ActiveChallengeState
 import com.focusguard.app.data.repository.ProtectionPermissionStatus
@@ -62,5 +63,14 @@ data class SettingsUiState(
     val isPartnerInviteLoading: Boolean = false,
     val partnerInviteError: String? = null,
     val isSignOutLocked: Boolean = false,
-    val signOutLockReason: String? = null
-)
+    val signOutLockReason: String? = null,
+    val pendingFeedDisableIds: Set<String> = emptySet()
+) {
+    val activeChallengeType: ChallengeType
+        get() {
+            val active = activeChallenge ?: return challengeType
+            return if (active.changeType == ChangeType.DISABLE_DISTRACTION_FEED &&
+                active.targetId in pendingFeedDisableIds
+            ) ChallengeType.DELAY else challengeType
+        }
+}

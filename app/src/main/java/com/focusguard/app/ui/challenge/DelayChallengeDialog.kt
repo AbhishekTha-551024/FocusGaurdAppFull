@@ -16,9 +16,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.focusguard.app.core.model.ActiveChallengeState
+import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.model.DelayStatus
 import com.focusguard.app.domain.policy.DelayChallengePolicy
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -31,8 +33,7 @@ fun DelayChallengeDialog(
     val deps = remember(appContext) {
         EntryPointAccessors.fromApplication(appContext, DelayChallengeDependencies::class.java)
     }
-    val repository = remember(deps) { deps.challengeRepository() }
-    val uptimeLedger = remember(deps) { deps.uptimeLedger() }
+    val repository = remember(deps) { deps.delayChallengeGateway() }
     val scope = rememberCoroutineScope()
 
     var delayStatus by remember(challenge.changeType, challenge.targetId) {
@@ -41,11 +42,14 @@ fun DelayChallengeDialog(
     var requiredDelayMs by remember { mutableLongStateOf(DelayChallengePolicy.DEFAULT_DELAY_MS) }
     var isBusy by remember { mutableStateOf(false) }
     var initialized by remember { mutableStateOf(false) }
+    var submissionFailed by remember(challenge.changeType, challenge.targetId) { mutableStateOf(false) }
     var sawPending by remember(challenge.changeType, challenge.targetId) { mutableStateOf(false) }
 
     suspend fun refreshStatus() {
+        if (isBusy) return
         requiredDelayMs = repository.requiredDelayDurationMs()
         val evaluated = repository.evaluateDelayStatus(challenge.changeType, challenge.targetId)
+        if (isBusy) return
         when (evaluated) {
             is DelayStatus.Pending -> {
                 sawPending = true
@@ -68,7 +72,6 @@ fun DelayChallengeDialog(
 
     LaunchedEffect(challenge.changeType, challenge.targetId) {
         while (true) {
-            uptimeLedger.currentUptimeMs()
             refreshStatus()
             delay(1_000L)
         }
@@ -86,7 +89,7 @@ fun DelayChallengeDialog(
     }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isBusy) onDismiss() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false,
@@ -126,9 +129,11 @@ fun DelayChallengeDialog(
             defaultFormattedHhMm = DelayChallengePolicy.formatRemainingHhMm(requiredDelayMs),
             initialized = initialized,
             isBusy = isBusy,
+            submissionFailed = submissionFailed,
             onRequest = {
                 if (!isBusy) {
                     isBusy = true
+                    submissionFailed = false
                     scope.launch {
                         try {
                             val result = repository.requestDelayChange(
@@ -137,13 +142,22 @@ fun DelayChallengeDialog(
                                 targetName = challenge.targetName,
                                 targetPayload = challenge.targetPayload
                             )
-                            if (result is DelayStatus.Matured) {
-                                repository.reconcilePendingChanges()
-                                onDismiss()
-                            } else {
-                                if (result is DelayStatus.Pending) sawPending = true
-                                delayStatus = result
+                            when (result) {
+                                is DelayStatus.Matured -> {
+                                    repository.reconcilePendingChanges()
+                                    onDismiss()
+                                }
+                                is DelayStatus.Pending -> {
+                                    sawPending = true
+                                    delayStatus = result
+                                    if (challenge.changeType == ChangeType.DISABLE_DISTRACTION_FEED) onDismiss()
+                                }
+                                DelayStatus.NoRequest -> submissionFailed = true
                             }
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (_: Exception) {
+                            submissionFailed = true
                         } finally {
                             isBusy = false
                         }

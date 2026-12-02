@@ -1,6 +1,9 @@
 package com.focusguard.app.feature.settings
 
+import com.focusguard.app.core.model.ActiveChallengeState
 import com.focusguard.app.core.model.ChallengeType
+import com.focusguard.app.core.model.ChangeType
+import com.focusguard.app.feature.settings.ui.SettingsUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -194,5 +197,31 @@ class SettingsViewModelFeedToggleTest {
                 useCaseIds.contains(id)
             )
         }
+    }
+
+    @Test
+    fun pendingFeedDisableOpensItsExistingDelayChallenge() {
+        val pendingTarget = ActiveChallengeState(
+            changeType = ChangeType.DISABLE_DISTRACTION_FEED,
+            targetId = "unsupported_browsers",
+            targetName = "Unsupported Browsers",
+            description = "turn off browser protection"
+        )
+        val state = SettingsUiState(
+            challengeType = ChallengeType.TYPING,
+            activeChallenge = pendingTarget,
+            pendingFeedDisableIds = setOf(pendingTarget.targetId)
+        )
+
+        assertEquals(ChallengeType.DELAY, state.activeChallengeType)
+        assertEquals(ChallengeType.TYPING, state.copy(pendingFeedDisableIds = emptySet()).activeChallengeType)
+        assertEquals(
+            ChallengeType.TYPING,
+            state.copy(activeChallenge = pendingTarget.copy(targetId = "instagram")).activeChallengeType
+        )
+        assertEquals(
+            ChallengeType.TYPING,
+            state.copy(activeChallenge = pendingTarget.copy(changeType = ChangeType.LOWER_LIMIT)).activeChallengeType
+        )
     }
 }

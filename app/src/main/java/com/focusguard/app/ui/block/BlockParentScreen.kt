@@ -27,7 +27,6 @@ import com.focusguard.app.feature.keywordblocker.domain.model.BlockedKeyword
 import com.focusguard.app.feature.keywordblocker.ui.KeywordBlockerScreen
 import com.focusguard.app.feature.keywordblocker.ui.KeywordBlockerUiState
 import com.focusguard.app.R
-import com.focusguard.app.feature.mindful.ui.MindfulDurationTarget
 import com.focusguard.app.feature.mindful.ui.MindfulAppsScreen
 import com.focusguard.app.feature.mindful.ui.MindfulAppsUiState
 import com.focusguard.app.core.designsystem.theme.FocusTheme
@@ -56,7 +55,7 @@ fun BlockParentScreen(
     onMindfulCancelChallenge: () -> Unit = {},
     onMindfulActivateChallenge: (ChallengeType, String) -> Unit = { _, _ -> },
     onMindfulDismissAccountability: () -> Unit = {},
-    onMindfulSaveDuration: suspend (MindfulDurationTarget, Int) -> Int? = { _, _ -> R.string.duration_picker_save_error },
+    onMindfulSaveBreathSeconds: suspend (Int) -> Int? = { _ -> R.string.duration_picker_save_error },
     onKeywordInputChange: (String) -> Unit,
     onAddKeyword: () -> Unit,
     onRemoveKeyword: (BlockedKeyword) -> Unit,
@@ -212,7 +211,7 @@ fun BlockParentScreen(
                             onCancelChallenge = onMindfulCancelChallenge,
                             onActivateChallenge = onMindfulActivateChallenge,
                             onDismissAccountability = onMindfulDismissAccountability,
-                            onSaveDuration = onMindfulSaveDuration
+                            onSaveBreathSeconds = onMindfulSaveBreathSeconds
                         )
                     }
                     2 -> {

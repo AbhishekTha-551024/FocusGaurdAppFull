@@ -28,6 +28,9 @@ object MindfulTimingPolicy {
         return if (remainingMs == 0L) 0L else (remainingMs - 1) % MILLIS_PER_SECOND + 1
     }
 
+    fun canGrantSession(deadlineElapsedMs: Long, nowElapsedMs: Long, selectedMinutes: Int?): Boolean =
+        nowElapsedMs >= deadlineElapsedMs && selectedMinutes != null && isAllowanceMinutesValid(selectedMinutes)
+
     fun watchdogMillis(breathSeconds: Int): Long =
         maxOf(MIN_WATCHDOG_SECONDS, coerceBreathSeconds(breathSeconds) + DECISION_WINDOW_SECONDS) * MILLIS_PER_SECOND
 }

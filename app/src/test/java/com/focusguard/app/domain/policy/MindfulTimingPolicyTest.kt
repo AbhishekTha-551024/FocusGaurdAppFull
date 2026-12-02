@@ -43,6 +43,17 @@ class MindfulTimingPolicyTest {
     }
 
     @Test
+    fun allowanceRequiresCompletedBreathAndExplicitValidSelection() {
+        val deadline = MindfulTimingPolicy.breathDeadline(2_000L, 10)
+        assertFalse(MindfulTimingPolicy.canGrantSession(deadline, deadline - 1, 5))
+        assertFalse(MindfulTimingPolicy.canGrantSession(deadline, deadline, null))
+        assertFalse(MindfulTimingPolicy.canGrantSession(deadline, deadline, 0))
+        assertFalse(MindfulTimingPolicy.canGrantSession(deadline, deadline, 61))
+        assertTrue(MindfulTimingPolicy.canGrantSession(deadline, deadline, 1))
+        assertTrue(MindfulTimingPolicy.canGrantSession(deadline, deadline + 1, 60))
+    }
+
+    @Test
     fun watchdogAllowsLongBreathAndRetainsDefaultTimeout() {
         assertEquals(180_000L, MindfulTimingPolicy.watchdogMillis(6))
         assertEquals(180_000L, MindfulTimingPolicy.watchdogMillis(150))

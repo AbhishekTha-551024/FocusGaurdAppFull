@@ -7,8 +7,11 @@ import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.model.DelayStatus
 import com.focusguard.app.core.model.PendingStatus
 import com.focusguard.app.domain.policy.DelayChallengePolicy
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 private const val TAG = "DelayCoordinator"
 
@@ -23,7 +26,7 @@ class DelayChangeCoordinator(
     private val delayHours: suspend () -> Int,
     private val overrideDelayMs: () -> Long?,
     private val wallClockNowMs: () -> Long,
-    private val scheduleWork: (delayMs: Long, changeId: Long, replace: Boolean) -> Unit,
+    private val scheduleWork: (delayMs: Long, changeId: Long, replace: Boolean, appendIfRunning: Boolean) -> Unit,
     private val cancelWork: (changeId: Long) -> Unit,
     private val applyEntity: suspend (PendingChangeEntity) -> PendingChangeApplyOutcome,
     private val onEventApplied: suspend (PendingChangeEntity) -> Unit,
@@ -70,7 +73,7 @@ class DelayChangeCoordinator(
             requiredDelayMs = requiredMs
         )
         val id = pendingChangeDao.insert(entity)
-        scheduleWork(requiredMs, id, true)
+        scheduleWork(requiredMs, id, true, false)
         DelayChallengePolicy.evaluate(
             record = entity.copy(id = id).toDelayRequestRecord(),
             currentUptimeMs = uptimeMs
@@ -87,7 +90,10 @@ class DelayChangeCoordinator(
         applyIdempotent(pendingChange)
     }
 
-    suspend fun reconcilePendingChanges(rescheduleUnmatured: Boolean = false) = reconcileMutex.withLock {
+    suspend fun reconcilePendingChanges(
+        rescheduleUnmatured: Boolean = false,
+        fromWorker: Boolean = false
+    ) = reconcileMutex.withLock {
         val now = wallClockNowMs()
         val uptimeMs = currentUptimeMs()
         val allPending = pendingChangeDao.getAllPending()
@@ -96,7 +102,7 @@ class DelayChangeCoordinator(
                 when (val status = DelayChallengePolicy.evaluate(change.toDelayRequestRecord(), uptimeMs)) {
                     is DelayStatus.Matured -> applyIdempotent(change)
                     is DelayStatus.Pending -> if (rescheduleUnmatured && status.remainingMs > 0L) {
-                        scheduleWork(status.remainingMs, change.id, false)
+                        scheduleWork(status.remainingMs, change.id, false, fromWorker)
                     }
                     DelayStatus.NoRequest -> Unit
                 }
@@ -130,8 +136,15 @@ class DelayChangeCoordinator(
                     pendingChangeDao.unclaimPending(pendingChange.id)
                 }
             }
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) {
+                pendingChangeDao.unclaimPending(pendingChange.id)
+            }
+            throw e
         } catch (e: Exception) {
-            pendingChangeDao.unclaimPending(pendingChange.id)
+            withContext(NonCancellable) {
+                pendingChangeDao.unclaimPending(pendingChange.id)
+            }
             Log.e(TAG, "Failed to apply pending change id=${pendingChange.id}: ${e.message}", e)
         }
     }

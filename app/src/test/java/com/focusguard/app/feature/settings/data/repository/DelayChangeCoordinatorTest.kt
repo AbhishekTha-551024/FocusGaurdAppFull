@@ -5,6 +5,7 @@ import com.focusguard.app.core.database.entity.PendingChangeEntity
 import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.model.DelayStatus
 import com.focusguard.app.core.model.PendingStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
@@ -159,12 +160,56 @@ class DelayChangeCoordinatorTest {
         assertEquals(pending.request.id, call.changeId)
         assertEquals(22L * 3_600_000L, call.delayMs)
         assertEquals(false, call.replace)
+        assertEquals(false, call.appendIfRunning)
+    }
+
+    @Test
+    fun reconcileFromWorker_usesAppendIfRunningForUnmaturedDelay() = runTest {
+        val harness = CoordinatorHarness()
+        val pending = harness.coordinator.requestDelayChange(
+            ChangeType.UNINSTALL_REQUEST,
+            "uninstall_protection",
+            "Uninstall Protection",
+            "false"
+        ) as DelayStatus.Pending
+        harness.scheduledCalls.clear()
+
+        harness.uptimeMs += 30 * 60_000L
+        harness.coordinator.reconcilePendingChanges(rescheduleUnmatured = true, fromWorker = true)
+
+        val call = harness.scheduledCalls.single()
+        assertEquals(pending.request.id, call.changeId)
+        assertEquals(false, call.replace)
+        assertEquals(true, call.appendIfRunning)
+    }
+
+    @Test
+    fun cancellationDuringApply_unclaimsRowAndRethrows() = runTest {
+        val harness = CoordinatorHarness()
+        harness.throwOnApply = CancellationException("worker cancelled")
+        harness.coordinator.requestDelayChange(
+            ChangeType.UNBLOCK_APP,
+            "com.example.app",
+            "Example"
+        )
+        harness.uptimeMs += 24L * 3_600_000L
+
+        var caughtCancellation = false
+        try {
+            harness.coordinator.reconcilePendingChanges()
+        } catch (_: CancellationException) {
+            caughtCancellation = true
+        }
+
+        assertTrue(caughtCancellation)
+        assertEquals(1, harness.dao.getAllPending().size)
     }
 
     private class CoordinatorHarness {
         var uptimeMs: Long = 10_000L
         var wallClockMs: Long = 1_700_000_000_000L
         var nextOutcome: PendingChangeApplyOutcome = PendingChangeApplyOutcome.APPLIED
+        var throwOnApply: Throwable? = null
         val appliedIds = mutableListOf<Long>()
         val scheduledCalls = mutableListOf<ScheduledCall>()
         val cancelledWorkIds = mutableListOf<Long>()
@@ -177,11 +222,12 @@ class DelayChangeCoordinatorTest {
             delayHours = { 24 },
             overrideDelayMs = { null },
             wallClockNowMs = { wallClockMs },
-            scheduleWork = { delayMs, changeId, replace ->
-                scheduledCalls += ScheduledCall(delayMs, changeId, replace)
+            scheduleWork = { delayMs, changeId, replace, appendIfRunning ->
+                scheduledCalls += ScheduledCall(delayMs, changeId, replace, appendIfRunning)
             },
             cancelWork = { id -> cancelledWorkIds += id },
             applyEntity = { entity ->
+                throwOnApply?.let { throw it }
                 if (nextOutcome == PendingChangeApplyOutcome.APPLIED) {
                     appliedIds += entity.id
                 }
@@ -192,7 +238,12 @@ class DelayChangeCoordinatorTest {
         )
     }
 
-    private data class ScheduledCall(val delayMs: Long, val changeId: Long, val replace: Boolean)
+    private data class ScheduledCall(
+        val delayMs: Long,
+        val changeId: Long,
+        val replace: Boolean,
+        val appendIfRunning: Boolean
+    )
 
     private class FakePendingChangeDao : PendingChangeDao {
         private var nextId = 1L

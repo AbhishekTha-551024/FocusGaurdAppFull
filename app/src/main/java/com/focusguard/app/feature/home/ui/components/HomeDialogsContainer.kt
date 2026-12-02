@@ -194,7 +194,7 @@ fun HomeDialogsContainer(
     if (challenge != null) {
         AccountabilityChallengeDialog(
             challenge = challenge,
-            challengeType = settingsUiState.challengeType,
+            challengeType = settingsUiState.activeChallengeType,
             commitmentSentence = settingsUiState.commitmentSentence,
             partnerEmail = settingsUiState.partnership?.partnerEmail,
             onTypingConfirm = { onChallengeSuccess(context) },

@@ -188,7 +188,7 @@ fun MainContentPager(
                         onMindfulCancelChallenge = { mindfulAppsViewModel.onCancelChallenge() },
                         onMindfulActivateChallenge = { type, sentence -> mindfulAppsViewModel.onActivateChallengeForApp(type, sentence) },
                         onMindfulDismissAccountability = { mindfulAppsViewModel.onDismissAccountabilityRequired() },
-                        onMindfulSaveDuration = mindfulAppsViewModel::saveDuration,
+                        onMindfulSaveBreathSeconds = mindfulAppsViewModel::saveBreathSeconds,
                         onKeywordInputChange = { keywordBlockerViewModel.onKeywordInputChange(it) },
                         onAddKeyword = { keywordBlockerViewModel.addKeyword() },
                         onRemoveKeyword = { keywordBlockerViewModel.removeKeyword(it) },

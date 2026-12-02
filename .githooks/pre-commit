@@ -1,0 +1,65 @@
+#!/bin/sh
+# FocusGuard pre-commit: fast static checks only (no build, no tests).
+# Enable once:  git config core.hooksPath .githooks
+# Skip once:    git commit --no-verify
+fail=0
+
+while IFS= read -r f; do
+  [ -f "$f" ] || continue
+
+  case "$f" in
+    local.properties|*/local.properties|*google-services.json|secrets.properties|*/secrets.properties|*.jks|*.keystore|design/reference/*)
+      echo "BLOCKED: $f must not be committed"
+      fail=1
+      ;;
+  esac
+
+  case "$f" in
+    *.kt)
+      if grep -nE '\.lockNow\(' "$f"; then
+        echo "BLOCKED: lockNow() in $f"
+        fail=1
+      fi
+
+      # Catch both single-line and multi-line empty catch blocks
+      if tr '\n' ' ' < "$f" | grep -qE 'catch[[:space:]]*\([^)]*\)[[:space:]]*\{[[:space:]]*\}'; then
+        echo "BLOCKED: empty catch block in $f"
+        fail=1
+      fi
+
+      lines=$(wc -l < "$f" | tr -d ' ')
+      if [ "$lines" -gt 300 ]; then
+        echo "WARN: $f has $lines lines (limit 300)"
+      fi
+
+      case "$f" in
+        */core/designsystem/*) ;;
+        *)
+          if grep -nE 'Color\(0x[0-9A-Fa-f]+\)' "$f"; then
+            echo "WARN: raw color outside core/designsystem in $f"
+          fi
+          ;;
+      esac
+
+      case "$f" in
+        */domain/*)
+          if grep -nE 'System\.currentTimeMillis\(|LocalDateTime\.now\(|Instant\.now\(' "$f"; then
+            echo "WARN: direct system clock in domain file $f (inject Clock instead)"
+          fi
+          ;;
+      esac
+
+      if grep -niE 'Log\.[dvie]\(.*(url|typed|query|pageText|rawText)' "$f"; then
+        echo "WARN: possible sensitive text/URL logging in $f (check AGENTS.md privacy rule)"
+      fi
+      ;;
+  esac
+done <<EOF
+$(git diff --cached --name-only --diff-filter=ACM)
+EOF
+
+if [ "$fail" -ne 0 ]; then
+  echo "Commit stopped. Fix the BLOCKED items above."
+  exit 1
+fi
+exit 0

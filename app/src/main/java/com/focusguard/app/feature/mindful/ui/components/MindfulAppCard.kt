@@ -23,9 +23,7 @@ fun MindfulAppCard(
     app: AppInfo,
     isMindful: Boolean,
     onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-    allowanceMinutes: Int? = null,
-    onEditAllowance: (() -> Unit)? = null
+    modifier: Modifier = Modifier
 ) {
     val colors = FocusTheme.colors
     val spacing = FocusTheme.spacing
@@ -42,7 +40,7 @@ fun MindfulAppCard(
         ) {
             Row(
                 modifier = Modifier.weight(1f).heightIn(min = sizes.rowSingle)
-                    .clickable(role = Role.Button, onClick = onEditAllowance ?: onToggle)
+                    .then(if (isMindful) Modifier else Modifier.clickable(role = Role.Button, onClick = onToggle))
                     .padding(horizontal = spacing.md, vertical = spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.md)
@@ -57,9 +55,7 @@ fun MindfulAppCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (allowanceMinutes != null) {
-                            stringResource(R.string.mindful_app_allowance, allowanceMinutes)
-                        } else if (isMindful) {
+                        text = if (isMindful) {
                             stringResource(R.string.mindful_paused_app_subtitle)
                         } else {
                             app.packageName
@@ -69,14 +65,16 @@ fun MindfulAppCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Icon(
-                    painter = painterResource(if (isMindful) FgIcons.ChevronRight else FgIcons.Add),
-                    contentDescription = if (isMindful) null else stringResource(R.string.mindful_app_add_action),
-                    tint = if (isMindful) colors.accent else colors.textSecondary,
-                    modifier = Modifier.size(sizes.iconSm)
-                )
+                if (!isMindful) {
+                    Icon(
+                        painterResource(FgIcons.Add),
+                        contentDescription = stringResource(R.string.mindful_app_add_action),
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(sizes.iconSm)
+                    )
+                }
             }
-            if (isMindful && onEditAllowance != null) {
+            if (isMindful) {
                 IconButton(onClick = onToggle, modifier = Modifier.size(sizes.touchTargetMin)) {
                     Icon(
                         painterResource(FgIcons.Close),

@@ -57,7 +57,7 @@ fun SettingsDialogsContainer(
     if (challenge != null) {
         AccountabilityChallengeDialog(
             challenge = challenge,
-            challengeType = uiState.challengeType,
+            challengeType = uiState.activeChallengeType,
             commitmentSentence = uiState.commitmentSentence,
             partnerEmail = uiState.partnership?.partnerEmail,
             onTypingConfirm = { onChallengeSuccess(context) },

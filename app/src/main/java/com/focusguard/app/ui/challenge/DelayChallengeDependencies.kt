@@ -1,7 +1,6 @@
 package com.focusguard.app.ui.challenge
 
-import com.focusguard.app.core.datastore.UptimeLedger
-import com.focusguard.app.feature.settings.data.repository.ChallengeRepositoryImpl
+import com.focusguard.app.domain.repository.DelayChallengeGateway
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -9,6 +8,5 @@ import dagger.hilt.components.SingletonComponent
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface DelayChallengeDependencies {
-    fun challengeRepository(): ChallengeRepositoryImpl
-    fun uptimeLedger(): UptimeLedger
+    fun delayChallengeGateway(): DelayChallengeGateway
 }

@@ -35,7 +35,10 @@ class PendingChangeApplyWorker(
     override suspend fun doWork(): Result {
         return try {
             Log.i(TAG, "Executing scheduled pending changes...")
-            entryPoint.challengeRepository().reconcilePendingChanges(rescheduleUnmatured = true)
+            entryPoint.challengeRepository().reconcilePendingChanges(
+                rescheduleUnmatured = true,
+                fromWorker = true
+            )
             Result.success()
         } catch (e: Exception) {
             Log.e(TAG, "Error applying pending changes: ${e.message}", e)
@@ -65,14 +68,19 @@ class PendingChangeApplyWorker(
             context: Context,
             delayMs: Long,
             changeId: Long,
-            replace: Boolean = false
+            replace: Boolean = false,
+            appendIfRunning: Boolean = false
         ) {
             val safeDelayMs = delayMs.coerceAtLeast(1_000L)
             val request = OneTimeWorkRequestBuilder<PendingChangeApplyWorker>()
                 .setInitialDelay(safeDelayMs, TimeUnit.MILLISECONDS)
                 .build()
             val workName = if (changeId > 0L) "$BASE_WORK_NAME$changeId" else UNIQUE_WORK_NAME
-            val policy = if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
+            val policy = when {
+                appendIfRunning -> ExistingWorkPolicy.APPEND_OR_REPLACE
+                replace -> ExistingWorkPolicy.REPLACE
+                else -> ExistingWorkPolicy.KEEP
+            }
             WorkManager.getInstance(context).enqueueUniqueWork(workName, policy, request)
         }
 

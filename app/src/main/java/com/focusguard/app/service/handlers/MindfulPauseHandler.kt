@@ -3,7 +3,6 @@ package com.focusguard.app.service.handlers
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.focusguard.app.blockers.SessionBlockManager
 import com.focusguard.app.data.repository.MindfulRepository
 import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.domain.model.TriggerAppInfo
@@ -15,8 +14,7 @@ import javax.inject.Singleton
 @Singleton
 class MindfulPauseHandler @Inject constructor(
     private val mindfulRepository: MindfulRepository,
-    private val overlayManager: BlockOverlayManager,
-    private val sessionBlockManager: SessionBlockManager
+    private val overlayManager: BlockOverlayManager
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val mindfulExpiryRunnables = ConcurrentHashMap<String, Runnable>()
@@ -52,12 +50,11 @@ class MindfulPauseHandler @Inject constructor(
     ) {
         Log.i(TAG, "Mindful Pause triggered for $pkg ($appLabel)")
 
-        val durationMinutes = mindfulRepository.configuredAllowanceMinutes(pkg)
         overlayManager.showMindfulPauseOverlay(
+            packageName = pkg,
             appName = appLabel,
             breathingDurationSeconds = mindfulRepository.configuredBreathSeconds.value,
-            allowanceMinutes = durationMinutes,
-            onAllowanceGranted = {
+            onAllowanceGranted = { durationMinutes ->
                 mindfulRepository.grantAllowance(pkg, durationMinutes)
                 scheduleAllowanceExpiry(
                     pkg = pkg,
@@ -69,7 +66,7 @@ class MindfulPauseHandler @Inject constructor(
                 )
             },
             onWalkAway = {
-                if (!sessionBlockManager.isSessionCurrentlyActive()) onForceClose(pkg)
+                onForceClose(pkg)
             }
         )
     }

@@ -10,12 +10,18 @@ import javax.inject.Singleton
 open class DelayWorkScheduler @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    open fun scheduleDelay(delayMs: Long, changeId: Long, replace: Boolean) {
+    open fun scheduleDelay(
+        delayMs: Long,
+        changeId: Long,
+        replace: Boolean,
+        appendIfRunning: Boolean = false
+    ) {
         PendingChangeApplyWorker.scheduleDelayWork(
             context = context,
             delayMs = delayMs,
             changeId = changeId,
-            replace = replace
+            replace = replace,
+            appendIfRunning = appendIfRunning
         )
     }
 

@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
@@ -43,15 +44,12 @@ class BlockOverlayManager @Inject constructor(
     private val sessionTracker = OverlaySessionTracker()
     @Volatile
     private var activeSession: OverlayMountSession? = null
-
     @Volatile
     private var _isShowing = false
     val isOverlayShowing: Boolean get() = _isShowing
-
     @Volatile
     private var _holdPackage: String? = null
     val holdPackage: String? get() = _holdPackage
-
     private val holdWatcher = OverlayHoldWatcher(
         mainHandler = mainHandler,
         serviceProvider = { serviceRef },
@@ -67,7 +65,6 @@ class BlockOverlayManager @Inject constructor(
         serviceRef = WeakReference(service)
         windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     }
-
     fun clearServiceContext() {
         dismissOverlay()
         serviceRef = null
@@ -145,7 +142,6 @@ class BlockOverlayManager @Inject constructor(
         if (_holdPackage != null) holdWatcher.start()
         scheduleSafetyTimeoutIfTransient(service, session, newHoldPkg, request.durationSeconds)
     }
-
     private fun finishSessionDismiss(
         service: AccessibilityService,
         session: OverlayMountSession,
@@ -162,7 +158,6 @@ class BlockOverlayManager @Inject constructor(
         }
         onDismissed()
     }
-
     private fun scheduleSafetyTimeoutIfTransient(
         service: AccessibilityService,
         session: OverlayMountSession,
@@ -179,16 +174,17 @@ class BlockOverlayManager @Inject constructor(
     }
 
     fun showMindfulPauseOverlay(
+        packageName: String,
         appName: String,
         breathingDurationSeconds: Int,
-        allowanceMinutes: Int,
-        onAllowanceGranted: () -> Unit,
+        onAllowanceGranted: (Int) -> Unit,
         onWalkAway: () -> Unit
     ) {
         val task = Runnable {
             val service = serviceRef?.get() ?: return@Runnable
             dismissInternal("showMindful_prepare")
-            val session = beginNewSession(holdPackage = null, sendHomeOnDismiss = false, onDismissed = {})
+            val session = beginNewSession(holdPackage = packageName, sendHomeOnDismiss = false, onDismissed = {})
+            val deadline = MindfulTimingPolicy.breathDeadline(SystemClock.elapsedRealtime(), breathingDurationSeconds)
             fun finish(reason: String, action: () -> Unit) {
                 if (sessionTracker.isCurrent(session.id) && session.tryMarkDismissed()) {
                     dismissInternal(reason)
@@ -198,12 +194,23 @@ class BlockOverlayManager @Inject constructor(
             val walkAway = { finish("mindful_walkaway", onWalkAway) }
             session.onMindfulExit = walkAway
             val view = OverlayWindowHelper.buildMindfulOverlayView(
-                service, session.lifecycleOwner, appName, breathingDurationSeconds, allowanceMinutes,
-                onContinue = { finish("mindful_continue", onAllowanceGranted) }, onWalkAway = walkAway
+                service, session.lifecycleOwner, appName, breathingDurationSeconds, deadline,
+                onContinue = { minutes ->
+                    if (MindfulTimingPolicy.canGrantSession(deadline, SystemClock.elapsedRealtime(), minutes) &&
+                        ActiveWindowProbe.isPackageInForeground(service, packageName)
+                    ) finish("mindful_continue") { onAllowanceGranted(minutes) }
+                },
+                onWalkAway = walkAway
             )
             session.view = view
-            attachOverlay(service, session, view)
-            if (_isShowing && sessionTracker.isCurrent(session.id)) scheduleSafetyTimeout(session, MindfulTimingPolicy.watchdogMillis(breathingDurationSeconds), onWalkAway)
+            attachOverlay(service, session, view, allowHomeKey = true) {
+                OverlayWindowHelper.registerMindfulBackCallback(view, walkAway)
+            }
+            if (_isShowing && sessionTracker.isCurrent(session.id)) {
+                _holdPackage = packageName
+                holdWatcher.start()
+                scheduleSafetyTimeout(session, MindfulTimingPolicy.watchdogMillis(breathingDurationSeconds), onWalkAway)
+            }
         }
         if (Looper.myLooper() == Looper.getMainLooper()) task.run() else mainHandler.post(task)
     }
@@ -214,7 +221,6 @@ class BlockOverlayManager @Inject constructor(
         if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) mainHandler.post { exit() }
         return true
     }
-
     private fun beginNewSession(
         holdPackage: String?,
         sendHomeOnDismiss: Boolean,
@@ -225,7 +231,6 @@ class BlockOverlayManager @Inject constructor(
         session.startLifecycle()
         return session
     }
-
     private fun scheduleSafetyTimeout(session: OverlayMountSession, delayMs: Long, onTimeout: () -> Unit) {
         val runnable = Runnable {
             if (sessionTracker.isCurrent(session.id) && _isShowing && session.tryMarkDismissed()) {
@@ -237,7 +242,6 @@ class BlockOverlayManager @Inject constructor(
         session.safetyTimeoutRunnable = runnable
         mainHandler.postDelayed(runnable, delayMs)
     }
-
     private fun attachOverlay(
         service: Context,
         session: OverlayMountSession,
@@ -269,16 +273,12 @@ class BlockOverlayManager @Inject constructor(
             OverlayWindowHelper.sendToHome(service, TAG)
         }
     }
-
     fun attachFailureCount(): Long = attachFailureCounter.get()
-
     fun releaseHeldShieldIfForegroundLeft(): Boolean = holdWatcher.releaseHeldShieldIfForegroundLeft()
-
     fun dismissOverlay() {
         if (Looper.myLooper() == Looper.getMainLooper()) dismissInternal("dismissOverlay_direct")
         else mainHandler.post { dismissInternal("dismissOverlay_posted") }
     }
-
     private fun dismissInternal(callerReason: String = "unknown") {
         DebugTraceLog.d("Overlay.dismissInternal caller=$callerReason wasShowing=$_isShowing")
         holdWatcher.stop()
