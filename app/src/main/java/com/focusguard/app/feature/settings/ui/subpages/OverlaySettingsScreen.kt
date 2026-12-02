@@ -1,7 +1,11 @@
 package com.focusguard.app.feature.settings.ui.subpages
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import com.focusguard.app.ui.challenge.AccountabilityChallengeDialog
+import com.focusguard.app.ui.challenge.PendingRequestedBadge
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,8 +69,11 @@ fun OverlaySettingsScreen(
     onDimAlphaChange: (Float) -> Unit,
     onSetCountdown: (Int) -> Unit,
     onPreviewOverlay: () -> Unit,
+    onChallengeSuccess: (Context) -> Unit = {},
+    onCancelChallenge: () -> Unit = {},
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val c = FocusTheme.colors
     val r = FocusTheme.radii
     val sp = FocusTheme.spacing
@@ -196,7 +203,13 @@ fun OverlaySettingsScreen(
                 border = BorderStroke(1.dp, c.borderSubtle),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { showCountdownDialog = true }
+                    .clickable {
+                        if (uiState.isLowerCountdownPending) {
+                            onSetCountdown((uiState.blockCountdownSeconds - 1).coerceAtLeast(1))
+                        } else {
+                            showCountdownDialog = true
+                        }
+                    }
             ) {
                 Row(
                     modifier = Modifier.padding(sp.md),
@@ -204,12 +217,22 @@ fun OverlaySettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.overlay_countdown_title),
-                            color = c.textPrimary,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(sp.sm)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.overlay_countdown_title),
+                                color = c.textPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            if (uiState.isLowerCountdownPending) {
+                                PendingRequestedBadge(
+                                    onClick = { onSetCountdown((uiState.blockCountdownSeconds - 1).coerceAtLeast(1)) }
+                                )
+                            }
+                        }
                         Text(
                             text = stringResource(R.string.overlay_countdown_value, uiState.blockCountdownSeconds),
                             color = c.textSecondary,
@@ -255,6 +278,17 @@ fun OverlaySettingsScreen(
                 showCountdownDialog = false
             },
             onDismiss = { pendingCountdownIncrease = null }
+        )
+    }
+
+    uiState.activeChallenge?.let { challenge ->
+        AccountabilityChallengeDialog(
+            challenge = challenge,
+            challengeType = uiState.activeChallengeType,
+            commitmentSentence = uiState.commitmentSentence,
+            partnerEmail = uiState.partnership?.partnerEmail,
+            onTypingConfirm = { onChallengeSuccess(context) },
+            onCancel = onCancelChallenge
         )
     }
 }

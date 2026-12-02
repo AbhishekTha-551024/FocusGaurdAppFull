@@ -1,5 +1,7 @@
 package com.focusguard.app.domain.policy
 
+import com.focusguard.app.core.model.ActiveChallengeState
+import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.model.DelayRequestRecord
 import com.focusguard.app.core.model.DelayStatus
@@ -203,5 +205,43 @@ class DelayChallengePolicyTest {
         assertEquals(delay24hMs, DelayChallengePolicy.requiredDelayMs(24, null))
         assertEquals(hourMs, DelayChallengePolicy.requiredDelayMs(0, null))
         assertEquals(120_000L, DelayChallengePolicy.requiredDelayMs(24, 120_000L))
+    }
+
+    @Test
+    fun `resolveEffectiveChallengeType coerces any pending delay key to DELAY`() {
+        val pendingKeys = setOf(
+            DelayChallengePolicy.pendingKey(ChangeType.CHANGE_CHALLENGE_TYPE, "remove_challenge"),
+            DelayChallengePolicy.pendingKey(ChangeType.UNINSTALL_REQUEST, "uninstall_protection"),
+            DelayChallengePolicy.pendingKey(ChangeType.UNBLOCK_APP, "com.example.app"),
+            DelayChallengePolicy.pendingKey(ChangeType.DELETE_KEYWORD, "42"),
+            DelayChallengePolicy.pendingKey(ChangeType.DISABLE_LIMIT, "com.example.limited"),
+            DelayChallengePolicy.pendingKey(ChangeType.DISABLE_SCHEDULE, "9")
+        )
+
+        val cases = listOf(
+            ActiveChallengeState(ChangeType.CHANGE_CHALLENGE_TYPE, "remove_challenge", "Challenge", "REMOVE_CHALLENGE", "remove"),
+            ActiveChallengeState(ChangeType.UNINSTALL_REQUEST, "uninstall_protection", "Protection", "false", "turn off"),
+            ActiveChallengeState(ChangeType.UNBLOCK_APP, "com.example.app", "Example", null, "unblock"),
+            ActiveChallengeState(ChangeType.DELETE_KEYWORD, "42", "site.com", null, "delete"),
+            ActiveChallengeState(ChangeType.DISABLE_LIMIT, "com.example.limited", "Limited", null, "remove"),
+            ActiveChallengeState(ChangeType.DISABLE_SCHEDULE, "9", "Evening", null, "disable")
+        )
+        for (active in cases) {
+            assertEquals(
+                "Expected DELAY for ${active.changeType}:${active.targetId}",
+                ChallengeType.DELAY,
+                DelayChallengePolicy.resolveEffectiveChallengeType(ChallengeType.TYPING, active, pendingKeys)
+            )
+        }
+
+        val unrelated = ActiveChallengeState(ChangeType.UNBLOCK_APP, "com.other.app", "Other", null, "unblock")
+        assertEquals(
+            ChallengeType.TYPING,
+            DelayChallengePolicy.resolveEffectiveChallengeType(ChallengeType.TYPING, unrelated, pendingKeys)
+        )
+        assertEquals(
+            ChallengeType.PARTNER,
+            DelayChallengePolicy.resolveEffectiveChallengeType(ChallengeType.PARTNER, null, pendingKeys)
+        )
     }
 }

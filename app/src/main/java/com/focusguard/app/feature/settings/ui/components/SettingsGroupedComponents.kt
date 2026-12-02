@@ -26,6 +26,7 @@ import com.focusguard.app.core.designsystem.feedback.LocalFocusFeedback
 import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.motion.FocusMotion
 import com.focusguard.app.core.designsystem.theme.FocusTheme
+import com.focusguard.app.ui.challenge.PendingRequestedBadge
 
 @Composable
 fun SettingsSectionHeader(
@@ -83,6 +84,7 @@ fun SettingsActionRow(
     leadingBg: Color = FocusTheme.colors.accentSoft,
     trailingValue: String? = null,
     showBadgeDot: Boolean = false,
+    isPendingRequested: Boolean = false,
     showChevron: Boolean = true
 ) {
     val c = FocusTheme.colors
@@ -131,6 +133,9 @@ fun SettingsActionRow(
                             .clip(CircleShape)
                             .background(c.accent)
                     )
+                }
+                if (isPendingRequested) {
+                    PendingRequestedBadge(onClick = onClick)
                 }
             }
             if (!subtitle.isNullOrBlank()) {

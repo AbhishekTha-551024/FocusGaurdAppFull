@@ -177,6 +177,7 @@ fun SettingsProfileHeroCard(
             leadingTint = if (uiState.isChallengeActive) c.accent else c.warning,
             leadingBg = if (uiState.isChallengeActive) c.accentSoft else c.warningSoft,
             trailingValue = if (uiState.isChallengeActive) stringResource(R.string.settings_status_on) else stringResource(R.string.settings_status_off),
+            isPendingRequested = uiState.isChangeChallengePending || uiState.isRemoveChallengePending,
             onClick = onOpenChallengeSettings
         )
 

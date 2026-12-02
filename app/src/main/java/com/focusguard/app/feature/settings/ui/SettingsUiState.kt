@@ -5,6 +5,7 @@ import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.database.entity.PartnershipEntity
 import com.focusguard.app.core.model.ActiveChallengeState
 import com.focusguard.app.data.repository.ProtectionPermissionStatus
+import com.focusguard.app.domain.policy.DelayChallengePolicy
 
 /**
  * Immutable UI State for FocusGuard Settings screen.
@@ -64,13 +65,32 @@ data class SettingsUiState(
     val partnerInviteError: String? = null,
     val isSignOutLocked: Boolean = false,
     val signOutLockReason: String? = null,
-    val pendingFeedDisableIds: Set<String> = emptySet()
+    val pendingFeedDisableIds: Set<String> = emptySet(),
+    val pendingDelayKeys: Set<String> = emptySet()
 ) {
+    val isRemoveChallengePending: Boolean
+        get() = DelayChallengePolicy.pendingKey(ChangeType.CHANGE_CHALLENGE_TYPE, "remove_challenge") in pendingDelayKeys
+
+    val isChangeChallengePending: Boolean
+        get() = DelayChallengePolicy.pendingKey(ChangeType.CHANGE_CHALLENGE_TYPE, "challenge_type") in pendingDelayKeys
+
+    val isUninstallProtectionDisablePending: Boolean
+        get() = DelayChallengePolicy.pendingKey(ChangeType.UNINSTALL_REQUEST, "uninstall_protection") in pendingDelayKeys
+
+    val isUninstallAppPending: Boolean
+        get() = DelayChallengePolicy.pendingKey(ChangeType.UNINSTALL_REQUEST, "uninstall_app") in pendingDelayKeys
+
+    val isLowerCountdownPending: Boolean
+        get() = DelayChallengePolicy.pendingKey(ChangeType.LOWER_COUNTDOWN, "countdown_seconds") in pendingDelayKeys
+
     val activeChallengeType: ChallengeType
         get() {
             val active = activeChallenge ?: return challengeType
-            return if (active.changeType == ChangeType.DISABLE_DISTRACTION_FEED &&
+            if (active.changeType == ChangeType.DISABLE_DISTRACTION_FEED &&
                 active.targetId in pendingFeedDisableIds
-            ) ChallengeType.DELAY else challengeType
+            ) {
+                return ChallengeType.DELAY
+            }
+            return DelayChallengePolicy.resolveEffectiveChallengeType(challengeType, active, pendingDelayKeys)
         }
 }

@@ -47,6 +47,8 @@ fun SettingsSubPageHost(
             onDimAlphaChange = settingsViewModel::setOverlayDimAlpha,
             onSetCountdown = settingsViewModel::setBlockCountdownSeconds,
             onPreviewOverlay = settingsViewModel::previewOverlay,
+            onChallengeSuccess = settingsViewModel::onChallengeSuccess,
+            onCancelChallenge = settingsViewModel::onCancelChallenge,
             onBack = onBack
         )
         SettingsSubPage.NOTICE -> NoticeScreen(onBack = onBack)

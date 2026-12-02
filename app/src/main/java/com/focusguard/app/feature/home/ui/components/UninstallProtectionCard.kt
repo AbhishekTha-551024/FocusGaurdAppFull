@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.designsystem.theme.*
+import com.focusguard.app.ui.challenge.PendingRequestedBadge
 
 /**
  * =========================================================================================
@@ -54,6 +55,7 @@ fun UninstallProtectionCard(
     isUninstallProtectionEnabled: Boolean,
     uninstallProtectionExpiryTimestamp: Long,
     uninstallProtectionDays: Int,
+    isDisableRequested: Boolean = false,
     onRequestToggleUninstallProtection: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -88,6 +90,8 @@ fun UninstallProtectionCard(
                 .clickable {
                     if (!isUninstallProtectionEnabled) {
                         onRequestToggleUninstallProtection(true)
+                    } else if (isDisableRequested) {
+                        onRequestToggleUninstallProtection(false)
                     }
                 }
         ) {
@@ -150,6 +154,9 @@ fun UninstallProtectionCard(
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                                 )
                             }
+                        }
+                        if (isDisableRequested) {
+                            PendingRequestedBadge(onClick = { onRequestToggleUninstallProtection(false) })
                         }
                     }
                     Spacer(Modifier.height(1.dp))

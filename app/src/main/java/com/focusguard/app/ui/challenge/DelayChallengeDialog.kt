@@ -150,7 +150,7 @@ fun DelayChallengeDialog(
                                 is DelayStatus.Pending -> {
                                     sawPending = true
                                     delayStatus = result
-                                    if (challenge.changeType == ChangeType.DISABLE_DISTRACTION_FEED) onDismiss()
+                                    onDismiss()
                                 }
                                 DelayStatus.NoRequest -> submissionFailed = true
                             }

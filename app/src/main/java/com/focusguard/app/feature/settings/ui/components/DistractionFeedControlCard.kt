@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.R
 import com.focusguard.app.core.designsystem.theme.*
+import com.focusguard.app.ui.challenge.PendingRequestedBadge
 
 @Composable
 fun DistractionFeedControlCard(
@@ -230,21 +231,7 @@ private fun DistractionSettingRow(
                 modifier = Modifier.align(Alignment.CenterVertically)
             )
             if (disableRequested) {
-                Surface(
-                    onClick = { onCheckedChange(false) },
-                    shape = RoundedCornerShape(FocusTheme.radii.pill),
-                    color = c.dangerSoft,
-                    contentColor = c.danger
-                ) {
-                    Text(
-                        text = stringResource(R.string.delay_challenge_requested_badge),
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(
-                            horizontal = FocusTheme.spacing.sm,
-                            vertical = FocusTheme.spacing.xxs
-                        )
-                    )
-                }
+                PendingRequestedBadge(onClick = { onCheckedChange(false) })
             }
         }
 

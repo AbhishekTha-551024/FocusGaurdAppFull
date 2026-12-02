@@ -3,6 +3,7 @@ package com.focusguard.app.feature.settings
 import com.focusguard.app.core.model.ActiveChallengeState
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.ChangeType
+import com.focusguard.app.domain.policy.DelayChallengePolicy
 import com.focusguard.app.feature.settings.ui.SettingsUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -222,6 +223,38 @@ class SettingsViewModelFeedToggleTest {
         assertEquals(
             ChallengeType.TYPING,
             state.copy(activeChallenge = pendingTarget.copy(changeType = ChangeType.LOWER_LIMIT)).activeChallengeType
+        )
+    }
+
+    @Test
+    fun pendingFrictionAntiTamperAndCountdownOpenExistingDelayChallenge() {
+        val pendingKeys = setOf(
+            DelayChallengePolicy.pendingKey(ChangeType.CHANGE_CHALLENGE_TYPE, "remove_challenge"),
+            DelayChallengePolicy.pendingKey(ChangeType.CHANGE_CHALLENGE_TYPE, "challenge_type"),
+            DelayChallengePolicy.pendingKey(ChangeType.UNINSTALL_REQUEST, "uninstall_protection"),
+            DelayChallengePolicy.pendingKey(ChangeType.LOWER_COUNTDOWN, "countdown_seconds")
+        )
+        val base = SettingsUiState(
+            challengeType = ChallengeType.TYPING,
+            pendingDelayKeys = pendingKeys
+        )
+
+        assertTrue(base.isRemoveChallengePending)
+        assertTrue(base.isChangeChallengePending)
+        assertTrue(base.isUninstallProtectionDisablePending)
+        assertTrue(base.isLowerCountdownPending)
+
+        assertEquals(
+            ChallengeType.DELAY,
+            base.copy(activeChallenge = ActiveChallengeState(ChangeType.CHANGE_CHALLENGE_TYPE, "remove_challenge", "Friction", "REMOVE_CHALLENGE", "remove")).activeChallengeType
+        )
+        assertEquals(
+            ChallengeType.DELAY,
+            base.copy(activeChallenge = ActiveChallengeState(ChangeType.UNINSTALL_REQUEST, "uninstall_protection", "Protection", "false", "turn off")).activeChallengeType
+        )
+        assertEquals(
+            ChallengeType.DELAY,
+            base.copy(activeChallenge = ActiveChallengeState(ChangeType.LOWER_COUNTDOWN, "countdown_seconds", "Countdown", "3", "lower")).activeChallengeType
         )
     }
 }

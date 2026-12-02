@@ -97,7 +97,17 @@ fun SettingsScreen(
                 uiState = uiState,
                 onSignInWithGoogle = onSignInWithGoogle,
                 onSignOut = onSignOut,
-                onOpenChallengeSettings = { showChangeChallengeModal = true },
+                onOpenChallengeSettings = {
+                    if (uiState.isChangeChallengePending) {
+                        onRequestChangeChallenge(
+                            uiState.challengeType,
+                            uiState.commitmentSentence,
+                            uiState.timeDelayHours
+                        )
+                    } else {
+                        showChangeChallengeModal = true
+                    }
+                },
                 onRefreshPermissions = onRefreshPermissions
             )
         }

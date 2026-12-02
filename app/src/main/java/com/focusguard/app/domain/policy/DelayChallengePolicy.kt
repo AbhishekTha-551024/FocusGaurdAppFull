@@ -1,5 +1,7 @@
 package com.focusguard.app.domain.policy
 
+import com.focusguard.app.core.model.ActiveChallengeState
+import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.model.DelayRequestRecord
 import com.focusguard.app.core.model.DelayStatus
@@ -89,6 +91,22 @@ object DelayChallengePolicy {
 
     fun cancel(existing: List<DelayRequestRecord>, id: Long): List<DelayRequestRecord> =
         existing.filterNot { it.id == id }
+
+    fun pendingKey(changeType: ChangeType, targetId: String): String =
+        "${changeType.name}:$targetId"
+
+    fun resolveEffectiveChallengeType(
+        configuredType: ChallengeType,
+        activeChallenge: ActiveChallengeState?,
+        pendingKeys: Set<String>
+    ): ChallengeType {
+        val active = activeChallenge ?: return configuredType
+        return if (pendingKey(active.changeType, active.targetId) in pendingKeys) {
+            ChallengeType.DELAY
+        } else {
+            configuredType
+        }
+    }
 
     fun claimMaturedForApply(
         record: DelayRequestRecord,

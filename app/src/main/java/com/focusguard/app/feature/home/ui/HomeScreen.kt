@@ -191,7 +191,12 @@ fun HomeScreen(
                 isChallengeActive = settingsUiState.isChallengeActive,
                 challengeType = settingsUiState.challengeType,
                 partnership = settingsUiState.partnership,
-                onRequestRemoveChallenge = onRequestRemoveChallenge,
+                isRemoveRequested = settingsUiState.isRemoveChallengePending || settingsUiState.isChangeChallengePending,
+                onRequestRemoveChallenge = if (!settingsUiState.isRemoveChallengePending && settingsUiState.isChangeChallengePending) {
+                    { onRequestChangeChallenge(settingsUiState.challengeType, settingsUiState.commitmentSentence, settingsUiState.timeDelayHours) }
+                } else {
+                    onRequestRemoveChallenge
+                },
                 onOpenAddChallengeDialog = { isAddChallengeDialogOpen = true }
             )
 
@@ -201,6 +206,7 @@ fun HomeScreen(
                 isUninstallProtectionEnabled = settingsUiState.isUninstallProtectionEnabled,
                 uninstallProtectionExpiryTimestamp = settingsUiState.uninstallProtectionExpiryTimestamp,
                 uninstallProtectionDays = settingsUiState.uninstallProtectionDays,
+                isDisableRequested = settingsUiState.isUninstallProtectionDisablePending || settingsUiState.isUninstallAppPending,
                 onRequestToggleUninstallProtection = onRequestToggleUninstallProtection
             )
         }

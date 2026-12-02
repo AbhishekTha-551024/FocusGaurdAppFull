@@ -23,13 +23,15 @@ import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.database.entity.PartnershipEntity
 import com.focusguard.app.core.designsystem.theme.*
 import com.focusguard.app.core.model.PartnershipStatus
+import com.focusguard.app.ui.challenge.PendingRequestedBadge
 
-/** Home Dashboard card displaying active Accountability Challenge (typing, delay, or partner lock). */
+/** Home card displaying active Accountability Challenge (typing, delay, or partner lock). */
 @Composable
 fun AccountabilityChallengeCard(
     isChallengeActive: Boolean,
     challengeType: ChallengeType,
     partnership: PartnershipEntity?,
+    isRemoveRequested: Boolean = false,
     onRequestRemoveChallenge: () -> Unit,
     onOpenAddChallengeDialog: () -> Unit,
     modifier: Modifier = Modifier
@@ -103,22 +105,26 @@ fun AccountabilityChallengeCard(
                             }
                         }
 
-                        OutlinedButton(
-                            onClick = onRequestRemoveChallenge,
-                            shape = RoundedCornerShape(8.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, c.danger.copy(alpha = 0.65f)),
-                            colors = ButtonDefaults.outlinedButtonColors(containerColor = c.dangerSoft),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                            modifier = Modifier.height(30.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(id = FgIcons.Close),
-                                contentDescription = null,
-                                tint = c.danger,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text("Remove", color = c.danger, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        if (isRemoveRequested) {
+                            PendingRequestedBadge(onClick = onRequestRemoveChallenge)
+                        } else {
+                            OutlinedButton(
+                                onClick = onRequestRemoveChallenge,
+                                shape = RoundedCornerShape(8.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, c.danger.copy(alpha = 0.65f)),
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = c.dangerSoft),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                modifier = Modifier.height(30.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = FgIcons.Close),
+                                    contentDescription = null,
+                                    tint = c.danger,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text("Remove", color = c.danger, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
 
@@ -162,36 +168,14 @@ fun AccountabilityChallengeCard(
                 }
             }
 
-            // Top-Left Badge (Active)
-            Surface(
-                shape = RoundedCornerShape(topStart = 10.dp, topEnd = 4.dp, bottomEnd = 10.dp, bottomStart = 4.dp),
-                color = if (isPartnerTier) c.warningSoft else c.accentSoft,
-                shadowElevation = 3.dp,
-                border = androidx.compose.foundation.BorderStroke(1.dp, if (isPartnerTier) c.warning.copy(alpha = 0.5f) else c.accentBorder),
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = if (isPartnerTier) FgIcons.Supervisor else FgIcons.Lock),
-                        contentDescription = null,
-                        tint = if (isPartnerTier) c.warning else c.accent,
-                        modifier = Modifier.size(11.dp)
-                    )
-                    Text(
-                        text = if (isPartnerTier) "PARTNER GATED (HARD MODE)" else "FRICTION ON",
-                        color = if (isPartnerTier) c.warning else c.accent,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.5.sp,
-                        letterSpacing = 0.2.sp
-                    )
-                }
-            }
+            ChallengeCornerBadge(
+                iconRes = if (isPartnerTier) FgIcons.Supervisor else FgIcons.Lock,
+                text = if (isPartnerTier) "PARTNER GATED (HARD MODE)" else "FRICTION ON",
+                tint = if (isPartnerTier) c.warning else c.accent,
+                containerColor = if (isPartnerTier) c.warningSoft else c.accentSoft,
+                borderColor = if (isPartnerTier) c.warning.copy(alpha = 0.5f) else c.accentBorder,
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp)
+            )
         } else {
             // INACTIVE STATE: Show "Add Accountability" Card
             Card(
@@ -264,36 +248,41 @@ fun AccountabilityChallengeCard(
                 }
             }
 
-            // Top-Left Badge (Inactive)
-            Surface(
-                shape = RoundedCornerShape(topStart = 10.dp, topEnd = 4.dp, bottomEnd = 10.dp, bottomStart = 4.dp),
-                color = c.warningSoft,
-                shadowElevation = 3.dp,
-                border = androidx.compose.foundation.BorderStroke(1.dp, c.warning.copy(alpha = 0.4f)),
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = FgIcons.LockOpen),
-                        contentDescription = null,
-                        tint = c.warning,
-                        modifier = Modifier.size(11.dp)
-                    )
-                    Text(
-                        text = "FRICTION OFF",
-                        color = c.warning,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.2.sp
-                    )
-                }
-            }
+            ChallengeCornerBadge(
+                iconRes = FgIcons.LockOpen,
+                text = "FRICTION OFF",
+                tint = c.warning,
+                containerColor = c.warningSoft,
+                borderColor = c.warning.copy(alpha = 0.4f),
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChallengeCornerBadge(
+    @androidx.annotation.DrawableRes iconRes: Int,
+    text: String,
+    tint: Color,
+    containerColor: Color,
+    borderColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(topStart = 10.dp, topEnd = 4.dp, bottomEnd = 10.dp, bottomStart = 4.dp),
+        color = containerColor,
+        shadowElevation = 3.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(painter = painterResource(id = iconRes), contentDescription = null, tint = tint, modifier = Modifier.size(11.dp))
+            Text(text = text, color = tint, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, letterSpacing = 0.2.sp)
         }
     }
 }
