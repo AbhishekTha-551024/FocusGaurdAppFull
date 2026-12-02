@@ -11,6 +11,7 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.work.Configuration
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -41,8 +42,11 @@ private const val MAX_WORKER_SCHEDULING_ATTEMPTS = 10
  * and starts CloudSyncEngine for offline-first bidirectional synchronization.
  */
 @HiltAndroidApp
-class FocusGuardApplication : Application() {
+class FocusGuardApplication : Application(), Configuration.Provider {
     private val maintenanceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().build()
 
     // Lazy on purpose: constructing CloudSyncEngine pulls in FirebaseAuth, whose own preferences
     // live in CE storage. Eager field injection would therefore crash every process the framework

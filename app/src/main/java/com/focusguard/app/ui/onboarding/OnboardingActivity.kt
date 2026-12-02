@@ -48,7 +48,6 @@ import com.focusguard.app.feature.settings.ui.SettingsAppearanceViewModel
 import com.focusguard.app.feature.settings.ui.SettingsViewModel
 import com.focusguard.app.feature.settings.ui.subpages.SettingsSubPage
 import com.focusguard.app.feature.timelimits.ui.TimeLimitViewModel
-import com.focusguard.app.receiver.FocusGuardDeviceAdminReceiver
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.domain.policy.LoginEntryPolicy
 import com.focusguard.app.feature.auth.ui.components.SignInRequiredDialog
@@ -91,11 +90,6 @@ class OnboardingActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (intent?.getBooleanExtra("deactivate_admin", false) == true) {
-            FocusGuardDeviceAdminReceiver.deactivateDeviceAdmin(this)
-            finish()
-            return
-        }
         if (savedInstanceState == null && !isTaskRoot && intent?.action == Intent.ACTION_MAIN &&
             intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true
         ) {

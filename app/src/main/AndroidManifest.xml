@@ -65,6 +65,7 @@
     <application
         android:name=".FocusGuardApplication"
         android:allowBackup="false"
+        android:directBootAware="true"
         android:usesCleartextTraffic="false"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
@@ -78,6 +79,7 @@
              ============================================================ -->
         <activity
             android:name=".ui.onboarding.OnboardingActivity"
+            android:directBootAware="false"
             android:exported="true"
             android:theme="@style/Theme.FocusGuard.Splash"
             android:windowSoftInputMode="adjustResize">
@@ -122,6 +124,7 @@
              ============================================================ -->
         <service
             android:name=".service.FocusSessionService"
+            android:directBootAware="false"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
@@ -134,6 +137,7 @@
              ============================================================ -->
         <receiver
             android:name=".receiver.FocusGuardDeviceAdminReceiver"
+            android:directBootAware="true"
             android:exported="true"
             android:permission="android.permission.BIND_DEVICE_ADMIN">
             <meta-data
@@ -151,6 +155,7 @@
              ============================================================ -->
         <receiver
             android:name=".receiver.NewAppInstallReceiver"
+            android:directBootAware="false"
             android:enabled="true"
             android:exported="true">
             <intent-filter>
@@ -158,6 +163,19 @@
                 <data android:scheme="package" />
             </intent-filter>
         </receiver>
+
+        <!-- Keep androidx.startup + WorkManager out of Direct Boot (CE storage unavailable before unlock) -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:directBootAware="false"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
 
         <!-- ============================================================
              BOOT RECEIVER (Re-arm Protection on Device Boot / Unlock / App Update)
