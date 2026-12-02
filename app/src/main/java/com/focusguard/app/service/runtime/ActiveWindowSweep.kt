@@ -1,25 +1,128 @@
 package com.focusguard.app.service.runtime
 
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.utils.ClassNameMatchers
+import com.focusguard.app.service.utils.PackageClassifier
 import com.focusguard.app.utils.SafeNodeUtils
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private const val TAG = "FocusGuardService"
+private const val SETTINGS_CONNECT_RETRY_DELAY_MS = 150L
 
 /**
- * Delayed reconnect sweep: feeds the currently open window through the guard chain once,
- * three seconds after connect, so an app that was already open before the service started
- * still gets evaluated.
+ * Pure connect-time gate: returns true only when the active foreground window belongs to a
+ * Settings package and no block overlay is already mounted. Never matches non-Settings packages.
+ */
+internal fun shouldEvaluateSettingsOnConnect(
+    pkg: String?,
+    isOverlayShowing: Boolean,
+    isAccessibilityConnected: Boolean
+): Boolean {
+    if (!isAccessibilityConnected || isOverlayShowing) return false
+    val lower = pkg?.trim()?.lowercase().orEmpty()
+    if (lower.isEmpty()) return false
+    return PackageClassifier.isSettingsPackage(lower)
+}
+
+/**
+ * Connect-time and delayed reconnect window sweeps for [FocusGuardAccessibilityService].
  *
- * Phase 5 split: former `sweepActiveWindowOnConnect` body, moved verbatim.
+ * - Immediately at connect: evaluates Settings windows with the existing Settings guard policies
+ *   (Accessibility detail, Device Admin deactivation, App Info destructive, Date & time, Battery)
+ *   so an already-open guard page is blocked within 1s without blanket-blocking Settings.
+ * - Delayed 3s after connect: feeds non-Settings foreground apps through the main router once.
  */
 internal class ActiveWindowSweep(
     private val service: FocusGuardAccessibilityService,
     private val runtime: ServiceRuntime
 ) {
+    private var settingsRetryJob: Job? = null
+
+    fun cancelPending() {
+        settingsRetryJob?.cancel()
+        settingsRetryJob = null
+    }
+
+    fun evaluateSettingsOnConnectOrRetry(initialRoot: AccessibilityNodeInfo?) {
+        cancelPending()
+        if (initialRoot != null) {
+            try {
+                evaluateSettingsWindowOnConnect(initialRoot)
+            } finally {
+                SafeNodeUtils.safeRecycle(initialRoot)
+            }
+            return
+        }
+        settingsRetryJob = runtime.scope.launch {
+            delay(SETTINGS_CONNECT_RETRY_DELAY_MS)
+            if (!runtime.deps.startupReadiness.state.value.accessibilityConnected) return@launch
+            val retryRoot = try {
+                service.rootInActiveWindow
+            } catch (_: Throwable) {
+                null
+            } ?: return@launch
+            try {
+                evaluateSettingsWindowOnConnect(retryRoot)
+            } finally {
+                SafeNodeUtils.safeRecycle(retryRoot)
+            }
+        }
+    }
+
+    /**
+     * Evaluates an already-open Settings window at [onServiceConnected] using [SettingsEventHandler]
+     * and existing allow-windows (`isOnboardingComplete`, `adminActivationAllowedUntil`,
+     * `authorizedAdminTeardownUntil`). Never blocks non-guard Settings pages.
+     *
+     * Caller owns recycling [root].
+     */
+    fun evaluateSettingsWindowOnConnect(root: AccessibilityNodeInfo): Boolean {
+        val pkg = try {
+            root.packageName?.toString().orEmpty()
+        } catch (_: Throwable) {
+            ""
+        }
+        val isConnected = runtime.deps.startupReadiness.state.value.accessibilityConnected
+        if (!shouldEvaluateSettingsOnConnect(pkg, runtime.deps.overlayManager.isOverlayShowing, isConnected)) {
+            return false
+        }
+        val className = try {
+            root.className?.toString().orEmpty()
+        } catch (_: Throwable) {
+            ""
+        }
+        val isDeviceAdminActive = service.isDeviceAdminActive()
+        val isUninstallProtectionOn = runtime.deps.repository.isFastUninstallProtectionEnabled()
+        val protectionWanted = isDeviceAdminActive && isUninstallProtectionOn
+        val isOnboardingDone = runtime.deps.rulesSnapshotHolder.current.isOnboardingComplete ||
+            runtime.deps.repository.isFastOnboardingComplete()
+        var tampered = false
+        runtime.deps.settingsEventHandler.processSettingsEvent(
+            service = service,
+            rootNode = root,
+            e = null,
+            pkg = pkg,
+            className = className,
+            protectionWanted = protectionWanted,
+            isDeviceAdminCurrentlyActive = isDeviceAdminActive,
+            nowRealtime = SystemClock.elapsedRealtime(),
+            getCachedAppLabel = { service.cachedAppLabel(it) },
+            onHandleSecurityTamper = { reason, toastMsg ->
+                tampered = true
+                service.handleSecurityTamper(reason, toastMsg)
+            },
+            isOnboardingComplete = isOnboardingDone
+        )
+        return tampered
+    }
+
     fun sweepActiveWindowOnConnect() {
         try {
             val root = service.rootInActiveWindow ?: return

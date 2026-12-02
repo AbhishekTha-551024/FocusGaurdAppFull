@@ -95,7 +95,18 @@ internal class AccessibilityServiceLifecycle(
         // millisecond the window is open is a millisecond in which the cloning, hide-apps and
         // private-space guards answer SILENT. The scanner's real fingerprints (GUARD 1.15a and
         // AccessibilityStateObserver) still arm the full window on their own evidence.
-        val foregroundPackage = readActiveWindowPackage()
+        val activeRoot = try {
+            service.rootInActiveWindow
+        } catch (_: Throwable) {
+            null
+        }
+        val foregroundPackage = activeRoot?.let { root ->
+            try {
+                root.packageName?.toString()
+            } catch (_: Throwable) {
+                null
+            }
+        }
         if (OemScanWindowPolicy.shouldArmOnConnect(foregroundPackage, isUnexpectedRestart)) {
             val windowMs = com.focusguard.app.core.common.constants.Timings.POST_CONNECT_OEM_SCAN_WINDOW_MS
             FocusGuardAccessibilityService.markOemScanActive(windowMs)
@@ -103,6 +114,8 @@ internal class AccessibilityServiceLifecycle(
         } else {
             Log.i(TAG, "onServiceConnected: post-connect blindfold skipped (fg=$foregroundPackage is not a Settings/OEM screen)")
         }
+
+        runtime.sweep.evaluateSettingsOnConnectOrRetry(activeRoot)
 
         // SWEEP ON RECONNECT: Delayed by 3s on every connect.
         // Live events arrive within < 100ms -- the OEM scan window keeps their response safe.
@@ -132,27 +145,6 @@ internal class AccessibilityServiceLifecycle(
                 com.focusguard.app.core.common.constants.Timings.A11Y_EVENT_BATCH_WINDOW_MS
         }
         service.serviceInfo = info
-    }
-
-    /**
-     * One Binder read of the window the OS considers active at connect time, used only to scope the
-     * post-connect blindfold ([OemScanWindowPolicy]). This is not the accessibility-event path: it
-     * runs once per connect, and it reads no Room or DataStore state (AGENTS invariant 3).
-     * A null result means "no window yet / unreadable", which the policy treats as unknown.
-     */
-    private fun readActiveWindowPackage(): String? {
-        val root = try {
-            service.rootInActiveWindow
-        } catch (t: Throwable) {
-            null
-        } ?: return null
-        return try {
-            root.packageName?.toString()
-        } catch (t: Throwable) {
-            null
-        } finally {
-            com.focusguard.app.utils.SafeNodeUtils.safeRecycle(root)
-        }
     }
 
     private fun initCeStorageAndObservers() {
@@ -256,6 +248,7 @@ internal class AccessibilityServiceLifecycle(
             service, "onUnbind", deps.globalActionGate.lastNavigationSentElapsed
         )
         Log.w(TAG, "AccessibilityService unbound.")
+        runtime.sweep.cancelPending()
         deps.startupReadiness.markAccessibilityDisconnected()
         deps.browserHeartbeatTracker.stopHeartbeat()
         runtime.foregroundSessionTracker.cancelForegroundPolling()
@@ -269,6 +262,7 @@ internal class AccessibilityServiceLifecycle(
             service, "onDestroy", deps.globalActionGate.lastNavigationSentElapsed
         )
         deps.browserHeartbeatTracker.stopHeartbeat()
+        runtime.sweep.cancelPending()
         runtime.foregroundSessionTracker.cancelAll()
         deps.overlayManager.clearServiceContext()
         deps.serviceReceiverManager.unregisterAll(service)
