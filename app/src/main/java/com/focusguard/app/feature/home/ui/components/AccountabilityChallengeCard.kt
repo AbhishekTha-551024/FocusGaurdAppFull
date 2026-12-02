@@ -14,9 +14,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.focusguard.app.R
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.database.entity.PartnershipEntity
 import com.focusguard.app.core.designsystem.theme.*
@@ -36,6 +38,22 @@ fun AccountabilityChallengeCard(
     Box(modifier = modifier.fillMaxWidth()) {
         if (isChallengeActive) {
             val isPartnerTier = challengeType == ChallengeType.PARTNER
+            val tierTitle = when (challengeType) {
+                ChallengeType.PARTNER -> "True Hard Mode"
+                ChallengeType.DELAY -> stringResource(R.string.home_challenge_delay_title)
+                ChallengeType.TYPING -> "Self-Commitment Mode"
+            }
+            val tierStatusText = when (challengeType) {
+                ChallengeType.PARTNER -> partnership?.partnerEmail?.let { "Active · Partner ($it)" }
+                    ?: "Active · Partner Approval Required"
+                ChallengeType.DELAY -> stringResource(R.string.home_challenge_delay_active)
+                ChallengeType.TYPING -> "Active · Typing barrier on (Offline)"
+            }
+            val statusColor = when (challengeType) {
+                ChallengeType.PARTNER -> c.warning
+                ChallengeType.DELAY -> c.accent
+                ChallengeType.TYPING -> c.success
+            }
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = c.surface1),
@@ -60,7 +78,7 @@ fun AccountabilityChallengeCard(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (isPartnerTier) "True Hard Mode" else "Self-Commitment Mode",
+                                text = tierTitle,
                                 color = c.textPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
@@ -74,16 +92,11 @@ fun AccountabilityChallengeCard(
                                     modifier = Modifier
                                         .size(6.dp)
                                         .clip(CircleShape)
-                                        .background(if (isPartnerTier) c.warning else c.success)
+                                        .background(statusColor)
                                 )
                                 Text(
-                                    text = if (isPartnerTier) {
-                                        val pEmail = partnership?.partnerEmail
-                                        if (pEmail != null) "Active · Partner ($pEmail)" else "Active · Partner Approval Required"
-                                    } else {
-                                        "Active · Typing barrier on (Offline)"
-                                    },
-                                    color = if (isPartnerTier) c.warning else c.success,
+                                    text = tierStatusText,
+                                    color = statusColor,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium
                                 )

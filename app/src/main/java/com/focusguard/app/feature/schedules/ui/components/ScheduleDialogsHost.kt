@@ -9,9 +9,8 @@ import androidx.compose.runtime.Composable
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.feature.schedules.ui.ScheduleUiState
 import com.focusguard.app.feature.schedules.ui.ScheduleAccountabilityAction
+import com.focusguard.app.ui.challenge.AccountabilityChallengeDialog
 import com.focusguard.app.ui.challenge.ChangeChallengeTypeDialog
-import com.focusguard.app.ui.challenge.PartnerApprovalPendingDialog
-import com.focusguard.app.ui.challenge.SentenceTypingChallengeDialog
 import com.focusguard.app.ui.components.AccessibilityDisclosureDialog
 import com.focusguard.app.ui.components.FeaturePermissionsDialog
 
@@ -97,20 +96,13 @@ fun ScheduleDialogsHost(
     }
 
     uiState.activeChallenge?.let { challenge ->
-        if (uiState.challengeType == ChallengeType.PARTNER) {
-            PartnerApprovalPendingDialog(
-                actionDescription = challenge.description,
-                partnerEmail = null,
-                statusMessage = "Partner approval is not connected for Focus Schedules yet. No change has been applied.",
-                onDismiss = onCancelChallenge
-            )
-        } else {
-            SentenceTypingChallengeDialog(
-                actionDescription = challenge.description,
-                targetSentence = uiState.commitmentSentence,
-                onConfirm = { onChallengeSuccess(context) },
-                onCancel = onCancelChallenge
-            )
-        }
+        AccountabilityChallengeDialog(
+            challenge = challenge,
+            challengeType = uiState.challengeType,
+            commitmentSentence = uiState.commitmentSentence,
+            partnerStatusMessage = "Partner approval is not connected for Focus Schedules yet. No change has been applied.",
+            onTypingConfirm = { onChallengeSuccess(context) },
+            onCancel = onCancelChallenge
+        )
     }
 }

@@ -22,9 +22,8 @@ import com.focusguard.app.core.designsystem.theme.*
 import com.focusguard.app.feature.auth.ui.components.PartnerInviteDialog
 import com.focusguard.app.feature.settings.ui.SettingsUiState
 import com.focusguard.app.security.SupportVerificationResult
+import com.focusguard.app.ui.challenge.AccountabilityChallengeDialog
 import com.focusguard.app.ui.challenge.ChangeChallengeTypeDialog
-import com.focusguard.app.ui.challenge.PartnerApprovalPendingDialog
-import com.focusguard.app.ui.challenge.SentenceTypingChallengeDialog
 import com.focusguard.app.ui.components.FeaturePermissionsDialog
 import com.focusguard.app.ui.components.FeedControlWarningDialog
 import com.focusguard.app.ui.components.UninstallProtectionArmingGate
@@ -56,20 +55,14 @@ fun SettingsDialogsContainer(
     // ── ACTIVE CHALLENGE VERIFICATION DIALOG ──
     val challenge = uiState.activeChallenge
     if (challenge != null) {
-        if (uiState.challengeType == ChallengeType.PARTNER) {
-            PartnerApprovalPendingDialog(
-                actionDescription = challenge.description,
-                partnerEmail = uiState.partnership?.partnerEmail,
-                onDismiss = onCancelChallenge
-            )
-        } else {
-            SentenceTypingChallengeDialog(
-                actionDescription = challenge.description,
-                targetSentence = uiState.commitmentSentence,
-                onConfirm = { onChallengeSuccess(context) },
-                onCancel = onCancelChallenge
-            )
-        }
+        AccountabilityChallengeDialog(
+            challenge = challenge,
+            challengeType = uiState.challengeType,
+            commitmentSentence = uiState.commitmentSentence,
+            partnerEmail = uiState.partnership?.partnerEmail,
+            onTypingConfirm = { onChallengeSuccess(context) },
+            onCancel = onCancelChallenge
+        )
     }
 
     // ── INCOMING PARTNER INVITE DIALOG ──
