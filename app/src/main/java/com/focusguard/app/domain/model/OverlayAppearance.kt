@@ -12,13 +12,17 @@ data class OverlayAppearance(
     val customMessage: String? = null,
     val wallpaperPath: String? = null,
     val dimAlpha: Float = 0.55f,
-    val presetId: Int = 0
+    val presetId: Int = 0,
+    val dailyQuotesEnabled: Boolean = false,
+    val dailyQuotesCategory: QuoteCategory = QuoteCategory.PRODUCTIVITY,
+    val dailyQuote: DailyQuote? = null,
+    val isDailyQuoteSaved: Boolean = false
 ) {
     val hasCustomWallpaper: Boolean
         get() = !wallpaperPath.isNullOrBlank()
 
     val isMinimalMode: Boolean
-        get() = !showMessage && !showDetails && customMessage.isNullOrBlank()
+        get() = !dailyQuotesEnabled && !showMessage && !showDetails && customMessage.isNullOrBlank()
 
     fun sanitizedCustomMessage(): String? {
         val clean = customMessage?.trim().orEmpty()

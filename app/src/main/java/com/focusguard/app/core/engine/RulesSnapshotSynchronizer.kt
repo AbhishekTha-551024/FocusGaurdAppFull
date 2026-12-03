@@ -17,6 +17,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -74,46 +75,97 @@ class RulesSnapshotSynchronizer @Inject constructor(
                 settingsWithOnboarding,
                 sessionBlockManager.sessionStateFlow
             ) { blockedApps, keywords, mindfulApps, (settings, onboardingComplete), sessionState ->
-                val blockedPkgSet = HashSet<String>(blockedApps.size * 2)
-                for (app in blockedApps) {
-                    blockedPkgSet.add(app.packageName.lowercase())
-                    blockedPkgSet.add(app.packageName)
-                }
-
-                val mindfulPkgSet = HashSet<String>(mindfulApps.size * 2)
-                for (app in mindfulApps) {
-                    mindfulPkgSet.add(app.packageName.lowercase())
-                    mindfulPkgSet.add(app.packageName)
-                }
-
-                RulesSnapshot(
-                    blockedPackages = blockedPkgSet,
-                    blockedKeywords = keywords,
-                    mindfulPackages = mindfulPkgSet,
-                    isUninstallProtectionEnabled = settings.isUninstallProtectionEnabled,
-                    isOnboardingComplete = onboardingComplete,
-                    isShortsBlockingEnabled = settings.isShortsReelsBlockEnabled || settings.isYouTubeShortsBlockEnabled,
-                    isReelsBlockingEnabled = settings.isShortsReelsBlockEnabled || settings.isInstagramReelsBlockEnabled || settings.isFacebookReelsBlockEnabled,
-                    isIncognitoBlockingEnabled = settings.isIncognitoBlockEnabled,
-                    isDeepFocusActive = sessionState.isActive,
-                    deepFocusSuitcasePackages = sessionState.packedPackages,
-                    isChallengeActive = settings.isChallengeActive,
-                    autoBlockNewApps = settings.isAutoBlockNewAppsEnabled,
-                    timestampMs = System.currentTimeMillis()
-                )
+                buildSnapshot(blockedApps, keywords, mindfulApps, settings, onboardingComplete, sessionState)
             }.collect { snapshot ->
-                snapshotHolder.set(snapshot)
-                val wasReady = startupReadiness.isReady()
-                startupReadiness.markRulesSnapshotReady()
-                if (BuildConfig.DEBUG && !wasReady && startupReadiness.isReady()) {
-                    Log.i("FG:Boot", "first guard-ready t=${SystemClock.elapsedRealtime()}")
-                }
-                Log.d(
-                    TAG,
-                    "RulesSnapshot atomically refreshed: ${snapshot.blockedPackages.size} blocked apps, " +
-                        "${snapshot.mindfulPackages.size} mindful apps, protection=${snapshot.isUninstallProtectionEnabled}"
-                )
+                applySnapshot(snapshot)
             }
+        }
+    }
+
+    /**
+     * Immediately refreshes [RulesSnapshotHolder] and mirrors restored rules into `focusguard_de_cache`
+     * once CE storage is unlocked (e.g., right after cloud restore on reinstall).
+     */
+    suspend fun refreshNow() {
+        ceStorageGate.awaitUnlocked()
+        val blockedApps = repository.blockedApps.first()
+        val keywords = repository.blockedKeywordsSet.first()
+        val mindfulApps = mindfulDao.getAllMindfulApps().first()
+        val settings = preferences.settingsSnapshot.first()
+        val onboardingComplete = preferences.isOnboardingComplete.first()
+        val sessionState = sessionBlockManager.sessionStateFlow.value
+
+        val snapshot = buildSnapshot(blockedApps, keywords, mindfulApps, settings, onboardingComplete, sessionState)
+        applySnapshot(snapshot)
+        mirrorRulesToDeCache(blockedApps.map { it.packageName.lowercase() }.toSet(), settings, onboardingComplete)
+    }
+
+    private fun buildSnapshot(
+        blockedApps: List<com.focusguard.app.core.database.entity.BlockedAppEntity>,
+        keywords: Set<String>,
+        mindfulApps: List<com.focusguard.app.core.database.entity.MindfulAppEntity>,
+        settings: FocusGuardPreferences.SettingsSnapshot,
+        onboardingComplete: Boolean,
+        sessionState: com.focusguard.app.blockers.SessionBlockManager.SessionUiState
+    ): RulesSnapshot {
+        val blockedPkgSet = HashSet<String>(blockedApps.size * 2)
+        for (app in blockedApps) {
+            blockedPkgSet.add(app.packageName.lowercase())
+            blockedPkgSet.add(app.packageName)
+        }
+
+        val mindfulPkgSet = HashSet<String>(mindfulApps.size * 2)
+        for (app in mindfulApps) {
+            mindfulPkgSet.add(app.packageName.lowercase())
+            mindfulPkgSet.add(app.packageName)
+        }
+
+        return RulesSnapshot(
+            blockedPackages = blockedPkgSet,
+            blockedKeywords = keywords,
+            mindfulPackages = mindfulPkgSet,
+            isUninstallProtectionEnabled = settings.isUninstallProtectionEnabled,
+            isOnboardingComplete = onboardingComplete,
+            isShortsBlockingEnabled = settings.isShortsReelsBlockEnabled || settings.isYouTubeShortsBlockEnabled,
+            isReelsBlockingEnabled = settings.isShortsReelsBlockEnabled || settings.isInstagramReelsBlockEnabled || settings.isFacebookReelsBlockEnabled,
+            isIncognitoBlockingEnabled = settings.isIncognitoBlockEnabled,
+            isDeepFocusActive = sessionState.isActive,
+            deepFocusSuitcasePackages = sessionState.packedPackages,
+            isChallengeActive = settings.isChallengeActive,
+            autoBlockNewApps = settings.isAutoBlockNewAppsEnabled,
+            timestampMs = System.currentTimeMillis()
+        )
+    }
+
+    private fun applySnapshot(snapshot: RulesSnapshot) {
+        snapshotHolder.set(snapshot)
+        val wasReady = startupReadiness.isReady()
+        startupReadiness.markRulesSnapshotReady()
+        if (BuildConfig.DEBUG && !wasReady && startupReadiness.isReady()) {
+            Log.i("FG:Boot", "first guard-ready t=${SystemClock.elapsedRealtime()}")
+        }
+        Log.d(
+            TAG,
+            "RulesSnapshot atomically refreshed: ${snapshot.blockedPackages.size} blocked apps, " +
+                "${snapshot.mindfulPackages.size} mindful apps, protection=${snapshot.isUninstallProtectionEnabled}"
+        )
+    }
+
+    private fun mirrorRulesToDeCache(
+        blockedPackages: Set<String>,
+        settings: FocusGuardPreferences.SettingsSnapshot,
+        onboardingComplete: Boolean
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
+        runCatching {
+            DirectBootStorage.deCache(context).edit()
+                .putStringSet("blocked_packages", blockedPackages)
+                .putBoolean("onboarding_complete", onboardingComplete)
+                .putBoolean("daily_quotes_enabled", settings.dailyQuotesEnabled)
+                .putString("daily_quotes_category", settings.dailyQuotesCategory.id)
+                .apply()
+        }.onFailure { e ->
+            Log.w(TAG, "Failed mirroring restored rules to DE cache: ${e.message}")
         }
     }
 

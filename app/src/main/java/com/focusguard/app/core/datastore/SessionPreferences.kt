@@ -9,6 +9,8 @@ import com.focusguard.app.domain.model.DeepFocusEvaluation
 import com.focusguard.app.domain.model.DeepFocusLedgerSnapshot
 import com.focusguard.app.domain.model.DeepFocusPhase
 import com.focusguard.app.domain.model.DeepFocusStateMachine
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -190,10 +192,33 @@ class SessionPreferences @Inject constructor(
         return true
     }
 
+    val suitcasePackages: Flow<Set<String>> = core.unlockedData.map {
+        it[PreferenceKeys.SESSION_SUITCASE_PACKAGES] ?: emptySet()
+    }
+    val totalFocusSessionsCompleted: Flow<Int> = core.unlockedData.map {
+        it[PreferenceKeys.TOTAL_FOCUS_SESSIONS_COMPLETED] ?: 0
+    }
+    val totalFocusMinutesCompleted: Flow<Long> = core.unlockedData.map {
+        it[PreferenceKeys.TOTAL_FOCUS_MINUTES_COMPLETED] ?: 0L
+    }
+
     suspend fun saveSuitcasePackages(packages: Set<String>) {
         syncPrefs.edit().putStringSet(KEY_SUITCASE, packages).apply()
         runCatching { dePrefs.edit().putStringSet(KEY_SUITCASE, packages).apply() }
         dataStore.edit { it[PreferenceKeys.SESSION_SUITCASE_PACKAGES] = packages }
+    }
+
+    suspend fun restoreLifetimeStats(sessions: Int, minutes: Long) {
+        val safeSessions = sessions.coerceAtLeast(0)
+        val safeMinutes = minutes.coerceAtLeast(0L)
+        syncPrefs.edit()
+            .putInt("total_focus_sessions_completed", safeSessions)
+            .putLong("total_focus_minutes_completed", safeMinutes)
+            .apply()
+        dataStore.edit {
+            it[PreferenceKeys.TOTAL_FOCUS_SESSIONS_COMPLETED] = safeSessions
+            it[PreferenceKeys.TOTAL_FOCUS_MINUTES_COMPLETED] = safeMinutes
+        }
     }
 
     suspend fun recordCompletedSession(durationMinutes: Int) {

@@ -249,6 +249,8 @@ class SettingsViewModel @Inject constructor(
     fun clearWallpaperError() = overlayUseCase.clearWallpaperError()
     fun setShowBlockMessage(enabled: Boolean) = viewModelScope.launch { overlayUseCase.setShowBlockMessage(enabled) }
     fun setShowBlockDetails(enabled: Boolean) = viewModelScope.launch { overlayUseCase.setShowBlockDetails(enabled) }
+    fun setDailyQuotesEnabled(enabled: Boolean) = viewModelScope.launch { overlayUseCase.setDailyQuotesEnabled(enabled) }
+    fun setDailyQuotesCategory(category: com.focusguard.app.domain.model.QuoteCategory) = viewModelScope.launch { overlayUseCase.setDailyQuotesCategory(category) }
     fun saveWallpaperFromUri(uri: Uri) = viewModelScope.launch { overlayUseCase.saveWallpaper(uri) }
     fun clearWallpaper() = viewModelScope.launch { overlayUseCase.clearWallpaper() }
     fun setOverlayPreset(presetId: Int) = viewModelScope.launch { overlayUseCase.setPreset(presetId) }

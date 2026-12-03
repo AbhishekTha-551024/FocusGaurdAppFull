@@ -555,4 +555,16 @@
     <string name="auth_error_invalid_credential">We couldn’t verify your Google credential. Please try again.</string>
     <string name="auth_error_config">Google Sign-In is unavailable due to a build or device configuration issue.</string>
     <string name="auth_error_unknown">Google Sign-In didn’t complete. Please try again.</string>
+
+    <!-- Daily Quotes & Affirmations -->
+    <string name="overlay_daily_quotes_section">Daily Quotes &amp; Affirmations</string>
+    <string name="overlay_daily_quotes_title">Show Daily Quotes</string>
+    <string name="overlay_daily_quotes_subtitle">Replace default overlay clutter with a fresh motivational quote</string>
+    <string name="overlay_daily_quotes_category_label">Quote Category</string>
+    <string name="overlay_daily_quotes_sheet_title">Category</string>
+    <string name="overlay_daily_quotes_save_category">Save</string>
+    <string name="overlay_quote_save">Save</string>
+    <string name="overlay_quote_saved">Saved</string>
+    <string name="overlay_quote_preview_sample">Starve your distractions. Feed your focus.</string>
+    <string name="cloud_restore_summary">Restored %1$d blocked apps and %2$d keywords from cloud backup</string>
 </resources>

@@ -5,6 +5,7 @@ import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.database.entity.PartnershipEntity
 import com.focusguard.app.core.model.ActiveChallengeState
 import com.focusguard.app.data.repository.ProtectionPermissionStatus
+import com.focusguard.app.domain.model.QuoteCategory
 import com.focusguard.app.domain.policy.DelayChallengePolicy
 
 /**
@@ -53,6 +54,9 @@ data class SettingsUiState(
     // Block Overlay Behavior & Customization
     val customBlockMessage: String = "",
     val blockCountdownSeconds: Int = 5,
+    val dailyQuotesEnabled: Boolean = false,
+    val dailyQuotesCategory: QuoteCategory = QuoteCategory.PRODUCTIVITY,
+    val savedQuoteIds: Set<String> = emptySet(),
     // Accountability Partner & Firebase Auth
     val currentUserEmail: String? = null,
     val isUserLoggedIn: Boolean = false,

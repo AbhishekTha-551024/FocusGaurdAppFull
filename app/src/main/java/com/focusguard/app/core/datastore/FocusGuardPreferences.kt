@@ -8,6 +8,7 @@ import com.focusguard.app.domain.model.CommitmentLockState
 import com.focusguard.app.domain.model.DeepFocusClockSample
 import com.focusguard.app.domain.model.DeepFocusEvaluation
 import com.focusguard.app.domain.model.DeepFocusLedgerSnapshot
+import com.focusguard.app.domain.model.QuoteCategory
 import com.focusguard.app.domain.repository.LocalCommitmentStore
 import com.focusguard.app.domain.policy.MindfulTimingPolicy
 import java.io.IOException
@@ -70,7 +71,10 @@ class FocusGuardPreferences @Inject constructor(
         val showBlockMessage: Boolean = true,
         val showBlockDetails: Boolean = true,
         val customBlockMessage: String = "",
-        val blockCountdownSeconds: Int = 5
+        val blockCountdownSeconds: Int = 5,
+        val dailyQuotesEnabled: Boolean = false,
+        val dailyQuotesCategory: QuoteCategory = QuoteCategory.PRODUCTIVITY,
+        val savedQuoteIds: Set<String> = emptySet()
     )
 
     // ── Flows ──
@@ -84,6 +88,9 @@ class FocusGuardPreferences @Inject constructor(
     val overlayDimAlpha: Flow<Float> get() = overlay.overlayDimAlpha
     val showBlockMessage: Flow<Boolean> get() = overlay.showBlockMessage
     val showBlockDetails: Flow<Boolean> get() = overlay.showBlockDetails
+    val dailyQuotesEnabled: Flow<Boolean> get() = overlay.dailyQuotesEnabled
+    val dailyQuotesCategory: Flow<String> get() = overlay.dailyQuotesCategory
+    val savedQuoteIds: Flow<Set<String>> get() = overlay.savedQuoteIds
     val isUninstallProtectionEnabled: Flow<Boolean> get() = protection.isUninstallProtectionEnabled
     val uninstallProtectionExpiryTimestamp: Flow<Long> get() = protection.uninstallProtectionExpiryTimestamp
     val uninstallProtectionDays: Flow<Int> get() = protection.uninstallProtectionDays
@@ -145,6 +152,8 @@ class FocusGuardPreferences @Inject constructor(
     val syncOverlayWallpaperPath: String get() = overlay.syncOverlayWallpaperPath
     val syncShowBlockMessage: Boolean get() = overlay.syncShowBlockMessage
     val syncShowBlockDetails: Boolean get() = overlay.syncShowBlockDetails
+    val syncDailyQuotesEnabled: Boolean get() = overlay.syncDailyQuotesEnabled
+    val syncDailyQuotesCategory: String get() = overlay.syncDailyQuotesCategory
     val syncBlockedAppsCount: Int get() = onboarding.syncBlockedAppsCount
     val syncBlockedKeywordsCount: Int get() = onboarding.syncBlockedKeywordsCount
     val syncActiveTimeLimitsCount: Int get() = onboarding.syncActiveTimeLimitsCount
@@ -197,6 +206,10 @@ class FocusGuardPreferences @Inject constructor(
     suspend fun clearAppReviewed(packageName: String) = feed.clearAppReviewed(packageName)
     suspend fun setCustomBlockMessage(message: String) = overlay.setCustomBlockMessage(message)
     suspend fun setBlockCountdownSeconds(seconds: Int) = overlay.setBlockCountdownSeconds(seconds)
+    suspend fun setDailyQuotesEnabled(enabled: Boolean) = overlay.setDailyQuotesEnabled(enabled)
+    suspend fun setDailyQuotesCategory(categoryId: String) = overlay.setDailyQuotesCategory(categoryId)
+    suspend fun toggleSavedQuoteId(quoteId: String): Set<String> = overlay.toggleSavedQuoteId(quoteId)
+    suspend fun setSavedQuoteIds(quoteIds: Set<String>) = overlay.setSavedQuoteIds(quoteIds)
     suspend fun setIncognitoBlockEnabled(enabled: Boolean) = feed.setIncognitoBlockEnabled(enabled)
     suspend fun setBlockUnsupportedBrowsersEnabled(enabled: Boolean) = feed.setBlockUnsupportedBrowsersEnabled(enabled)
     suspend fun setAdultContentBlockEnabled(enabled: Boolean) = feed.setAdultContentBlockEnabled(enabled)

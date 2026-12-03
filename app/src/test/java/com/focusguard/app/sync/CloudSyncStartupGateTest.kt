@@ -77,4 +77,35 @@ class CloudSyncStartupGateTest {
             )
         )
     }
+
+    @Test
+    fun timeoutReleasesGateForSignedInUserWhenAuthAndLocalAreReady() {
+        assertFalse(
+            CloudSyncStartupGate.shouldWaitForSettings(
+                isAuthResolved = true,
+                isSignedIn = true,
+                isLocalSettingsReady = true,
+                syncStatus = SyncStatus.SYNCING,
+                isTimedOut = true
+            )
+        )
+        assertFalse(
+            CloudSyncStartupGate.shouldWaitForSettings(
+                isAuthResolved = true,
+                isSignedIn = true,
+                isLocalSettingsReady = true,
+                syncStatus = SyncStatus.IDLE,
+                isTimedOut = true
+            )
+        )
+        assertTrue(
+            CloudSyncStartupGate.shouldWaitForSettings(
+                isAuthResolved = true,
+                isSignedIn = true,
+                isLocalSettingsReady = false,
+                syncStatus = SyncStatus.SYNCING,
+                isTimedOut = true
+            )
+        )
+    }
 }

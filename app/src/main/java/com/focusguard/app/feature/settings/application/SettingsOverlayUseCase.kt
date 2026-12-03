@@ -3,6 +3,7 @@ package com.focusguard.app.feature.settings.application
 import android.net.Uri
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.model.QuoteCategory
 import com.focusguard.app.overlay.manager.BlockOverlayManager
 import com.focusguard.app.overlay.manager.BlockOverlayRequest
 import com.focusguard.app.overlay.wallpaper.OverlayWallpaperManager
@@ -57,6 +58,10 @@ class SettingsOverlayUseCase @Inject constructor(
     }
 
     suspend fun setBlockCountdownSeconds(seconds: Int) = repository.setBlockCountdownSeconds(seconds)
+
+    suspend fun setDailyQuotesEnabled(enabled: Boolean) = repository.setDailyQuotesEnabled(enabled)
+
+    suspend fun setDailyQuotesCategory(category: QuoteCategory) = repository.setDailyQuotesCategory(category)
 
     fun previewOverlay(
         presetId: Int,

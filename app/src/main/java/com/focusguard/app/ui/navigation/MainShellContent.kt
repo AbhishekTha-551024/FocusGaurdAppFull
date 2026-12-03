@@ -13,10 +13,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import com.focusguard.app.R
 import com.focusguard.app.core.designsystem.motion.FocusMotion
 import com.focusguard.app.core.designsystem.motion.rememberReducedMotion
 import com.focusguard.app.core.designsystem.theme.FocusTheme
@@ -32,7 +37,9 @@ import com.focusguard.app.feature.settings.ui.SettingsViewModel
 import com.focusguard.app.feature.settings.ui.subpages.SettingsSubPage
 import com.focusguard.app.feature.settings.ui.subpages.SettingsSubPageHost
 import com.focusguard.app.feature.timelimits.ui.TimeLimitViewModel
+import com.focusguard.app.sync.RestoreSummary
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 @Composable
@@ -56,12 +63,26 @@ fun MainShellContent(
     settingsViewModel: SettingsViewModel,
     appearanceViewModel: SettingsAppearanceViewModel,
     authViewModel: AuthViewModel,
+    restoreSummaryEvents: Flow<RestoreSummary>,
     onNavigateToFocus: () -> Unit,
     onNavigateToOemGuidance: () -> Unit,
     onNavigateToTab: (Int, Int) -> Unit,
     onRequireSignIn: (String, () -> Unit) -> Unit
 ) {
     val reducedMotion = rememberReducedMotion()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(restoreSummaryEvents) {
+        restoreSummaryEvents.collect { summary ->
+            snackbarHostState.showSnackbar(
+                context.getString(
+                    R.string.cloud_restore_summary,
+                    summary.restoredAppsCount,
+                    summary.restoredKeywordsCount
+                )
+            )
+        }
+    }
 
     AnimatedContent(
         targetState = activeSettingsSubPage,
@@ -87,6 +108,7 @@ fun MainShellContent(
             )
         } else {
             Scaffold(
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 bottomBar = {
                     MainBottomBar(
                         currentTab = MainTab.entries[mainPagerState.currentPage],

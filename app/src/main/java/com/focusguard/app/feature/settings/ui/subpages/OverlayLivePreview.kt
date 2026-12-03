@@ -143,66 +143,103 @@ fun OverlayLivePreview(
 
                     Spacer(Modifier.height(10.dp))
 
-                    // Mini countdown ring
-                    Surface(
-                        shape = CircleShape,
-                        color = c.surface2.copy(alpha = 0.7f),
-                        border = BorderStroke(1.5.dp, c.accent),
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
+                    if (appearance.dailyQuotesEnabled) {
+                        Text(
+                            text = stringResource(R.string.overlay_quote_preview_sample),
+                            color = c.textPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            lineHeight = 19.sp,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        )
+                    } else {
+                        // Mini countdown ring
+                        Surface(
+                            shape = CircleShape,
+                            color = c.surface2.copy(alpha = 0.7f),
+                            border = BorderStroke(1.5.dp, c.accent),
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "${countdownSeconds}s",
+                                    color = c.textPrimary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        if (appearance.showMessage) {
+                            Spacer(Modifier.height(8.dp))
                             Text(
-                                text = "${countdownSeconds}s",
+                                text = stringResource(R.string.block_title_preview),
                                 color = c.textPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(R.string.overlay_preview_sample_summary),
+                                color = c.textSecondary,
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        if (appearance.showDetails) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(R.string.block_why_seeing_this),
+                                color = c.textMuted,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        val quote = appearance.sanitizedCustomMessage()
+                        if (!quote.isNullOrBlank()) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = quote,
+                                color = c.textPrimary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
+                }
 
-                    if (appearance.showMessage) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.block_title_preview),
-                            color = c.textPrimary,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                if (appearance.dailyQuotesEnabled) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = FgIcons.Bookmark),
+                            contentDescription = stringResource(R.string.overlay_quote_save),
+                            tint = c.textMuted,
+                            modifier = Modifier.size(14.dp)
                         )
-                        Spacer(Modifier.height(2.dp))
                         Text(
-                            text = stringResource(R.string.overlay_preview_sample_summary),
-                            color = c.textSecondary,
-                            fontSize = 11.sp,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    if (appearance.showDetails) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.block_why_seeing_this),
+                            text = stringResource(R.string.overlay_quote_save),
                             color = c.textMuted,
                             fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    val quote = appearance.sanitizedCustomMessage()
-                    if (!quote.isNullOrBlank()) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = quote,
-                            color = c.textPrimary,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 }

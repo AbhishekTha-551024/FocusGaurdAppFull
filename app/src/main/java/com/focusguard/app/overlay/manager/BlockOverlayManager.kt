@@ -12,7 +12,6 @@ import android.view.WindowManager
 import com.focusguard.app.domain.policy.MindfulTimingPolicy
 import com.focusguard.app.domain.presenter.BlockReasonPresenter
 import com.focusguard.app.feature.settings.data.repository.DistractionFeedRepositoryImpl
-import com.focusguard.app.feature.settings.data.repository.OverlaySettingsRepositoryImpl
 import com.focusguard.app.overlay.wallpaper.OverlayWallpaperManager
 import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.utils.DebugTraceLog
@@ -30,7 +29,7 @@ private const val TAG = "FGBlockOverlay"
 class BlockOverlayManager @Inject constructor(
     private val wallpaperManager: OverlayWallpaperManager,
     private val distractionFeedRepository: DistractionFeedRepositoryImpl,
-    private val overlaySettingsRepository: OverlaySettingsRepositoryImpl
+    private val quoteResolver: OverlayQuoteResolver
 ) {
     private val presenter = BlockReasonPresenter()
     private val revisionGen = AtomicLong(0L)
@@ -95,7 +94,7 @@ class BlockOverlayManager @Inject constructor(
             return
         }
 
-        val appearance = overlaySettingsRepository.getOverlayAppearance().copy(presetId = currentPresetId, dimAlpha = currentDimAlpha)
+        val appearance = quoteResolver.resolveAppearance(currentPresetId, currentDimAlpha)
         val model = presenter.present(
             reason = request.reason,
             showExactMatchedWord = distractionFeedRepository.isFastShowExactMatchedWordEnabled(),
@@ -133,6 +132,7 @@ class BlockOverlayManager @Inject constructor(
                 wallpaperSnapshotFlow = wallpaperManager.wallpaperSnapshot,
                 presetIdProvider = { currentPresetId },
                 dimAlphaProvider = { currentDimAlpha },
+                onToggleQuoteBookmark = { quoteId -> quoteResolver.toggleBookmark(quoteId, _activeOverlayState) },
                 onDismiss = { finishSessionDismiss(service, session, "compose_onDismiss") }
             )
         )
