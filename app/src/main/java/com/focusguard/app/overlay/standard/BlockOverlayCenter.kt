@@ -58,7 +58,9 @@ internal fun BlockOverlayCenter(
     val c = FocusTheme.colors
     val titleText = model.title.resolve()
     val summaryText = model.summary.resolve()
-    val fullA11yDescription = "$titleText. $summaryText"
+    val quote = model.appearance.dailyQuote
+    val isQuoteMode = model.appearance.dailyQuotesEnabled && quote != null
+    val fullA11yDescription = if (isQuoteMode) "$titleText. ${quote!!.text}" else "$titleText. $summaryText"
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -94,40 +96,63 @@ internal fun BlockOverlayCenter(
             }
         }
 
-        CountdownRing(
-            secondsLeft = secondsLeft,
-            progressProvider = progressProvider,
-            accentColor = accentColor
-        )
-
-        // Block Message (Title + Summary) - conditionally rendered per appearance policy
-        if (model.appearance.showMessage) {
+        if (isQuoteMode) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(horizontal = 16.dp)
             ) {
                 Text(
-                    text = titleText,
-                    color = c.textPrimary,
-                    fontSize = 21.sp,
+                    text = quote!!.category.displayName.uppercase(),
+                    color = accentColor.copy(alpha = 0.85f),
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 27.sp
+                    letterSpacing = 1.2.sp
                 )
-
                 Text(
-                    text = summaryText,
-                    color = c.textSecondary,
-                    fontSize = 14.sp,
+                    text = quote.text,
+                    color = c.textPrimary,
+                    fontSize = if (compact) 20.sp else 24.sp,
+                    fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
-                    lineHeight = 20.sp
+                    lineHeight = if (compact) 28.sp else 33.sp
                 )
             }
-        }
+        } else {
+            CountdownRing(
+                secondsLeft = secondsLeft,
+                progressProvider = progressProvider,
+                accentColor = accentColor
+            )
 
-        // Expandable "Why am I seeing this?" - conditionally rendered per appearance policy
-        if (model.appearance.showDetails && model.detailLines.isNotEmpty()) {
+            // Block Message (Title + Summary) - conditionally rendered per appearance policy
+            if (model.appearance.showMessage) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                ) {
+                    Text(
+                        text = titleText,
+                        color = c.textPrimary,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 27.sp
+                    )
+
+                    Text(
+                        text = summaryText,
+                        color = c.textSecondary,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 20.sp
+                    )
+                }
+            }
+
+            // Expandable "Why am I seeing this?" - conditionally rendered per appearance policy
+            if (model.appearance.showDetails && model.detailLines.isNotEmpty()) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth()
@@ -205,6 +230,7 @@ internal fun BlockOverlayCenter(
                         }
                     }
                 }
+            }
             }
         }
     }

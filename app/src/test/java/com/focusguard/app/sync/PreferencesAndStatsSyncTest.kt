@@ -1,5 +1,6 @@
 package com.focusguard.app.sync
 
+import com.focusguard.app.domain.model.QuoteCategory
 import com.focusguard.app.domain.model.ThemeMode
 import com.focusguard.app.domain.policy.MindfulTimingPolicy
 import org.junit.Assert.assertEquals
@@ -31,7 +32,10 @@ class PreferencesAndStatsSyncTest {
             dialHapticsEnabled = false,
             dialSoundEnabled = true,
             mindfulBreathSeconds = 10,
-            sessionSuitcasePackages = setOf("com.android.phone", "com.whatsapp")
+            sessionSuitcasePackages = setOf("com.android.phone", "com.whatsapp"),
+            dailyQuotesEnabled = true,
+            dailyQuotesCategory = QuoteCategory.POSITIVITY.id,
+            savedQuoteIds = setOf("q1", "q2")
         )
 
         val map = original.toMap(updatedAtMs = 123456L)
@@ -129,6 +133,28 @@ class PreferencesAndStatsSyncTest {
 
         val roundTrip = BackupStatsPayload.fromMap(merged.toMap(updatedAtMs = 999L))
         assertEquals(merged, roundTrip)
+    }
+
+    @Test
+    fun mergeForRestore_unionsSavedQuoteIdsRegardlessOfChallengeState() {
+        val local = BackupPreferencesPayload(
+            dailyQuotesEnabled = false,
+            dailyQuotesCategory = QuoteCategory.PRODUCTIVITY.id,
+            savedQuoteIds = setOf("local_1", "shared")
+        )
+        val cloud = BackupPreferencesPayload(
+            dailyQuotesEnabled = true,
+            dailyQuotesCategory = QuoteCategory.INNER_PEACE.id,
+            savedQuoteIds = setOf("cloud_1", "shared")
+        )
+
+        val mergedInactive = BackupPreferencesPayload.mergeForRestore(local, cloud, isChallengeActive = false)
+        assertTrue(mergedInactive.dailyQuotesEnabled)
+        assertEquals(QuoteCategory.INNER_PEACE.id, mergedInactive.dailyQuotesCategory)
+        assertEquals(setOf("local_1", "cloud_1", "shared"), mergedInactive.savedQuoteIds)
+
+        val mergedActive = BackupPreferencesPayload.mergeForRestore(local, cloud, isChallengeActive = true)
+        assertEquals(setOf("local_1", "cloud_1", "shared"), mergedActive.savedQuoteIds)
     }
 
     @Test

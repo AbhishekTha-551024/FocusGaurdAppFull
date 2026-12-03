@@ -52,6 +52,7 @@ internal object OverlayWindowHelper {
         wallpaperSnapshotFlow: StateFlow<Bitmap?>,
         presetIdProvider: () -> Int,
         dimAlphaProvider: () -> Float,
+        onToggleQuoteBookmark: (String) -> Unit = {},
         onDismiss: () -> Unit
     ): @Composable () -> Unit = {
         val activeState by stateFlow.collectAsState()
@@ -62,6 +63,7 @@ internal object OverlayWindowHelper {
                 wallpaperBitmap = liveWallpaper,
                 presetId = presetIdProvider(),
                 dimAlpha = dimAlphaProvider(),
+                onToggleQuoteBookmark = onToggleQuoteBookmark,
                 onDismiss = onDismiss
             )
         }

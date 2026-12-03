@@ -1,5 +1,6 @@
 package com.focusguard.app.sync
 
+import com.focusguard.app.domain.model.QuoteCategory
 import com.focusguard.app.domain.model.ThemeMode
 import com.focusguard.app.domain.policy.AllowedAppsPolicy
 import com.focusguard.app.domain.policy.MindfulTimingPolicy
@@ -24,7 +25,10 @@ internal data class BackupPreferencesPayload(
     val dialHapticsEnabled: Boolean = true,
     val dialSoundEnabled: Boolean = true,
     val mindfulBreathSeconds: Int = MindfulTimingPolicy.DEFAULT_BREATH_SECONDS,
-    val sessionSuitcasePackages: Set<String> = emptySet()
+    val sessionSuitcasePackages: Set<String> = emptySet(),
+    val dailyQuotesEnabled: Boolean = false,
+    val dailyQuotesCategory: String = QuoteCategory.PRODUCTIVITY.id,
+    val savedQuoteIds: Set<String> = emptySet()
 ) {
     fun toMap(updatedAtMs: Long = System.currentTimeMillis()): Map<String, Any> = hashMapOf(
         SyncPaths.FIELD_SHORTS_REELS_BLOCK_ENABLED to shortsReelsEnabled,
@@ -47,10 +51,20 @@ internal data class BackupPreferencesPayload(
         SyncPaths.FIELD_DIAL_SOUND_ENABLED to dialSoundEnabled,
         SyncPaths.FIELD_MINDFUL_BREATH_SECONDS to mindfulBreathSeconds,
         SyncPaths.FIELD_SESSION_SUITCASE_PACKAGES to sanitizeSuitcase(sessionSuitcasePackages).toList().sorted(),
+        SyncPaths.FIELD_DAILY_QUOTES_ENABLED to dailyQuotesEnabled,
+        SyncPaths.FIELD_DAILY_QUOTES_CATEGORY to QuoteCategory.fromId(dailyQuotesCategory).id,
+        SyncPaths.FIELD_SAVED_QUOTE_IDS to sanitizeQuoteIds(savedQuoteIds).toList().sorted(),
         SyncPaths.FIELD_UPDATED_AT to updatedAtMs
     )
 
     companion object {
+        fun sanitizeQuoteIds(ids: Iterable<String>): Set<String> =
+            ids.asSequence()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .take(500)
+                .toSet()
+
         fun sanitizeSuitcase(packages: Iterable<String>): Set<String> {
             val safe = packages.asSequence()
                 .map { it.trim().lowercase() }
@@ -77,6 +91,10 @@ internal data class BackupPreferencesPayload(
                 ?.filterIsInstance<String>()
                 ?.let { sanitizeSuitcase(it) }
                 ?: fallback.sessionSuitcasePackages
+            val rawSavedQuotes = (data[SyncPaths.FIELD_SAVED_QUOTE_IDS] as? List<*>)
+                ?.filterIsInstance<String>()
+                ?.let { sanitizeQuoteIds(it) }
+                ?: fallback.savedQuoteIds
 
             return BackupPreferencesPayload(
                 shortsReelsEnabled =
@@ -120,7 +138,13 @@ internal data class BackupPreferencesPayload(
                 dialSoundEnabled =
                     data[SyncPaths.FIELD_DIAL_SOUND_ENABLED] as? Boolean ?: fallback.dialSoundEnabled,
                 mindfulBreathSeconds = MindfulTimingPolicy.coerceBreathSeconds(rawBreath),
-                sessionSuitcasePackages = rawSuitcase
+                sessionSuitcasePackages = rawSuitcase,
+                dailyQuotesEnabled =
+                    data[SyncPaths.FIELD_DAILY_QUOTES_ENABLED] as? Boolean ?: fallback.dailyQuotesEnabled,
+                dailyQuotesCategory = (data[SyncPaths.FIELD_DAILY_QUOTES_CATEGORY] as? String)
+                    ?.let { QuoteCategory.fromId(it).id }
+                    ?: fallback.dailyQuotesCategory,
+                savedQuoteIds = rawSavedQuotes
             )
         }
 
@@ -129,7 +153,8 @@ internal data class BackupPreferencesPayload(
             cloud: BackupPreferencesPayload,
             isChallengeActive: Boolean
         ): BackupPreferencesPayload {
-            if (!isChallengeActive) return cloud
+            val unionSavedQuotes = sanitizeQuoteIds(local.savedQuoteIds + cloud.savedQuoteIds)
+            if (!isChallengeActive) return cloud.copy(savedQuoteIds = unionSavedQuotes)
             return cloud.copy(
                 shortsReelsEnabled = local.shortsReelsEnabled || cloud.shortsReelsEnabled,
                 instagramReelsEnabled = local.instagramReelsEnabled || cloud.instagramReelsEnabled,
@@ -142,7 +167,8 @@ internal data class BackupPreferencesPayload(
                 autoBlockNewApps = local.autoBlockNewApps || cloud.autoBlockNewApps,
                 showBlockMessage = local.showBlockMessage || cloud.showBlockMessage,
                 blockCountdownSeconds = maxOf(local.blockCountdownSeconds, cloud.blockCountdownSeconds),
-                mindfulBreathSeconds = maxOf(local.mindfulBreathSeconds, cloud.mindfulBreathSeconds)
+                mindfulBreathSeconds = maxOf(local.mindfulBreathSeconds, cloud.mindfulBreathSeconds),
+                savedQuoteIds = unionSavedQuotes
             )
         }
     }

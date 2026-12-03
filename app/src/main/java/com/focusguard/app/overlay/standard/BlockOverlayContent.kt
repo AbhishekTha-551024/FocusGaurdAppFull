@@ -4,11 +4,16 @@ import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -25,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.theme.FocusObsidianColors
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.designsystem.theme.LocalFocusColors
@@ -39,6 +46,7 @@ fun BlockOverlayContent(
     wallpaperBitmap: Bitmap? = null,
     presetId: Int = 0,
     dimAlpha: Float = 0.55f,
+    onToggleQuoteBookmark: (String) -> Unit = {},
     onDismiss: () -> Unit = {}
 ) {
     val request = activeState.request
@@ -144,14 +152,17 @@ fun BlockOverlayContent(
 
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val compact = maxHeight < COMPACT_SHIELD_HEIGHT
+                val isQuoteMode = model.appearance.dailyQuotesEnabled && model.appearance.dailyQuote != null
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .heightIn(min = maxHeight)
                         .padding(
-                            horizontal = if (compact) 20.dp else 28.dp,
-                            vertical = if (compact) 16.dp else 40.dp
+                            start = if (compact) 20.dp else 28.dp,
+                            end = if (compact) 20.dp else 28.dp,
+                            top = if (compact) 16.dp else 40.dp,
+                            bottom = if (isQuoteMode) 76.dp else if (compact) 16.dp else 40.dp
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
@@ -183,7 +194,7 @@ fun BlockOverlayContent(
                     )
 
                     val resolvedCustomMessage = model.appearance.sanitizedCustomMessage() ?: customMessage
-                    if (!compact && !resolvedCustomMessage.isNullOrBlank()) {
+                    if (!isQuoteMode && !compact && !resolvedCustomMessage.isNullOrBlank()) {
                         Spacer(Modifier.height(16.dp))
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -198,6 +209,48 @@ fun BlockOverlayContent(
                                 fontWeight = FontWeight.Medium,
                                 textAlign = TextAlign.Center,
                                 lineHeight = 19.sp
+                            )
+                        }
+                    }
+                }
+
+                val quote = model.appearance.dailyQuote
+                if (model.appearance.dailyQuotesEnabled && quote != null) {
+                    val saved = model.appearance.isDailyQuoteSaved
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (saved) accentColor.copy(alpha = 0.18f) else c.surface2.copy(alpha = 0.72f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (saved) accentColor.copy(alpha = 0.6f) else c.borderSubtle
+                        ),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 20.dp, bottom = 28.dp)
+                            .clickable { onToggleQuoteBookmark(quote.id) }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    id = if (saved) FgIcons.BookmarkFilled else FgIcons.Bookmark
+                                ),
+                                contentDescription = stringResource(
+                                    if (saved) R.string.overlay_quote_saved else R.string.overlay_quote_save
+                                ),
+                                tint = if (saved) accentColor else c.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (saved) R.string.overlay_quote_saved else R.string.overlay_quote_save
+                                ),
+                                color = if (saved) accentColor else c.textPrimary,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }

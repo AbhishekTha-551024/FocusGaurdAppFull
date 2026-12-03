@@ -135,6 +135,15 @@ class OnboardingActivity : ComponentActivity() {
                     val isRestoreGating = restoreStatus.isGating && !isRestoreGateTimedOut
                     BackHandler(enabled = isRestoreGating) { }
 
+                    var isSyncGateTimedOut by remember { mutableStateOf(false) }
+                    LaunchedEffect(authState.isAuthResolved, authState.user?.id, settingsUiState.isInitialSettingsSnapshotLoaded) {
+                        isSyncGateTimedOut = false
+                        if (authState.isAuthResolved && authState.user != null && settingsUiState.isInitialSettingsSnapshotLoaded) {
+                            delay(CloudSyncStartupGate.DEFAULT_SYNC_TIMEOUT_MS)
+                            isSyncGateTimedOut = true
+                        }
+                    }
+
                     val authDecision = AuthGatePolicy.resolve(
                         AuthGateInput(
                             isSignedIn = authState.user != null,
@@ -223,7 +232,8 @@ class OnboardingActivity : ComponentActivity() {
                             isAuthResolved = authState.isAuthResolved,
                             isSignedIn = authState.user != null,
                             isLocalSettingsReady = settingsUiState.isInitialSettingsSnapshotLoaded,
-                            syncStatus = cloudSyncStatus
+                            syncStatus = cloudSyncStatus,
+                            isTimedOut = isSyncGateTimedOut
                         )
                     ) {
                         FocusSplashScreen()
@@ -248,6 +258,7 @@ class OnboardingActivity : ComponentActivity() {
                             settingsViewModel = settingsViewModel,
                             appearanceViewModel = appearanceViewModel,
                             authViewModel = authViewModel,
+                            restoreSummaryEvents = cloudSyncEngine.restoreSummaryEvents,
                             onNavigateToFocus = { isDeepFocusOpen = true },
                             onNavigateToOemGuidance = { isOemGuidanceOpen = true },
                             onNavigateToTab = { tabIdx, subTabIdx ->

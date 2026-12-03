@@ -1,6 +1,8 @@
 package com.focusguard.app.core.datastore
 
+import android.os.Build
 import androidx.datastore.preferences.core.edit
+import com.focusguard.app.domain.model.QuoteCategory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -42,6 +44,18 @@ class OverlayPreferences @Inject constructor(
         it[PreferenceKeys.BLOCK_COUNTDOWN_SECONDS] ?: 5
     }
 
+    val dailyQuotesEnabled: Flow<Boolean> = unlockedData.map {
+        it[PreferenceKeys.DAILY_QUOTES_ENABLED] ?: false
+    }
+
+    val dailyQuotesCategory: Flow<String> = unlockedData.map {
+        it[PreferenceKeys.DAILY_QUOTES_CATEGORY] ?: QuoteCategory.PRODUCTIVITY.id
+    }
+
+    val savedQuoteIds: Flow<Set<String>> = unlockedData.map {
+        it[PreferenceKeys.SAVED_QUOTE_IDS] ?: emptySet()
+    }
+
     // ── Synchronous 0ms RAM Snapshot Getters ──
     val syncCustomBlockMessage: String
         get() = syncPrefs.getString("custom_block_message", "") ?: ""
@@ -63,6 +77,16 @@ class OverlayPreferences @Inject constructor(
 
     val syncOverlayWallpaperPath: String
         get() = syncPrefs.getString("overlay_wallpaper_path", "") ?: ""
+
+    val syncDailyQuotesEnabled: Boolean
+        get() = syncPrefs.getBoolean("daily_quotes_enabled", false)
+
+    val syncDailyQuotesCategory: String
+        get() = syncPrefs.getString("daily_quotes_category", QuoteCategory.PRODUCTIVITY.id)
+            ?: QuoteCategory.PRODUCTIVITY.id
+
+    val syncSavedQuoteIds: Set<String>
+        get() = syncPrefs.getStringSet("saved_quote_ids", emptySet())?.toSet() ?: emptySet()
 
     suspend fun setOverlayWallpaperPath(path: String) {
         syncPrefs.edit().putString("overlay_wallpaper_path", path).apply()
@@ -105,6 +129,46 @@ class OverlayPreferences @Inject constructor(
         val clamped = seconds.coerceIn(3, 30)
         syncPrefs.edit().putInt("block_countdown_seconds", clamped).apply()
         dataStore.edit { it[PreferenceKeys.BLOCK_COUNTDOWN_SECONDS] = clamped }
+    }
+
+    suspend fun setDailyQuotesEnabled(enabled: Boolean) {
+        syncPrefs.edit().putBoolean("daily_quotes_enabled", enabled).apply()
+        mirrorToDeCache { putBoolean("daily_quotes_enabled", enabled) }
+        dataStore.edit { it[PreferenceKeys.DAILY_QUOTES_ENABLED] = enabled }
+    }
+
+    suspend fun setDailyQuotesCategory(categoryId: String) {
+        val normalized = QuoteCategory.fromId(categoryId).id
+        syncPrefs.edit().putString("daily_quotes_category", normalized).apply()
+        mirrorToDeCache { putString("daily_quotes_category", normalized) }
+        dataStore.edit { it[PreferenceKeys.DAILY_QUOTES_CATEGORY] = normalized }
+    }
+
+    suspend fun toggleSavedQuoteId(quoteId: String): Set<String> {
+        if (!DirectBootStorage.isUserUnlocked(core.context)) return syncSavedQuoteIds
+        var updatedSet: Set<String> = emptySet()
+        dataStore.edit { prefs ->
+            val current = prefs[PreferenceKeys.SAVED_QUOTE_IDS] ?: emptySet()
+            updatedSet = if (quoteId in current) current - quoteId else current + quoteId
+            prefs[PreferenceKeys.SAVED_QUOTE_IDS] = updatedSet
+        }
+        syncPrefs.edit().putStringSet("saved_quote_ids", updatedSet).apply()
+        return updatedSet
+    }
+
+    suspend fun setSavedQuoteIds(quoteIds: Set<String>) {
+        val sanitized = quoteIds.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        syncPrefs.edit().putStringSet("saved_quote_ids", sanitized).apply()
+        dataStore.edit { it[PreferenceKeys.SAVED_QUOTE_IDS] = sanitized }
+    }
+
+    private fun mirrorToDeCache(block: android.content.SharedPreferences.Editor.() -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || !DirectBootStorage.isUserUnlocked(core.context)) return
+        try {
+            DirectBootStorage.deCache(core.context).edit().apply(block).apply()
+        } catch (_: Exception) {
+            // DE cache mirror is best-effort; CE DataStore remains authoritative once unlocked.
+        }
     }
 }
 

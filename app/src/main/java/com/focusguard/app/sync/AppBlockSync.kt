@@ -22,7 +22,9 @@ class AppBlockSync @Inject constructor(
     private val firestore: FirebaseFirestore
 ) {
 
-    suspend fun restore(uid: String): Boolean {
+    suspend fun restore(uid: String): Boolean = restoreWithCount(uid) != null
+
+    internal suspend fun restoreWithCount(uid: String): Int? {
         return try {
             val appsSnapshot = firestore.collection(SyncPaths.COLLECTION_USERS)
                 .document(uid)
@@ -45,10 +47,10 @@ class AppBlockSync @Inject constructor(
                 blockedAppDao.insert(entity)
             }
             Log.i(TAG, "Restored ${appsSnapshot.size()} blocked apps from cloud.")
-            true
+            appsSnapshot.size()
         } catch (e: Exception) {
             Log.w(TAG, "Failed restoring blocked apps: ${e.message}")
-            false
+            null
         }
     }
 

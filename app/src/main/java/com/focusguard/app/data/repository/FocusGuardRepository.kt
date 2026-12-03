@@ -138,6 +138,9 @@ class FocusGuardRepository @Inject constructor(
     val blockCountdownSeconds: Flow<Int> get() = overlaySettingsRepository.blockCountdownSeconds
     val showBlockMessage: Flow<Boolean> get() = overlaySettingsRepository.showBlockMessage
     val showBlockDetails: Flow<Boolean> get() = overlaySettingsRepository.showBlockDetails
+    val dailyQuotesEnabled: Flow<Boolean> get() = overlaySettingsRepository.dailyQuotesEnabled
+    val dailyQuotesCategory: Flow<String> get() = overlaySettingsRepository.dailyQuotesCategory
+    val savedQuoteIds: Flow<Set<String>> get() = overlaySettingsRepository.savedQuoteIds
     val challengeType: Flow<ChallengeType> get() = challengeRepository.challengeType
     val commitmentSentence: Flow<String> get() = challengeRepository.commitmentSentence
     val timeDelayHours: Flow<Int> get() = challengeRepository.timeDelayHours
@@ -195,6 +198,9 @@ class FocusGuardRepository @Inject constructor(
     suspend fun setShowBlockDetails(enabled: Boolean) = overlaySettingsRepository.setShowBlockDetails(enabled)
     suspend fun setCustomBlockMessage(message: String) = overlaySettingsRepository.setCustomBlockMessage(message)
     suspend fun setBlockCountdownSeconds(seconds: Int) = overlaySettingsRepository.setBlockCountdownSeconds(seconds)
+    suspend fun setDailyQuotesEnabled(enabled: Boolean) = overlaySettingsRepository.setDailyQuotesEnabled(enabled)
+    suspend fun setDailyQuotesCategory(category: com.focusguard.app.domain.model.QuoteCategory) =
+        overlaySettingsRepository.setDailyQuotesCategory(category)
     suspend fun setChallengeType(type: ChallengeType) = challengeRepository.setChallengeType(type)
     suspend fun setCommitmentSentence(sentence: String) = challengeRepository.setCommitmentSentence(sentence)
     suspend fun setTimeDelayHours(hours: Int) = challengeRepository.setTimeDelayHours(hours)

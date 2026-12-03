@@ -45,6 +45,9 @@ object PreferenceKeys {
     val OVERLAY_DIM_ALPHA = floatPreferencesKey("overlay_dim_alpha")
     val SHOW_BLOCK_MESSAGE = booleanPreferencesKey("show_block_message")
     val SHOW_BLOCK_DETAILS = booleanPreferencesKey("show_block_details")
+    val DAILY_QUOTES_ENABLED = booleanPreferencesKey("daily_quotes_enabled")
+    val DAILY_QUOTES_CATEGORY = stringPreferencesKey("daily_quotes_category")
+    val SAVED_QUOTE_IDS = stringSetPreferencesKey("saved_quote_ids")
 
     val UNINSTALL_PROTECTION_ENABLED = booleanPreferencesKey("uninstall_protection_enabled")
     val UNINSTALL_PROTECTION_EXPIRY_TIMESTAMP = longPreferencesKey("uninstall_protection_expiry_timestamp")
@@ -170,6 +173,8 @@ class PreferencesCore @Inject constructor(
                 prefs[PreferenceKeys.UNINSTALL_PROTECTION_ENABLED]?.let { deEditor.putBoolean("uninstall_protection_enabled", it) }
                 prefs[PreferenceKeys.UNINSTALL_PROTECTION_EXPIRY_TIMESTAMP]?.let { deEditor.putLong("uninstall_protection_expiry_timestamp", it) }
                 prefs[PreferenceKeys.UNINSTALL_PROTECTION_DAYS]?.let { deEditor.putInt("uninstall_protection_days", it) }
+                prefs[PreferenceKeys.DAILY_QUOTES_ENABLED]?.let { deEditor.putBoolean("daily_quotes_enabled", it) }
+                prefs[PreferenceKeys.DAILY_QUOTES_CATEGORY]?.let { deEditor.putString("daily_quotes_category", it) }
                 deEditor.apply()
             } catch (e: Exception) {
                 android.util.Log.d("PreferencesCore", "Failed to update DE cache: ${e.message}")
@@ -188,6 +193,9 @@ class PreferencesCore @Inject constructor(
         prefs[PreferenceKeys.OVERLAY_DIM_ALPHA]?.let { editor.putFloat("overlay_dim_alpha", it) }
         prefs[PreferenceKeys.SHOW_BLOCK_MESSAGE]?.let { editor.putBoolean("show_block_message", it) }
         prefs[PreferenceKeys.SHOW_BLOCK_DETAILS]?.let { editor.putBoolean("show_block_details", it) }
+        prefs[PreferenceKeys.DAILY_QUOTES_ENABLED]?.let { editor.putBoolean("daily_quotes_enabled", it) }
+        prefs[PreferenceKeys.DAILY_QUOTES_CATEGORY]?.let { editor.putString("daily_quotes_category", it) }
+        prefs[PreferenceKeys.SAVED_QUOTE_IDS]?.let { editor.putStringSet("saved_quote_ids", it) }
         prefs[PreferenceKeys.REVIEWED_PACKAGES]?.let { editor.putStringSet("reviewed_packages", it) }
         prefs[PreferenceKeys.INCOGNITO_BLOCK_ENABLED]?.let { editor.putBoolean("incognito_block_enabled", it) }
         prefs[PreferenceKeys.BLOCK_UNSUPPORTED_BROWSERS_ENABLED]?.let { editor.putBoolean("block_unsupported_browsers_enabled", it) }
@@ -238,7 +246,12 @@ class PreferencesCore @Inject constructor(
             showBlockMessage = prefs[PreferenceKeys.SHOW_BLOCK_MESSAGE] ?: true,
             showBlockDetails = prefs[PreferenceKeys.SHOW_BLOCK_DETAILS] ?: true,
             customBlockMessage = prefs[PreferenceKeys.CUSTOM_BLOCK_MESSAGE] ?: "",
-            blockCountdownSeconds = prefs[PreferenceKeys.BLOCK_COUNTDOWN_SECONDS] ?: 5
+            blockCountdownSeconds = prefs[PreferenceKeys.BLOCK_COUNTDOWN_SECONDS] ?: 5,
+            dailyQuotesEnabled = prefs[PreferenceKeys.DAILY_QUOTES_ENABLED] ?: false,
+            dailyQuotesCategory = com.focusguard.app.domain.model.QuoteCategory.fromId(
+                prefs[PreferenceKeys.DAILY_QUOTES_CATEGORY]
+            ),
+            savedQuoteIds = prefs[PreferenceKeys.SAVED_QUOTE_IDS] ?: emptySet()
         )
     }
 

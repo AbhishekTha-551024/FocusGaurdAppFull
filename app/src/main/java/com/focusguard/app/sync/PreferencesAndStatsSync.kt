@@ -121,7 +121,10 @@ class PreferencesAndStatsSync @Inject constructor(
         dialHapticsEnabled = designPrefs.dialHapticsEnabled.first(),
         dialSoundEnabled = designPrefs.dialSoundEnabled.first(),
         mindfulBreathSeconds = prefs.mindfulBreathSeconds.first(),
-        sessionSuitcasePackages = sessionPrefs.suitcasePackages.first()
+        sessionSuitcasePackages = sessionPrefs.suitcasePackages.first(),
+        dailyQuotesEnabled = snapshot.dailyQuotesEnabled,
+        dailyQuotesCategory = snapshot.dailyQuotesCategory.id,
+        savedQuoteIds = snapshot.savedQuoteIds
     )
 
     internal suspend fun syncPreferencesToCloud(uid: String, payload: BackupPreferencesPayload) {
@@ -190,7 +193,10 @@ class PreferencesAndStatsSync @Inject constructor(
                         dialHapticsEnabled = design.second,
                         dialSoundEnabled = design.third,
                         mindfulBreathSeconds = breathSeconds,
-                        sessionSuitcasePackages = suitcase
+                        sessionSuitcasePackages = suitcase,
+                        dailyQuotesEnabled = snapshot.dailyQuotesEnabled,
+                        dailyQuotesCategory = snapshot.dailyQuotesCategory.id,
+                        savedQuoteIds = snapshot.savedQuoteIds
                     )
                 }.distinctUntilChanged().drop(1).collect { payload ->
                     if (!isRestoring()) {
@@ -241,5 +247,8 @@ class PreferencesAndStatsSync @Inject constructor(
         designPrefs.setDialHapticsEnabled(p.dialHapticsEnabled)
         designPrefs.setDialSoundEnabled(p.dialSoundEnabled)
         sessionPrefs.saveSuitcasePackages(BackupPreferencesPayload.sanitizeSuitcase(p.sessionSuitcasePackages))
+        prefs.setDailyQuotesEnabled(p.dailyQuotesEnabled)
+        prefs.setDailyQuotesCategory(p.dailyQuotesCategory)
+        prefs.setSavedQuoteIds(p.savedQuoteIds)
     }
 }

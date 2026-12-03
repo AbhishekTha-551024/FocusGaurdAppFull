@@ -48,6 +48,7 @@ import com.focusguard.app.R
 import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.domain.model.OverlayAppearance
+import com.focusguard.app.domain.model.QuoteCategory
 import com.focusguard.app.feature.settings.ui.SettingsUiState
 import com.focusguard.app.feature.settings.ui.components.OverlayCountdownDialog
 import com.focusguard.app.feature.settings.ui.components.OverlayCountdownIncreaseWarningDialog
@@ -71,6 +72,8 @@ fun OverlaySettingsScreen(
     onSelectPreset: (Int) -> Unit,
     onDimAlphaChange: (Float) -> Unit,
     onSetCountdown: (Int) -> Unit,
+    onToggleDailyQuotes: (Boolean) -> Unit = {},
+    onSelectQuoteCategory: (QuoteCategory) -> Unit = {},
     onPreviewOverlay: () -> Unit,
     onChallengeSuccess: (Context) -> Unit = {},
     onCancelChallenge: () -> Unit = {},
@@ -99,7 +102,9 @@ fun OverlaySettingsScreen(
         customMessage = customMessageDraft.takeIf { it.isNotBlank() },
         wallpaperPath = uiState.overlayWallpaperPath.takeIf { it.isNotBlank() },
         dimAlpha = uiState.overlayDimAlpha,
-        presetId = uiState.overlayPresetId
+        presetId = uiState.overlayPresetId,
+        dailyQuotesEnabled = uiState.dailyQuotesEnabled,
+        dailyQuotesCategory = uiState.dailyQuotesCategory
     )
 
     SettingsSubPageScaffold(
@@ -125,28 +130,24 @@ fun OverlaySettingsScreen(
                 )
                 Button(
                     onClick = onPreviewOverlay,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = c.accent,
-                        contentColor = c.onAccent
-                    ),
+                    colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
                     shape = RoundedCornerShape(r.tile),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
-                    Icon(
-                        painter = painterResource(id = FgIcons.Visibility),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Icon(painter = painterResource(id = FgIcons.Visibility), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.overlay_preview_on_screen_cta),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(text = stringResource(R.string.overlay_preview_on_screen_cta), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
+
+            // Daily Quotes & Affirmations
+            OverlayDailyQuotesCard(
+                enabled = uiState.dailyQuotesEnabled,
+                selectedCategory = uiState.dailyQuotesCategory,
+                savedCount = uiState.savedQuoteIds.size,
+                onToggleEnabled = onToggleDailyQuotes,
+                onSelectCategory = onSelectQuoteCategory
+            )
 
             // (a) & (b) Message and Details toggles
             Column(modifier = Modifier.fillMaxWidth()) {

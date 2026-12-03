@@ -22,7 +22,9 @@ class KeywordSync @Inject constructor(
     private val firestore: FirebaseFirestore
 ) {
 
-    suspend fun restore(uid: String): Boolean {
+    suspend fun restore(uid: String): Boolean = restoreWithCount(uid) != null
+
+    internal suspend fun restoreWithCount(uid: String): Int? {
         return try {
             var keywordsSnapshot = firestore.collection(SyncPaths.COLLECTION_USERS)
                 .document(uid)
@@ -41,6 +43,7 @@ class KeywordSync @Inject constructor(
                 }
             }
 
+            var restoredCount = 0
             for (doc in keywordsSnapshot.documents) {
                 val keyword = doc.getString(SyncPaths.FIELD_KEYWORD) ?: doc.id
                 val clean = keyword.trim().lowercase()
@@ -50,13 +53,14 @@ class KeywordSync @Inject constructor(
                         createdAt = doc.getLong(SyncPaths.FIELD_CREATED_AT) ?: System.currentTimeMillis()
                     )
                     blockedKeywordDao.insert(entity)
+                    restoredCount++
                 }
             }
-            Log.i(TAG, "Restored ${keywordsSnapshot.size()} blocked keywords from cloud.")
-            true
+            Log.i(TAG, "Restored $restoredCount blocked keywords from cloud.")
+            restoredCount
         } catch (e: Exception) {
             Log.w(TAG, "Failed restoring blocked keywords: ${e.message}")
-            false
+            null
         }
     }
 

@@ -92,6 +92,9 @@ object SyncPaths {
     const val FIELD_DIAL_SOUND_ENABLED = "dialSoundEnabled"
     const val FIELD_MINDFUL_BREATH_SECONDS = "mindfulBreathSeconds"
     const val FIELD_SESSION_SUITCASE_PACKAGES = "sessionSuitcasePackages"
+    const val FIELD_DAILY_QUOTES_ENABLED = "dailyQuotesEnabled"
+    const val FIELD_DAILY_QUOTES_CATEGORY = "dailyQuotesCategory"
+    const val FIELD_SAVED_QUOTE_IDS = "savedQuoteIds"
 
     // Backup Stats fields (users/{uid}/backup/stats)
     const val FIELD_TOTAL_FOCUS_SESSIONS_COMPLETED = "totalFocusSessionsCompleted"

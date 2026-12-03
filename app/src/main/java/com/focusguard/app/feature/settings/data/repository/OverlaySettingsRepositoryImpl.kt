@@ -3,6 +3,7 @@ package com.focusguard.app.feature.settings.data.repository
 import com.focusguard.app.core.datastore.FocusGuardPreferences
 import com.focusguard.app.core.di.IoDispatcher
 import com.focusguard.app.domain.model.OverlayAppearance
+import com.focusguard.app.domain.model.QuoteCategory
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -21,8 +22,14 @@ class OverlaySettingsRepositoryImpl @Inject constructor(
     private val repoScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     // ── Single Owner of In-Memory Overlay Caches ──
-    private val cachedAppearance = AtomicReference(OverlayAppearance())
+    private val cachedAppearance = AtomicReference(
+        OverlayAppearance(
+            dailyQuotesEnabled = prefs.syncDailyQuotesEnabled,
+            dailyQuotesCategory = QuoteCategory.fromId(prefs.syncDailyQuotesCategory)
+        )
+    )
     private val cachedBlockCountdownSeconds = AtomicInteger(5)
+    private val cachedSavedQuoteIds = AtomicReference<Set<String>>(emptySet())
 
     init {
         repoScope.launch {
@@ -60,6 +67,21 @@ class OverlaySettingsRepositoryImpl @Inject constructor(
                 cachedAppearance.updateAndGet { it.copy(showDetails = show) }
             }
         }
+        repoScope.launch {
+            prefs.dailyQuotesEnabled.collect { enabled ->
+                cachedAppearance.updateAndGet { it.copy(dailyQuotesEnabled = enabled) }
+            }
+        }
+        repoScope.launch {
+            prefs.dailyQuotesCategory.collect { catId ->
+                cachedAppearance.updateAndGet { it.copy(dailyQuotesCategory = QuoteCategory.fromId(catId)) }
+            }
+        }
+        repoScope.launch {
+            prefs.savedQuoteIds.collect { ids ->
+                cachedSavedQuoteIds.set(ids)
+            }
+        }
     }
 
     // ── Fast In-Memory Checks (< 0.01ms Hot Path for Accessibility Overlay) ──
@@ -70,6 +92,7 @@ class OverlaySettingsRepositoryImpl @Inject constructor(
     fun getFastBlockCountdownSeconds(): Int = cachedBlockCountdownSeconds.get()
     fun getFastShowBlockMessage(): Boolean = cachedAppearance.get().showMessage
     fun getFastShowBlockDetails(): Boolean = cachedAppearance.get().showDetails
+    fun getFastSavedQuoteIds(): Set<String> = cachedSavedQuoteIds.get()
 
     fun getOverlayAppearance(): OverlayAppearance = cachedAppearance.get()
 
@@ -81,6 +104,9 @@ class OverlaySettingsRepositoryImpl @Inject constructor(
     val blockCountdownSeconds: Flow<Int> get() = prefs.blockCountdownSeconds
     val showBlockMessage: Flow<Boolean> get() = prefs.showBlockMessage
     val showBlockDetails: Flow<Boolean> get() = prefs.showBlockDetails
+    val dailyQuotesEnabled: Flow<Boolean> get() = prefs.dailyQuotesEnabled
+    val dailyQuotesCategory: Flow<String> get() = prefs.dailyQuotesCategory
+    val savedQuoteIds: Flow<Set<String>> get() = prefs.savedQuoteIds
 
     // ── Mutations ──
     suspend fun setOverlayWallpaperPath(path: String) {
@@ -121,6 +147,22 @@ class OverlaySettingsRepositoryImpl @Inject constructor(
     suspend fun setBlockCountdownSeconds(seconds: Int) {
         prefs.setBlockCountdownSeconds(seconds)
         cachedBlockCountdownSeconds.set(seconds)
+    }
+
+    suspend fun setDailyQuotesEnabled(enabled: Boolean) {
+        prefs.setDailyQuotesEnabled(enabled)
+        cachedAppearance.updateAndGet { it.copy(dailyQuotesEnabled = enabled) }
+    }
+
+    suspend fun setDailyQuotesCategory(category: QuoteCategory) {
+        prefs.setDailyQuotesCategory(category.id)
+        cachedAppearance.updateAndGet { it.copy(dailyQuotesCategory = category) }
+    }
+
+    suspend fun toggleSavedQuoteId(quoteId: String): Set<String> {
+        val updated = prefs.toggleSavedQuoteId(quoteId)
+        cachedSavedQuoteIds.set(updated)
+        return updated
     }
 }
 

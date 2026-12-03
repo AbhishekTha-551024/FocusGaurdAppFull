@@ -1,5 +1,6 @@
 package com.focusguard.app.sync
 
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,6 +24,9 @@ class CloudSyncEngine @Inject constructor(
 ) {
     val syncStatus: StateFlow<SyncStatus>
         get() = coordinator.syncStatus
+
+    val restoreSummaryEvents: SharedFlow<RestoreSummary>
+        get() = coordinator.restoreSummaryEvents
 
     fun startSync() {
         coordinator.startSync()

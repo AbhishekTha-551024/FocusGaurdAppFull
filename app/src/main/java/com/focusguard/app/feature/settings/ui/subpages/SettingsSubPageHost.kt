@@ -46,6 +46,8 @@ fun SettingsSubPageHost(
             onSelectPreset = settingsViewModel::setOverlayPreset,
             onDimAlphaChange = settingsViewModel::setOverlayDimAlpha,
             onSetCountdown = settingsViewModel::setBlockCountdownSeconds,
+            onToggleDailyQuotes = settingsViewModel::setDailyQuotesEnabled,
+            onSelectQuoteCategory = settingsViewModel::setDailyQuotesCategory,
             onPreviewOverlay = settingsViewModel::previewOverlay,
             onChallengeSuccess = settingsViewModel::onChallengeSuccess,
             onCancelChallenge = settingsViewModel::onCancelChallenge,

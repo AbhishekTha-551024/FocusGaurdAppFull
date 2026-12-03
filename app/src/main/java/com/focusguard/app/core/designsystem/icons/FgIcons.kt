@@ -59,6 +59,8 @@ object FgIcons {
     @DrawableRes val Vibration = R.drawable.fg_ic_vibration
     @DrawableRes val Mindful = R.drawable.fg_ic_mindful
     @DrawableRes val Heart = R.drawable.fg_ic_heart
+    @DrawableRes val Bookmark = R.drawable.fg_ic_bookmark
+    @DrawableRes val BookmarkFilled = R.drawable.fg_ic_bookmark_filled
     @DrawableRes val Image = R.drawable.fg_ic_image
     @DrawableRes val Wallpaper = R.drawable.fg_ic_wallpaper
     @DrawableRes val Layers = R.drawable.fg_ic_layers

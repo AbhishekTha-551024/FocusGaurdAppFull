@@ -83,7 +83,10 @@ object SettingsUiStateBuilder {
             showBlockMessage = settings.showBlockMessage,
             showBlockDetails = settings.showBlockDetails,
             customBlockMessage = settings.customBlockMessage,
-            blockCountdownSeconds = settings.blockCountdownSeconds
+            blockCountdownSeconds = settings.blockCountdownSeconds,
+            dailyQuotesEnabled = settings.dailyQuotesEnabled,
+            dailyQuotesCategory = settings.dailyQuotesCategory,
+            savedQuoteIds = settings.savedQuoteIds
         )
 
         return Pair(state, isTimedLockExpired)
