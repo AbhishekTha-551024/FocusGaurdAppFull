@@ -13,7 +13,7 @@ object AuthConfig {
     /**
      * Your OAuth 2.0 Web Client ID from Google Cloud / Firebase Console.
      */
-    const val GOOGLE_WEB_CLIENT_ID: String = "1039832642648-b41p7ounut5cpa2h2fj8goib0uu3llp8.apps.googleusercontent.com"
+    const val GOOGLE_WEB_CLIENT_ID: String = "771397475976-hkjjuuotqmlpsghgq0bjhr8fhrss7s5h.apps.googleusercontent.com"
 
     val isConfigured: Boolean
         get() = GOOGLE_WEB_CLIENT_ID.isNotBlank() && !GOOGLE_WEB_CLIENT_ID.startsWith("YOUR_")

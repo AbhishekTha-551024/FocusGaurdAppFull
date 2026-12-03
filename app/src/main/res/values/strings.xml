@@ -533,4 +533,26 @@
     <string name="mindful_custom_seconds">Seconds (6–300)</string>
     <string name="mindful_session_duration">How long do you want to use this app?</string>
     <string name="mindful_session_continue">Continue</string>
+
+    <!-- Auth & Mandatory Google Sign-In -->
+    <string name="auth_badge_brand">FOCUSGUARD</string>
+    <string name="auth_welcome_title">Welcome to\nFocusGuard</string>
+    <string name="auth_welcome_subtitle">Sign in with Google to protect your focus profile, accountability locks, and recovery access.</string>
+    <string name="auth_feature_block">Block distracting apps &amp; feeds</string>
+    <string name="auth_feature_limits">Enforce daily time limits</string>
+    <string name="auth_feature_partner">Accountability partner support</string>
+    <string name="auth_feature_uninstall">Tamper-proof uninstall protection</string>
+    <string name="auth_continue_with_google">Continue with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_retry">Retry</string>
+    <string name="auth_add_google_account">Add Google account</string>
+    <string name="auth_add_account_unavailable">Unable to open Google account settings on this device.</string>
+    <string name="auth_privacy_note">Your account syncs via Firebase. Core app blocking stays on your device.</string>
+    <string name="auth_error_cancelled">Sign-in was cancelled. Tap Continue with Google whenever you’re ready.</string>
+    <string name="auth_error_no_account">No Google account is signed in on this device. Add a Google account, then tap Retry.</string>
+    <string name="auth_error_network">No internet connection. Connect to the internet and tap Retry.</string>
+    <string name="auth_error_revoked">Your Google session was revoked or disabled. Please sign in again to continue.</string>
+    <string name="auth_error_invalid_credential">We couldn’t verify your Google credential. Please try again.</string>
+    <string name="auth_error_config">Google Sign-In is unavailable due to a build or device configuration issue.</string>
+    <string name="auth_error_unknown">Google Sign-In didn’t complete. Please try again.</string>
 </resources>

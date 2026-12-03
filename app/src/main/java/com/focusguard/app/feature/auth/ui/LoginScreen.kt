@@ -1,8 +1,16 @@
 package com.focusguard.app.feature.auth.ui
-import com.focusguard.app.core.designsystem.icons.FgIcons
-import androidx.compose.ui.res.painterResource
 
-import androidx.compose.animation.core.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -11,272 +19,260 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.focusguard.app.core.designsystem.theme.*
+import com.focusguard.app.R
+import com.focusguard.app.core.designsystem.feedback.LocalFocusFeedback
+import com.focusguard.app.core.designsystem.icons.FgIcons
+import com.focusguard.app.core.designsystem.motion.FocusMotion
+import com.focusguard.app.core.designsystem.motion.rememberReducedMotion
+import com.focusguard.app.core.designsystem.theme.FocusTheme
+import com.focusguard.app.feature.auth.ui.components.AuthErrorBanner
+import com.focusguard.app.feature.auth.ui.components.LoginFeatureRow
+import com.focusguard.app.feature.auth.ui.components.resolveAuthMessage
+
+// Google Sign-In button identity colors mandated by Google branding guidelines.
+private val GoogleGBlue = Color(0xFF4285F4)
+private val GoogleButtonBg = Color(0xFFF7F8FA)
+private val GoogleButtonText = Color(0xFF1F2329)
+private val GoogleButtonBorder = Color(0xFFDADCE0)
 
 /**
- * LoginScreen
- * ===========
- * Initial welcome & optional Google Sign-In screen.
- * Shown when the user has neither signed in nor chosen to continue without an account.
+ * Mandatory Google Sign-In screen shown before accessing the main application UI.
+ * Background protection services, overlays, and Deep Focus never depend on this gate.
  */
 @Composable
 fun LoginScreen(
-    isLoading: Boolean,
-    errorMessage: String?,
+    authState: AuthUiState,
     onSignInWithGoogle: () -> Unit,
-    onContinueWithoutLogin: () -> Unit,
+    onAddGoogleAccount: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val c = FocusTheme.colors
-    val infiniteTransition = rememberInfiniteTransition(label = "shield_pulse")
-    val shieldScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "shield_scale"
-    )
+    val sp = FocusTheme.spacing
+    val radii = FocusTheme.radii
+    val sizes = FocusTheme.sizes
+    val feedback = LocalFocusFeedback.current
+    val view = LocalView.current
+    val reducedMotion = rememberReducedMotion()
+
+    val shieldScale = if (reducedMotion) {
+        1f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "shield_pulse")
+        val animated by infiniteTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.06f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(FocusMotion.BREATH_HALF_CYCLE_MS, easing = FocusMotion.EaseOutQuint),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "shield_scale"
+        )
+        animated
+    }
+
+    val bannerMessage = resolveAuthMessage(authState)
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(c.background, c.surface1, c.background)
+                    colors = listOf(c.background, c.surface1.copy(alpha = 0.7f), c.background)
                 )
-            ),
+            )
+            .systemBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 32.dp, vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(0.dp)
+                .padding(horizontal = sp.xxl, vertical = sp.xxl),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
-                    .size(90.dp)
+                    .size(sizes.rowTwoLine)
                     .scale(shieldScale)
                     .clip(CircleShape)
                     .background(c.accentSoft)
-                    .border(1.5.dp, c.accentBorder, CircleShape),
+                    .border(sizes.borderMedium, c.accentBorder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(id = FgIcons.Shield),
                     contentDescription = null,
                     tint = c.accent,
-                    modifier = Modifier.size(46.dp)
+                    modifier = Modifier.size(sizes.iconLg)
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(sp.xl))
 
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(radii.pill),
                 color = c.accentSoft,
-                border = androidx.compose.foundation.BorderStroke(1.dp, c.accentBorder)
+                border = BorderStroke(sizes.borderHairline, c.accentBorder)
             ) {
                 Text(
-                    text = "FOCUSGUARD",
+                    text = stringResource(R.string.auth_badge_brand),
+                    style = MaterialTheme.typography.labelSmall,
                     color = c.accent,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                    modifier = Modifier.padding(horizontal = sp.md, vertical = sp.xxs)
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(sp.lg))
 
             Text(
-                text = "Welcome to\nFocusGuard",
+                text = stringResource(R.string.auth_welcome_title),
+                style = MaterialTheme.typography.headlineLarge,
                 color = c.textPrimary,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                lineHeight = 36.sp
+                textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(sp.md))
 
             Text(
-                text = "Sign in to unlock your personal focus dashboard, accountability tools, and tamper-proof protection.",
+                text = stringResource(R.string.auth_welcome_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
                 color = c.textSecondary,
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center,
-                lineHeight = 21.sp
+                textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(sp.xxl))
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(radii.card))
                     .background(c.surface1)
-                    .border(1.dp, c.borderSubtle, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .border(sizes.borderHairline, c.borderSubtle, RoundedCornerShape(radii.card))
+                    .padding(horizontal = sp.xl, vertical = sp.lg),
+                verticalArrangement = Arrangement.spacedBy(sp.md)
             ) {
-                LoginFeatureRow(text = "Block distracting apps & feeds")
-                LoginFeatureRow(text = "Enforce daily time limits")
-                LoginFeatureRow(text = "Accountability partner support")
-                LoginFeatureRow(text = "Tamper-proof uninstall protection")
+                LoginFeatureRow(text = stringResource(R.string.auth_feature_block))
+                LoginFeatureRow(text = stringResource(R.string.auth_feature_limits))
+                LoginFeatureRow(text = stringResource(R.string.auth_feature_partner))
+                LoginFeatureRow(text = stringResource(R.string.auth_feature_uninstall))
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(sp.xxl))
 
-            if (errorMessage != null) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = c.dangerSoft,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, c.danger.copy(alpha = 0.4f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = errorMessage,
-                        color = c.danger,
-                        fontSize = 12.5.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(10.dp)
+            AnimatedVisibility(
+                visible = bannerMessage != null,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                if (bannerMessage != null) {
+                    AuthErrorBanner(
+                        message = bannerMessage,
+                        isLoading = authState.isLoading,
+                        showAddAccount = authState.canAddGoogleAccount,
+                        onRetry = {
+                            feedback?.onPresetSnap(view)
+                            onSignInWithGoogle()
+                        },
+                        onAddAccount = {
+                            feedback?.onPresetSnap(view)
+                            onAddGoogleAccount()
+                        }
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
             }
 
-            Surface(
-                onClick = { if (!isLoading) onSignInWithGoogle() },
-                shape = RoundedCornerShape(14.dp),
-                color = Color.White,
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp, Color(0xFFDADCE0)
+            if (bannerMessage != null) {
+                Spacer(modifier = Modifier.height(sp.md))
+            }
+
+            Button(
+                onClick = {
+                    if (!authState.isLoading) {
+                        feedback?.onPresetSnap(view)
+                        onSignInWithGoogle()
+                    }
+                },
+                enabled = !authState.isLoading,
+                shape = RoundedCornerShape(radii.tile),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = GoogleButtonBg,
+                    contentColor = GoogleButtonText,
+                    disabledContainerColor = GoogleButtonBg.copy(alpha = 0.72f),
+                    disabledContentColor = GoogleButtonText.copy(alpha = 0.72f)
                 ),
+                border = BorderStroke(sizes.borderHairline, GoogleButtonBorder),
+                contentPadding = PaddingValues(horizontal = sp.lg, vertical = sp.md),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .heightIn(min = sizes.rowCompact)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            strokeWidth = 2.5.dp,
-                            color = Color(0xFF4285F4)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
+                if (authState.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(sizes.iconMd),
+                        strokeWidth = sizes.borderMedium,
+                        color = GoogleGBlue
+                    )
+                    Spacer(modifier = Modifier.width(sp.md))
+                    Text(
+                        text = stringResource(R.string.auth_signing_in),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = GoogleButtonText
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(sizes.iconLg)
+                            .clip(CircleShape)
+                            .background(GoogleButtonBg),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
-                            text = "Signing in...",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF3C4043)
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(Color.White),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "G",
-                                fontWeight = FontWeight.Black,
-                                fontSize = 17.sp,
-                                color = Color(0xFF4285F4)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "Continue with Google",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF3C4043)
+                            text = "G",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                            color = GoogleGBlue
                         )
                     }
+                    Spacer(modifier = Modifier.width(sp.md))
+                    Text(
+                        text = stringResource(R.string.auth_continue_with_google),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = GoogleButtonText
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedButton(
-                onClick = onContinueWithoutLogin,
-                enabled = !isLoading,
-                shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, c.accentBorder),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = c.accent
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-            ) {
-                Text(
-                    text = "Continue without login",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(sp.xl))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(sp.sm)
             ) {
                 Icon(
                     painter = painterResource(id = FgIcons.Lock),
                     contentDescription = null,
                     tint = c.textMuted,
-                    modifier = Modifier.size(12.dp)
+                    modifier = Modifier.size(sizes.iconSm)
                 )
                 Text(
-                    text = "Your data is encrypted and never sold.",
+                    text = stringResource(R.string.auth_privacy_note),
+                    style = MaterialTheme.typography.bodySmall,
                     color = c.textMuted,
-                    fontSize = 11.sp,
                     textAlign = TextAlign.Center
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun LoginFeatureRow(text: String) {
-    val c = FocusTheme.colors
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(c.accent)
-        )
-        Text(
-            text = text,
-            color = c.textPrimary,
-            fontSize = 13.sp,
-            lineHeight = 18.sp
-        )
     }
 }
