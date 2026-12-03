@@ -24,6 +24,7 @@ import com.focusguard.app.feature.settings.ui.SettingsUiState
 import com.focusguard.app.security.SupportVerificationResult
 import com.focusguard.app.ui.challenge.AccountabilityChallengeDialog
 import com.focusguard.app.ui.challenge.ChangeChallengeTypeDialog
+import com.focusguard.app.ui.components.AccessibilityDisclosureDialog
 import com.focusguard.app.ui.components.FeaturePermissionsDialog
 import com.focusguard.app.ui.components.FeedControlWarningDialog
 import com.focusguard.app.ui.components.UninstallProtectionArmingGate
@@ -49,9 +50,11 @@ fun SettingsDialogsContainer(
     onDismissPendingFeedWarning: () -> Unit,
     onConfirmDirectUninstall: () -> Unit,
     onDismissUninstallConfirmDialog: () -> Unit,
-    onConfirmEnableUninstallProtection: (Int) -> Unit,
+        onConfirmEnableUninstallProtection: (Int) -> Unit,
     onDismissUninstallDurationDialog: () -> Unit
 ) {
+    var showAccessibilityDisclosure by remember { mutableStateOf(false) }
+
     // ── ACTIVE CHALLENGE VERIFICATION DIALOG ──
     val challenge = uiState.activeChallenge
     if (challenge != null) {
@@ -119,13 +122,7 @@ fun SettingsDialogsContainer(
             isBatteryOptimizationIgnored = com.focusguard.app.utils.BatteryOptimizationHelper.isBatteryOptimizationIgnored(context),
             onEnableAccessibility = {
                 onDismissPermissionsRequiredDialog()
-                try {
-                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    })
-                } catch (e: Exception) {
-                    android.util.Log.d("SettingsDialogs", "Launch accessibility error: ${e.message}")
-                }
+                showAccessibilityDisclosure = true
             },
             onEnableOverlay = {
                 onDismissPermissionsRequiredDialog()
@@ -231,6 +228,23 @@ fun SettingsDialogsContainer(
         UninstallProtectionArmingGate(
             onArm = onConfirmEnableUninstallProtection,
             onDismiss = onDismissUninstallDurationDialog
+        )
+    }
+
+    // ── ACCESSIBILITY PROMINENT DISCLOSURE DIALOG ──
+    if (showAccessibilityDisclosure) {
+        AccessibilityDisclosureDialog(
+            onAccept = {
+                showAccessibilityDisclosure = false
+                try {
+                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    })
+                } catch (e: Exception) {
+                    android.util.Log.d("SettingsDialogs", "Launch accessibility error: ${e.message}")
+                }
+            },
+            onDismiss = { showAccessibilityDisclosure = false }
         )
     }
 }

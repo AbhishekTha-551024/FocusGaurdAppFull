@@ -171,7 +171,10 @@ internal fun DelayChallengeCard(
                         border = BorderStroke(sizes.borderHairline, if (isPending) c.danger else c.borderStrong)
                     ) {
                         Text(
-                            text = stringResource(R.string.delay_challenge_cancel_btn),
+                            text = stringResource(
+                                if (isPending) R.string.delay_challenge_cancel_btn
+                                else R.string.delay_challenge_close_btn
+                            ),
                             color = if (isPending) c.danger else c.textPrimary,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,

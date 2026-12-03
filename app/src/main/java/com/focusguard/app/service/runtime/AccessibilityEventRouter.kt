@@ -100,10 +100,7 @@ internal class AccessibilityEventRouter(
 
         // ── GUARD 1: Self-exclusion (never react to FocusGuard itself) ───────
         if (isSelfPackage(pkg)) {
-            // NOTE: do not release a held shield here. The shield's own ComposeView emits
-            // accessibility window events under our package, so releasing on self-events would
-            // dismiss and remount the shield in a loop. The shield is released when the user
-            // actually leaves the blocked app (launcher / recents / another package).
+            // Do not release a held shield here; ComposeView emits self-events.
             runtime.timestamps.enableSettleUntilElapsed = 0L
             runtime.foregroundSessionTracker.onSelfPackage(pkg)
             return
@@ -199,6 +196,12 @@ internal class AccessibilityEventRouter(
         }
 
         // ── 2. PACKAGE INSTALLER UNINSTALL PATH (< 0.1ms) ─────────────────────
+        if (pkg == "com.android.vending" && protectionWanted) {
+            val playRoot = MultiWindowRouterHelper.resolveWindowRootForEvent(service, e, pkg)
+            try {
+                if (runtime.deps.packageInstallerHandler.processPlayStoreEvent(playRoot, e, pkg, isDeviceAdminCurrentlyActive) { r, t -> service.handleSecurityTamper(r, t) }) return
+            } finally { SafeNodeUtils.safeRecycle(playRoot) }
+        }
         if (PackageClassifier.isInstallerPackage(pkg, className)) {
             val rootNode = MultiWindowRouterHelper.resolveWindowRootForEvent(service, e, pkg)
             try {
@@ -209,9 +212,6 @@ internal class AccessibilityEventRouter(
                         className = className,
                         protectionWanted = protectionWanted,
                         onTamperTriggered = { blockReason, toastMsg ->
-                            // handleSecurityTamper already sends BACK then HOME; sending HOME here
-                            // too put three navigation actions on one installer event, which is the
-                            // burst Vivo's watchdog punishes by unbinding this service.
                             service.handleSecurityTamper(blockReason, toastMsg)
                         },
                         isDeviceAdminActive = isDeviceAdminCurrentlyActive

@@ -1,6 +1,7 @@
 package com.focusguard.app.ui.components
 
 import android.content.Context
+import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -21,11 +22,12 @@ class AccessibilityAndOverlayPermissionState(
 ) {
     var isAccessibilityEnabled by mutableStateOf(false)
         private set
-    val isOverlayGranted: Boolean
-        get() = true
+    var isOverlayGranted by mutableStateOf(false)
+        private set
 
     fun refresh() {
         isAccessibilityEnabled = AccessibilityStatusChecker.isAccessibilityConfiguredInSettings(context)
+        isOverlayGranted = Settings.canDrawOverlays(context)
         onAfterRefresh()
     }
 }

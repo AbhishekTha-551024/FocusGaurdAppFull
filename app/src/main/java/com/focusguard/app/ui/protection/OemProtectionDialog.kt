@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.focusguard.app.ui.protection.components.OemAutostartCard
 import com.focusguard.app.ui.protection.components.OemBatteryOptimizationCard
 import com.focusguard.app.ui.protection.components.OemRecentAppsLockCard
@@ -43,6 +45,10 @@ fun OemProtectionDialog(
     val c = FocusTheme.colors
     var isBatteryIgnored by remember {
         mutableStateOf(OemCompatibility.isBatteryOptimizationIgnored(context))
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        isBatteryIgnored = OemCompatibility.isBatteryOptimizationIgnored(context)
     }
 
     Dialog(

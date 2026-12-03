@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.focusguard.app.ui.protection.components.OemGuidanceAutostartCard
 import com.focusguard.app.ui.protection.components.OemGuidanceRecentAppsCard
 import com.focusguard.app.ui.theme.FocusGuardTheme
@@ -39,6 +41,10 @@ fun OemGuidanceScreen(
 
     var isBatteryOptimizationIgnored by remember {
         mutableStateOf(OemCompatibility.isBatteryOptimizationIgnored(context))
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        isBatteryOptimizationIgnored = OemCompatibility.isBatteryOptimizationIgnored(context)
     }
 
     FocusGuardTheme {

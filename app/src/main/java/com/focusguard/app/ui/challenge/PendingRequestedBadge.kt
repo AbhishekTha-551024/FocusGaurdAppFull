@@ -14,9 +14,12 @@ import com.focusguard.app.core.designsystem.theme.FocusTheme
 @Composable
 fun PendingRequestedBadge(
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    remainingText: String? = null
 ) {
     val c = FocusTheme.colors
+    val baseLabel = stringResource(R.string.delay_challenge_requested_badge)
+    val label = if (remainingText.isNullOrBlank()) baseLabel else "$baseLabel · $remainingText"
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(FocusTheme.radii.pill),
@@ -25,7 +28,7 @@ fun PendingRequestedBadge(
         modifier = modifier
     ) {
         Text(
-            text = stringResource(R.string.delay_challenge_requested_badge),
+            text = label,
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             softWrap = false,
