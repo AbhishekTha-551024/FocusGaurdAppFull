@@ -152,8 +152,41 @@ class OemCompatibilityTest {
             hasResolvableOemScreen = true,
             hasInstalledOemPowerManager = true
         )
-        assertFalse(vivoProfile.dialogHeadline.contains("Vivo", ignoreCase = true))
-        assertFalse(vivoProfile.whyNeeded.contains("Vivo", ignoreCase = true))
-        assertFalse(vivoProfile.autostartInstructions.any { it.contains("Vivo", ignoreCase = true) || it.contains("iManager", ignoreCase = true) })
+        assertEquals(OemFamily.VIVO, vivoProfile.family)
+        assertTrue(vivoProfile.autostartInstructions.any { it.contains("iManager", ignoreCase = true) })
+        assertTrue(vivoProfile.autostartInstructions.any { it.contains("Allow restricted settings", ignoreCase = true) })
+
+        val xiaomiProfile = OemCompatibility.buildGuidanceProfile(
+            manufacturer = "Xiaomi",
+            brand = "Redmi",
+            model = "Note 13",
+            hasResolvableOemScreen = true,
+            hasInstalledOemPowerManager = true
+        )
+        assertEquals(OemFamily.XIAOMI, xiaomiProfile.family)
+        assertTrue(xiaomiProfile.autostartInstructions.any { it.contains("Autostart", ignoreCase = true) })
+        assertTrue(xiaomiProfile.autostartInstructions.any { it.contains("No restrictions", ignoreCase = true) })
+
+        val oppoProfile = OemCompatibility.buildGuidanceProfile(
+            manufacturer = "realme",
+            brand = "realme",
+            model = "GT",
+            hasResolvableOemScreen = true,
+            hasInstalledOemPowerManager = true
+        )
+        assertEquals(OemFamily.OPPO_REALME, oppoProfile.family)
+        assertTrue(oppoProfile.autostartInstructions.any { it.contains("Auto-launch", ignoreCase = true) })
+        assertTrue(oppoProfile.autostartInstructions.any { it.contains("Allow background activity", ignoreCase = true) })
+
+        val samsungProfile = OemCompatibility.buildGuidanceProfile(
+            manufacturer = "samsung",
+            brand = "samsung",
+            model = "Galaxy S24",
+            hasResolvableOemScreen = true,
+            hasInstalledOemPowerManager = true
+        )
+        assertEquals(OemFamily.SAMSUNG, samsungProfile.family)
+        assertTrue(samsungProfile.autostartInstructions.any { it.contains("Unrestricted", ignoreCase = true) })
+        assertTrue(samsungProfile.autostartInstructions.any { it.contains("Never sleeping apps", ignoreCase = true) })
     }
 }
