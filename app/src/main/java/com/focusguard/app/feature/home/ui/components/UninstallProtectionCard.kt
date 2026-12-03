@@ -49,6 +49,7 @@ import com.focusguard.app.ui.challenge.PendingRequestedBadge
  *      Enforces challenge solving or duration selection before enabling or disabling.
  * =========================================================================================
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UninstallProtectionCard(
     isDeviceAdminActive: Boolean,
@@ -130,21 +131,23 @@ fun UninstallProtectionCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = "Uninstall protection",
                             color = c.textPrimary,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
+                            fontSize = 13.sp,
+                            modifier = Modifier.align(Alignment.CenterVertically)
                         )
                         if (isLocked && expiry > 0L) {
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
                                 color = c.dangerSoft,
-                                border = androidx.compose.foundation.BorderStroke(0.6.dp, c.danger.copy(alpha = 0.5f))
+                                border = androidx.compose.foundation.BorderStroke(0.6.dp, c.danger.copy(alpha = 0.5f)),
+                                modifier = Modifier.align(Alignment.CenterVertically)
                             ) {
                                 Text(
                                     text = "${totalDays}D LOCKED",
@@ -156,7 +159,10 @@ fun UninstallProtectionCard(
                             }
                         }
                         if (isDisableRequested) {
-                            PendingRequestedBadge(onClick = { onRequestToggleUninstallProtection(false) })
+                            PendingRequestedBadge(
+                                onClick = { onRequestToggleUninstallProtection(false) },
+                                modifier = Modifier.align(Alignment.CenterVertically)
+                            )
                         }
                     }
                     Spacer(Modifier.height(1.dp))

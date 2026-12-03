@@ -123,4 +123,22 @@ object SettingsChallengeHandler {
             description = "change accountability challenge to ${type.name}"
         )
     }
+
+    fun createPendingChangeChallengeState(): ActiveChallengeState {
+        return ActiveChallengeState(
+            changeType = ChangeType.CHANGE_CHALLENGE_TYPE,
+            targetId = "challenge_type",
+            targetName = "Accountability Challenge",
+            description = "modify accountability challenge settings"
+        )
+    }
+
+    fun createPendingLowerCountdownState(): ActiveChallengeState {
+        return ActiveChallengeState(
+            changeType = ChangeType.LOWER_COUNTDOWN,
+            targetId = "countdown_seconds",
+            targetName = "Overlay Countdown",
+            description = "decrease block screen countdown"
+        )
+    }
 }

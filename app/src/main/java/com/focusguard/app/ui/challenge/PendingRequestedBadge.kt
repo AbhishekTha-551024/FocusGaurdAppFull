@@ -27,6 +27,8 @@ fun PendingRequestedBadge(
         Text(
             text = stringResource(R.string.delay_challenge_requested_badge),
             style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(
                 horizontal = FocusTheme.spacing.sm,
                 vertical = FocusTheme.spacing.xxs

@@ -206,7 +206,7 @@ fun HomeScreen(
                 isUninstallProtectionEnabled = settingsUiState.isUninstallProtectionEnabled,
                 uninstallProtectionExpiryTimestamp = settingsUiState.uninstallProtectionExpiryTimestamp,
                 uninstallProtectionDays = settingsUiState.uninstallProtectionDays,
-                isDisableRequested = settingsUiState.isUninstallProtectionDisablePending || settingsUiState.isUninstallAppPending,
+                isDisableRequested = settingsUiState.isUninstallProtectionDisablePending,
                 onRequestToggleUninstallProtection = onRequestToggleUninstallProtection
             )
         }

@@ -220,7 +220,9 @@ class SettingsViewModel @Inject constructor(
     }
     fun requestRemoveChallenge() = requestDisableChallenge()
     fun requestChangeChallenge(type: ChallengeType, sentence: String, delayHours: Int) {
-        if (uiState.value.isChallengeActive || uiState.value.isChangeChallengePending) {
+        if (uiState.value.isChangeChallengePending) {
+            _activeChallenge.value = SettingsChallengeHandler.createPendingChangeChallengeState()
+        } else if (uiState.value.isChallengeActive) {
             _activeChallenge.value = SettingsChallengeHandler.createChangeChallengeState(type, sentence, delayHours)
         } else {
             viewModelScope.launch {
@@ -256,11 +258,13 @@ class SettingsViewModel @Inject constructor(
     fun setCustomBlockMessage(message: String) = viewModelScope.launch { overlayUseCase.setCustomBlockMessage(message) }
     fun setBlockCountdownSeconds(seconds: Int) {
         val currentSeconds = uiState.value.blockCountdownSeconds
-        if ((seconds < currentSeconds && uiState.value.isChallengeActive) || uiState.value.isLowerCountdownPending) {
-            _activeChallenge.value = SettingsChallengeHandler.createLowerCountdownChallenge(currentSeconds, seconds)
-            return
+        when {
+            uiState.value.isLowerCountdownPending ->
+                _activeChallenge.value = SettingsChallengeHandler.createPendingLowerCountdownState()
+            seconds < currentSeconds && uiState.value.isChallengeActive ->
+                _activeChallenge.value = SettingsChallengeHandler.createLowerCountdownChallenge(currentSeconds, seconds)
+            else -> viewModelScope.launch { overlayUseCase.setBlockCountdownSeconds(seconds) }
         }
-        viewModelScope.launch { overlayUseCase.setBlockCountdownSeconds(seconds) }
     }
     fun previewOverlay() = with(uiState.value) { overlayUseCase.previewOverlay(overlayPresetId, overlayDimAlpha, blockCountdownSeconds, customBlockMessage) }
     fun openSupportCodeDialog() { _showSupportCodeDialog.value = true }

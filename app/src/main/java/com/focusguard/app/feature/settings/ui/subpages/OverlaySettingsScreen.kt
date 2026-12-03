@@ -13,6 +13,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +56,7 @@ import com.focusguard.app.feature.settings.ui.components.SettingsGroupDivider
 import com.focusguard.app.feature.settings.ui.components.SettingsSectionHeader
 import com.focusguard.app.feature.settings.ui.components.SettingsToggleRow
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OverlaySettingsScreen(
     uiState: SettingsUiState,
@@ -217,19 +220,21 @@ fun OverlaySettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(sp.sm)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(sp.sm),
+                            verticalArrangement = Arrangement.spacedBy(sp.xxs)
                         ) {
                             Text(
                                 text = stringResource(R.string.overlay_countdown_title),
                                 color = c.textPrimary,
                                 fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.align(Alignment.CenterVertically)
                             )
                             if (uiState.isLowerCountdownPending) {
                                 PendingRequestedBadge(
-                                    onClick = { onSetCountdown((uiState.blockCountdownSeconds - 1).coerceAtLeast(1)) }
+                                    onClick = { onSetCountdown((uiState.blockCountdownSeconds - 1).coerceAtLeast(1)) },
+                                    modifier = Modifier.align(Alignment.CenterVertically)
                                 )
                             }
                         }
