@@ -44,8 +44,7 @@ class OnboardingPreferences @Inject constructor(
                     id = id,
                     displayName = prefs[PreferenceKeys.AUTH_USER_NAME],
                     email = prefs[PreferenceKeys.AUTH_USER_EMAIL],
-                    photoUrl = prefs[PreferenceKeys.AUTH_USER_PHOTO_URL],
-                    idToken = prefs[PreferenceKeys.AUTH_ID_TOKEN]
+                    photoUrl = prefs[PreferenceKeys.AUTH_USER_PHOTO_URL]
                 )
             }
         }
@@ -68,10 +67,10 @@ class OnboardingPreferences @Inject constructor(
     val syncAuthUser: AuthUser?
         get() {
             if (!syncIsLoggedIn) return null
-            val id = syncPrefs.getString("auth_user_id", null) ?: return null
-            val name = syncPrefs.getString("auth_user_name", null)
-            val email = syncPrefs.getString("auth_user_email", null)
-            val photo = syncPrefs.getString("auth_user_photo_url", null)
+            val id = syncPrefs.getString("auth_user_id", null)?.takeIf { it.isNotBlank() } ?: return null
+            val name = syncPrefs.getString("auth_user_name", null)?.takeIf { it.isNotBlank() }
+            val email = syncPrefs.getString("auth_user_email", null)?.takeIf { it.isNotBlank() }
+            val photo = syncPrefs.getString("auth_user_photo_url", null)?.takeIf { it.isNotBlank() }
             return AuthUser(id = id, displayName = name, email = email, photoUrl = photo)
         }
 
@@ -99,13 +98,13 @@ class OnboardingPreferences @Inject constructor(
     }
 
     suspend fun saveAuthUser(user: AuthUser) {
-        syncPrefs.edit()
-            .putBoolean("auth_is_logged_in", true)
-            .putString("auth_user_id", user.id)
-            .putString("auth_user_name", user.displayName ?: "")
-            .putString("auth_user_email", user.email ?: "")
-            .putString("auth_user_photo_url", user.photoUrl ?: "")
-            .apply()
+        syncPrefs.edit().apply {
+            putBoolean("auth_is_logged_in", true)
+            putString("auth_user_id", user.id)
+            user.displayName?.let { putString("auth_user_name", it) } ?: remove("auth_user_name")
+            user.email?.let { putString("auth_user_email", it) } ?: remove("auth_user_email")
+            user.photoUrl?.let { putString("auth_user_photo_url", it) } ?: remove("auth_user_photo_url")
+        }.apply()
 
         dataStore.edit { prefs ->
             prefs[PreferenceKeys.AUTH_IS_LOGGED_IN] = true
@@ -113,7 +112,8 @@ class OnboardingPreferences @Inject constructor(
             user.displayName?.let { prefs[PreferenceKeys.AUTH_USER_NAME] = it } ?: prefs.remove(PreferenceKeys.AUTH_USER_NAME)
             user.email?.let { prefs[PreferenceKeys.AUTH_USER_EMAIL] = it } ?: prefs.remove(PreferenceKeys.AUTH_USER_EMAIL)
             user.photoUrl?.let { prefs[PreferenceKeys.AUTH_USER_PHOTO_URL] = it } ?: prefs.remove(PreferenceKeys.AUTH_USER_PHOTO_URL)
-            user.idToken?.let { prefs[PreferenceKeys.AUTH_ID_TOKEN] = it } ?: prefs.remove(PreferenceKeys.AUTH_ID_TOKEN)
+            // Never persist raw ID tokens; remove any legacy value from earlier versions.
+            prefs.remove(PreferenceKeys.AUTH_ID_TOKEN)
         }
     }
 

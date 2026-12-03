@@ -2,37 +2,49 @@ package com.focusguard.app.feature.auth.data.repository
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.os.Build
 import android.util.Log
-import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
 import com.focusguard.app.R
 import com.focusguard.app.blockers.SessionBlockManager
 import com.focusguard.app.core.common.privacy.LogPrivacy
+import com.focusguard.app.core.common.result.AppError
+import com.focusguard.app.core.common.result.AppResult
 import com.focusguard.app.core.datastore.DirectBootStorage
 import com.focusguard.app.core.datastore.FocusGuardPreferences
 import com.focusguard.app.core.model.AuthUser
+import com.focusguard.app.core.startup.CeStorageGate
 import com.focusguard.app.data.repository.PartnershipRepository
+import com.focusguard.app.domain.policy.AuthGateMessage
+import com.focusguard.app.feature.auth.data.AndroidAuthUiHost
+import com.focusguard.app.feature.auth.data.AuthErrorMapper
+import com.focusguard.app.feature.auth.data.AuthNetworkProbe
+import com.focusguard.app.feature.auth.domain.repository.AuthErrorCodes
 import com.focusguard.app.feature.auth.domain.repository.AuthRepository
+import com.focusguard.app.feature.auth.domain.repository.AuthUiHost
 import com.focusguard.app.security.AuthConfig
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Provider
@@ -44,128 +56,112 @@ private const val TAG = "AuthRepo"
 class AuthRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val prefs: FocusGuardPreferences,
-    private val firebaseAuth: FirebaseAuth,
-    private val firestore: FirebaseFirestore,
+    private val ceStorageGate: CeStorageGate,
+    private val firebaseAuthLazy: Lazy<FirebaseAuth>,
+    private val firestoreLazy: Lazy<FirebaseFirestore>,
     private val sessionBlockManagerProvider: Provider<SessionBlockManager>,
     private val partnershipRepositoryProvider: Provider<PartnershipRepository>
 ) : AuthRepository {
 
     private val authScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val authStateMutex = Mutex()
+    @Volatile
+    private var isInteractiveAuthInFlight = false
+    private var startupReconcileJob: Job? = null
+    private val syncCache: SharedPreferences get() = DirectBootStorage.readCache(context)
 
-    private val syncCache: SharedPreferences
-        get() = DirectBootStorage.readCache(context)
+    private val _authGateMessage = MutableStateFlow<AuthGateMessage?>(null)
+    override val authGateMessage: StateFlow<AuthGateMessage?> = _authGateMessage.asStateFlow()
 
     override val currentUser: Flow<AuthUser?> = prefs.currentAuthUser
     override val isLoggedIn: Flow<Boolean> = prefs.currentAuthUser.map { it != null }
-
-    override val syncCurrentUser: AuthUser?
-        get() = prefs.syncAuthUser
+    override val syncCurrentUser: AuthUser? get() = prefs.syncAuthUser
 
     init {
-        // Keep local preferences synchronized with Firebase Auth state
+        startupReconcileJob = authScope.launch {
+            ceStorageGate.awaitUnlocked()
+            val firebaseAuth = firebaseAuthLazy.get()
+            attachAuthStateListener(firebaseAuth)
+            reconcileStartupSession(firebaseAuth)
+        }
+    }
+
+    private fun attachAuthStateListener(firebaseAuth: FirebaseAuth) {
         firebaseAuth.addAuthStateListener { auth ->
-            val firebaseUser = auth.currentUser
-            if (firebaseUser != null) {
-                val current = prefs.syncAuthUser
-                if (current == null || current.id != firebaseUser.uid) {
-                    val user = AuthUser(
-                        id = firebaseUser.uid,
-                        displayName = firebaseUser.displayName,
-                        email = firebaseUser.email,
-                        photoUrl = firebaseUser.photoUrl?.toString()
-                    )
-                    authScope.launch {
-                        prefs.saveAuthUser(user)
-                    }
-                }
-            } else {
-                if (prefs.syncIsLoggedIn) {
-                    authScope.launch {
+            if (isInteractiveAuthInFlight) return@addAuthStateListener
+            val expectedUid = auth.currentUser?.uid
+            authScope.launch {
+                authStateMutex.withLock {
+                    if (isInteractiveAuthInFlight) return@withLock
+                    val latestUser = firebaseAuth.currentUser
+                    if (latestUser?.uid != expectedUid) return@withLock
+                    if (latestUser != null) {
+                        val merged = latestUser.toAuthUser(prefs.syncAuthUser)
+                        if (prefs.syncAuthUser != merged) prefs.saveAuthUser(merged)
+                    } else if (prefs.syncIsLoggedIn) {
                         prefs.clearAuthUser()
                     }
                 }
             }
         }
-
-        val user = prefs.syncAuthUser
-        if (user != null && !user.email.isNullOrBlank()) {
-            authScope.launch {
-                val deviceId = prefs.getOrCreateDeviceId()
-                syncUserDeviceToFirestore(user, deviceId, force = false)
-            }
-        }
     }
 
-    override suspend fun syncUserDeviceToFirestore(user: AuthUser, deviceId: String, force: Boolean) {
-        val userEmail = user.email?.trim()?.lowercase()
-        if (userEmail.isNullOrBlank() || !userEmail.contains("@")) return
-
-        val now = System.currentTimeMillis()
-        val lastSync = syncCache.getLong("last_device_sync_time", 0L)
-        // Throttle automatic cold-start sync to at most once every 6 hours
-        if (!force && (now - lastSync < 6 * 3600_000L)) {
-            Log.d(TAG, "Device sync to Firestore throttled (last synced ${(now - lastSync) / 60000} mins ago)")
+    private suspend fun reconcileStartupSession(firebaseAuth: FirebaseAuth) {
+        val firebaseUser = firebaseAuth.currentUser ?: run {
+            authStateMutex.withLock {
+                if (!isInteractiveAuthInFlight && firebaseAuth.currentUser == null && prefs.syncIsLoggedIn) prefs.clearAuthUser()
+            }
             return
         }
 
+        val initialUid = firebaseUser.uid
         try {
-            val appVersion = runCatching {
-                context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0"
-            }.getOrDefault("1.0.0")
-
-            val userMap = hashMapOf(
-                "uid" to user.id,
-                "email" to userEmail,
-                "displayName" to (user.displayName ?: ""),
-                "photoUrl" to (user.photoUrl ?: ""),
-                "deviceId" to deviceId,
-                "deviceModel" to "${Build.MANUFACTURER} ${Build.MODEL}",
-                "androidVersion" to Build.VERSION.RELEASE,
-                "appVersion" to appVersion,
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-
-            firestore.collection("users").document(user.id)
-                .set(userMap, SetOptions.merge())
-                .await()
-
-            firestore.collection("users_by_email").document(userEmail)
-                .set(userMap, SetOptions.merge())
-                .await()
-
-            val deviceDoc = hashMapOf<String, Any>(
-                "id" to deviceId,
-                "deviceId" to deviceId,
-                "model" to "${Build.MANUFACTURER} ${Build.MODEL}",
-                "osVersion" to "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-                "appVersion" to appVersion,
-                "isOnline" to true,
-                "primaryEmail" to userEmail,
-                "lastActive" to FieldValue.serverTimestamp(),
-                "linkedEmails" to FieldValue.arrayUnion(userEmail),
-                "uninstallProtection" to prefs.syncUninstallProtectionEnabled,
-                "blockedAppsCount" to prefs.syncBlockedAppsCount,
-                "blockedKeywordsCount" to prefs.syncBlockedKeywordsCount,
-                "timedLockDays" to prefs.getTimedUninstallProtectionRemainingDays()
-            )
-
-            firestore.collection("devices").document(deviceId)
-                .set(deviceDoc, SetOptions.merge())
-                .await()
-
-            syncCache.edit().putLong("last_device_sync_time", now).apply()
-            Log.i(
-                TAG,
-                "Successfully synced user device to Firestore: " +
-                    "user=${LogPrivacy.emailRef(userEmail)} device=${LogPrivacy.deviceRef(deviceId)}"
-            )
+            firebaseUser.reload().await()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to sync user device to Firestore: ${e.message}")
+            if (AuthErrorMapper.isRevokedOrDisabled(e)) {
+                authStateMutex.withLock {
+                    val activeUid = firebaseAuth.currentUser?.uid
+                    if (!isInteractiveAuthInFlight && (activeUid == null || activeUid == initialUid)) {
+                        Log.w(TAG, "Cached Firebase session invalid/disabled (${e.javaClass.simpleName})")
+                        handleRevokedOrDisabledLocked(context, firebaseAuth)
+                    }
+                }
+                return
+            }
+            Log.d(TAG, "Startup auth reload deferred (${e.javaClass.simpleName})")
         }
+
+        var syncedUser: AuthUser? = null
+        authStateMutex.withLock {
+            val latest = firebaseAuth.currentUser
+            if (!isInteractiveAuthInFlight && latest != null && latest.uid == initialUid) {
+                val verified = latest.toAuthUser(prefs.syncAuthUser)
+                prefs.saveAuthUser(verified)
+                syncedUser = verified
+            }
+        }
+        syncedUser?.let { syncUserDeviceToFirestore(it, prefs.getOrCreateDeviceId(), force = false) }
     }
 
-    override suspend fun signInWithGoogle(activityContext: Context): Result<AuthUser> {
+    override suspend fun syncUserDeviceToFirestore(user: AuthUser, deviceId: String, force: Boolean) {
+        syncAuthDeviceToFirestore(context, prefs, syncCache, firestoreLazy.get(), user, deviceId, force)
+    }
+
+    override suspend fun signInWithGoogle(host: AuthUiHost): AppResult<AuthUser> {
+        val activityContext = (host as? AndroidAuthUiHost)?.context
+            ?: return AppResult.Failure(AppError.AuthError(AuthErrorCodes.CONFIG_ERROR, "Missing activity host"))
+        if (!AuthConfig.isConfigured) {
+            return AppResult.Failure(AppError.AuthError(AuthErrorCodes.CONFIG_ERROR, "Web client ID is not configured"))
+        }
+        if (!AuthNetworkProbe.hasInternetCapability(activityContext)) {
+            Log.w(TAG, "Google sign-in failed (${AuthErrorCodes.NETWORK}, offline)")
+            return AppResult.Failure(AppError.NetworkError(AuthErrorCodes.NETWORK, "Network connection unavailable"))
+        }
+
         val credentialManager = CredentialManager.create(activityContext)
+        val firebaseAuth = firebaseAuthLazy.get()
 
         return try {
             val googleIdOption = GetGoogleIdOption.Builder()
@@ -173,69 +169,74 @@ class AuthRepositoryImpl @Inject constructor(
                 .setServerClientId(AuthConfig.GOOGLE_WEB_CLIENT_ID)
                 .setAutoSelectEnabled(false)
                 .build()
-
             val request = GetCredentialRequest.Builder()
                 .addCredentialOption(googleIdOption)
                 .build()
 
-            val result = credentialManager.getCredential(
-                context = activityContext,
-                request = request
-            )
-
-            val credential = result.credential
-            if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
-                val idToken = googleIdTokenCredential.idToken
-
-                val firebaseCredential = GoogleAuthProvider.getCredential(idToken, null)
-                val authResult = firebaseAuth.signInWithCredential(firebaseCredential).await()
-                val firebaseUser = authResult.user
-
-                val resolvedEmail = firebaseUser?.email ?: if (googleIdTokenCredential.id.contains("@")) googleIdTokenCredential.id else null
-
-                val user = AuthUser(
-                    id = firebaseUser?.uid ?: googleIdTokenCredential.id,
-                    displayName = firebaseUser?.displayName ?: googleIdTokenCredential.displayName,
-                    email = resolvedEmail,
-                    photoUrl = firebaseUser?.photoUrl?.toString() ?: googleIdTokenCredential.profilePictureUri?.toString(),
-                    idToken = idToken
-                )
-                prefs.saveAuthUser(user)
-
-                val deviceId = prefs.getOrCreateDeviceId()
-                syncUserDeviceToFirestore(user, deviceId, force = true)
-
-                Result.success(user)
-            } else {
-                Result.failure(IllegalStateException("Unsupported credential type: " + credential.type))
+            val credential = credentialManager.getCredential(context = activityContext, request = request).credential
+            if (credential !is CustomCredential ||
+                credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+            ) {
+                return AppResult.Failure(AppError.AuthError(AuthErrorCodes.INVALID_CREDENTIAL, "Unsupported credential type"))
             }
-        } catch (e: GetCredentialCancellationException) {
-            Log.d(TAG, "Google Sign-In cancelled by user")
-            Result.failure(e)
-        } catch (e: GetCredentialException) {
-            Log.e(TAG, "Google Sign-In Credential error: " + e.message, e)
-            Result.failure(e)
-        } catch (e: Exception) {
-            Log.e(TAG, "Google Sign-In error: " + e.message, e)
-            Result.failure(e)
+
+            val googleCred = GoogleIdTokenCredential.createFrom(credential.data)
+            val firebaseCred = GoogleAuthProvider.getCredential(googleCred.idToken, null)
+            startupReconcileJob?.cancel()
+            isInteractiveAuthInFlight = true
+            val user = try {
+                val firebaseUser = firebaseAuth.signInWithCredential(firebaseCred).await().user
+                    ?: return AppResult.Failure(AppError.AuthError(AuthErrorCodes.INVALID_CREDENTIAL, "Firebase user missing"))
+                val resolvedEmail = firebaseUser.email ?: googleCred.id.takeIf { it.contains("@") }
+                val signedInUser = AuthUser(
+                    id = firebaseUser.uid,
+                    displayName = firebaseUser.displayName ?: googleCred.displayName,
+                    email = resolvedEmail,
+                    photoUrl = firebaseUser.photoUrl?.toString() ?: googleCred.profilePictureUri?.toString()
+                )
+                authStateMutex.withLock {
+                    _authGateMessage.value = null
+                    prefs.saveAuthUser(signedInUser)
+                }
+                signedInUser
+            } finally {
+                isInteractiveAuthInFlight = false
+            }
+
+            val deviceId = prefs.getOrCreateDeviceId()
+            authScope.launch { syncUserDeviceToFirestore(user, deviceId, force = true) }
+            Log.i(TAG, "Google sign-in succeeded for dev=${LogPrivacy.deviceRef(deviceId)}")
+            AppResult.Success(user)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            val mapped = if (
+                e !is GetCredentialCancellationException &&
+                !AuthNetworkProbe.hasInternetCapability(activityContext)
+            ) {
+                AppError.NetworkError(AuthErrorCodes.NETWORK, "Network connection unavailable", e)
+            } else {
+                AuthErrorMapper.mapSignInError(e)
+            }
+            if (AuthErrorMapper.isRevokedOrDisabled(e)) {
+                authStateMutex.withLock { handleRevokedOrDisabledLocked(activityContext, firebaseAuth) }
+            }
+            Log.w(TAG, "Google sign-in failed (${mapped.code}, ${e.javaClass.simpleName})")
+            AppResult.Failure(mapped)
         }
+    }
+
+    override fun clearAuthGateMessage() {
+        _authGateMessage.value = null
     }
 
     override fun isSignOutLocked(): Boolean = getSignOutLockReason() != null
 
     override fun getSignOutLockReason(): String? {
-        val sessionActive = try {
-            sessionBlockManagerProvider.get().isSessionCurrentlyActive()
-        } catch (_: Throwable) {
-            false
-        }
-        if (sessionActive) {
-            return "Cannot log out while an active Focus Session is in progress."
-        }
+        val sessionActive = runCatching { sessionBlockManagerProvider.get().isSessionCurrentlyActive() }.getOrDefault(false)
+        if (sessionActive) return "Cannot log out while an active Focus Session is in progress."
 
-        val isProtectionActive = prefs.syncUninstallProtectionEnabled
-        if (isProtectionActive) {
+        if (prefs.syncUninstallProtectionEnabled) {
             val remainingDays = prefs.getTimedUninstallProtectionRemainingDays()
             return if (remainingDays > 0) {
                 val days = remainingDays.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
@@ -246,48 +247,48 @@ class AuthRepositoryImpl @Inject constructor(
             }
         }
 
-        val isPartnerActive = try {
-            partnershipRepositoryProvider.get().isFastPartnershipActive()
-        } catch (_: Throwable) {
-            false
-        }
-        if (isPartnerActive) {
-            return "Cannot log out while an Accountability Partner is actively linked."
-        }
+        val isPartnerActive = runCatching { partnershipRepositoryProvider.get().isFastPartnershipActive() }.getOrDefault(false)
+        if (isPartnerActive) return "Cannot log out while an Accountability Partner is actively linked."
 
         return null
     }
 
-    override suspend fun signOut(activityContext: Context): Result<Unit> {
+    override suspend fun signOut(host: AuthUiHost): AppResult<Unit> {
         val lockReason = getSignOutLockReason()
         if (lockReason != null) {
-            Log.w(TAG, "Sign out blocked by Anti-Tamper Shield: $lockReason")
-            return Result.failure(IllegalStateException(lockReason))
+            Log.w(TAG, "Sign out blocked by Anti-Tamper Shield")
+            return AppResult.Failure(AppError.AuthError(AuthErrorCodes.SIGN_OUT_LOCKED, lockReason))
         }
 
+        startupReconcileJob?.cancel()
+        val activityContext = (host as? AndroidAuthUiHost)?.context ?: context
         val deviceId = prefs.getOrCreateDeviceId()
-        try {
-            firestore.collection("devices").document(deviceId)
-                .update(
-                    mapOf(
-                        "isOnline" to false,
-                        "lastActive" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-        } catch (e: Exception) {
-            Log.d(TAG, "Could not update device offline status in Firestore: ${e.message}")
-        }
+        markAuthDeviceOffline(firestoreLazy.get(), deviceId)
 
-        return try {
-            val credentialManager = CredentialManager.create(activityContext)
-            credentialManager.clearCredentialState(ClearCredentialStateRequest())
+        isInteractiveAuthInFlight = true
+        try {
+            clearCredentialStateSafe(activityContext)
+            authStateMutex.withLock {
+                firebaseAuthLazy.get().signOut()
+                prefs.clearAuthUser()
+                _authGateMessage.value = null
+            }
+        } finally {
+            isInteractiveAuthInFlight = false
+        }
+        Log.i(TAG, "Signed out for dev=${LogPrivacy.deviceRef(deviceId)}")
+        return AppResult.Success(Unit)
+    }
+
+    private suspend fun handleRevokedOrDisabledLocked(hostContext: Context, firebaseAuth: FirebaseAuth) {
+        isInteractiveAuthInFlight = true
+        try {
+            _authGateMessage.value = AuthGateMessage.SESSION_REVOKED_OR_DISABLED
+            clearCredentialStateSafe(hostContext)
             firebaseAuth.signOut()
             prefs.clearAuthUser()
-            Result.success(Unit)
-        } catch (e: Exception) {
-            firebaseAuth.signOut()
-            prefs.clearAuthUser()
-            Result.success(Unit)
+        } finally {
+            isInteractiveAuthInFlight = false
         }
     }
 }

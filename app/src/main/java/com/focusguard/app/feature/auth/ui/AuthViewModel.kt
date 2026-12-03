@@ -3,10 +3,15 @@ package com.focusguard.app.feature.auth.ui
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.focusguard.app.feature.auth.domain.usecase.GetCurrentUserUseCase
-import com.focusguard.app.feature.auth.domain.usecase.SignInWithGoogleUseCase
-import com.focusguard.app.feature.auth.domain.usecase.SignOutUseCase
+import com.focusguard.app.core.common.result.AppError
+import com.focusguard.app.core.common.result.AppResult
+import com.focusguard.app.feature.auth.data.AndroidAuthUiHost
+import com.focusguard.app.feature.auth.domain.repository.AuthErrorCodes
+import com.focusguard.app.feature.auth.domain.repository.AuthRepository
+import com.focusguard.app.feature.auth.domain.repository.AuthUiHost
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,61 +21,100 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
-    private val getCurrentUserUseCase: GetCurrentUserUseCase,
-    private val signInWithGoogleUseCase: SignInWithGoogleUseCase,
-    private val signOutUseCase: SignOutUseCase
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
-    private val initialUser = getCurrentUserUseCase.syncCurrentUser
+    private val initialUser = authRepository.syncCurrentUser
     private val _uiState = MutableStateFlow(
         AuthUiState(
             user = initialUser,
+            gateMessage = authRepository.authGateMessage.value,
             isAuthResolved = initialUser != null
         )
     )
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
+    private var signInJob: Job? = null
+    private var signOutJob: Job? = null
+
     init {
         viewModelScope.launch {
-            getCurrentUserUseCase.currentUser.collect { user ->
-                _uiState.update { it.copy(user = user, isLoading = false, isAuthResolved = true) }
+            authRepository.currentUser.collect { user ->
+                _uiState.update { state ->
+                    state.copy(
+                        user = user,
+                        errorKind = if (user != null) null else state.errorKind,
+                        errorMessage = if (user != null) null else state.errorMessage,
+                        canAddGoogleAccount = if (user != null) false else state.canAddGoogleAccount,
+                        isAuthResolved = true
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            authRepository.authGateMessage.collect { gateMsg ->
+                _uiState.update { it.copy(gateMessage = gateMsg) }
             }
         }
     }
 
-    fun onEvent(event: AuthUiEvent) {
-        when (event) {
-            is AuthUiEvent.SignInWithGoogle -> signInWithGoogle(event.context)
-            is AuthUiEvent.SignOut -> signOut(event.context)
-            AuthUiEvent.ClearError -> clearError()
-        }
+    fun signInWithGoogle(activityContext: Context) {
+        signIn(AndroidAuthUiHost(activityContext))
     }
 
-    fun signInWithGoogle(activityContext: Context) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+    fun signIn(host: AuthUiHost) {
+        if (_uiState.value.isLoading || signInJob?.isActive == true) return
+        _uiState.update {
+            it.copy(
+                isLoading = true,
+                errorKind = null,
+                errorMessage = null,
+                canAddGoogleAccount = false
+            )
+        }
+        authRepository.clearAuthGateMessage()
+
+        signInJob = viewModelScope.launch {
             try {
-                val result = signInWithGoogleUseCase(activityContext)
-                result.fold(
-                    onSuccess = { user ->
-                        _uiState.update { it.copy(user = user, isLoading = false, isAuthResolved = true) }
-                    },
-                    onFailure = { error ->
-                        val msg = when {
-                            error is androidx.credentials.exceptions.GetCredentialCancellationException -> null
-                            error.message?.contains("28441") == true || error.message?.contains("No credentials") == true ->
-                                "No Google Account found on this device or Google Sign-In setup incomplete."
-                            error.message?.contains("10:") == true || error.message?.contains("DEVELOPER_ERROR") == true ->
-                                "Google Sign-In configuration error: verify Web Client ID and SHA-1 in Firebase Console."
-                            error.message?.contains("network") == true || error is java.io.IOException ->
-                                "Network connection error. Please check your internet connection."
-                            else -> error.localizedMessage ?: "Google Sign-In failed"
+                when (val result = authRepository.signInWithGoogle(host)) {
+                    is AppResult.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                user = result.data,
+                                isLoading = false,
+                                errorKind = null,
+                                errorMessage = null,
+                                gateMessage = null,
+                                canAddGoogleAccount = false,
+                                isAuthResolved = true
+                            )
                         }
-                        _uiState.update { it.copy(isLoading = false, errorMessage = msg, isAuthResolved = true) }
                     }
-                )
-            } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = e.localizedMessage ?: "Google Sign-In failed", isAuthResolved = true) }
+                    is AppResult.Failure -> {
+                        val kind = mapErrorToKind(result.error)
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                errorKind = kind,
+                                errorMessage = null,
+                                canAddGoogleAccount = kind == AuthErrorKind.NO_ACCOUNT,
+                                isAuthResolved = true
+                            )
+                        }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorKind = AuthErrorKind.UNKNOWN,
+                        errorMessage = null,
+                        canAddGoogleAccount = false,
+                        isAuthResolved = true
+                    )
+                }
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -78,26 +122,51 @@ class AuthViewModel @Inject constructor(
     }
 
     fun signOut(activityContext: Context) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        signOut(AndroidAuthUiHost(activityContext))
+    }
+
+    fun signOut(host: AuthUiHost) {
+        if (_uiState.value.isLoading || signOutJob?.isActive == true) return
+        _uiState.update { it.copy(isLoading = true, errorKind = null, errorMessage = null) }
+
+        signOutJob = viewModelScope.launch {
             try {
-                val result = signOutUseCase(activityContext)
-                result.fold(
-                    onSuccess = {
-                        _uiState.update { it.copy(user = null, isLoading = false, isAuthResolved = true) }
-                    },
-                    onFailure = { error ->
+                when (val result = authRepository.signOut(host)) {
+                    is AppResult.Success -> {
                         _uiState.update {
                             it.copy(
+                                user = null,
                                 isLoading = false,
-                                errorMessage = error.localizedMessage ?: "Sign out failed",
+                                errorKind = null,
+                                errorMessage = null,
+                                gateMessage = null,
+                                canAddGoogleAccount = false,
                                 isAuthResolved = true
                             )
                         }
                     }
-                )
-            } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = e.localizedMessage ?: "Sign out failed", isAuthResolved = true) }
+                    is AppResult.Failure -> {
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                errorKind = mapErrorToKind(result.error),
+                                errorMessage = result.error.message,
+                                isAuthResolved = true
+                            )
+                        }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorKind = AuthErrorKind.UNKNOWN,
+                        errorMessage = null,
+                        isAuthResolved = true
+                    )
+                }
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -105,6 +174,23 @@ class AuthViewModel @Inject constructor(
     }
 
     fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
+        _uiState.update {
+            it.copy(
+                errorKind = null,
+                errorMessage = null,
+                canAddGoogleAccount = false
+            )
+        }
+    }
+
+    private fun mapErrorToKind(error: AppError): AuthErrorKind = when (error.code) {
+        AuthErrorCodes.CANCELLED -> AuthErrorKind.CANCELLED
+        AuthErrorCodes.NO_ACCOUNT -> AuthErrorKind.NO_ACCOUNT
+        AuthErrorCodes.NETWORK -> AuthErrorKind.NETWORK
+        AuthErrorCodes.REVOKED_OR_DISABLED -> AuthErrorKind.REVOKED_OR_DISABLED
+        AuthErrorCodes.INVALID_CREDENTIAL -> AuthErrorKind.INVALID_CREDENTIAL
+        AuthErrorCodes.CONFIG_ERROR -> AuthErrorKind.CONFIG_ERROR
+        AuthErrorCodes.SIGN_OUT_LOCKED -> AuthErrorKind.SIGN_OUT_LOCKED
+        else -> if (error is AppError.NetworkError) AuthErrorKind.NETWORK else AuthErrorKind.UNKNOWN
     }
 }
