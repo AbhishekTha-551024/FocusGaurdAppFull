@@ -18,6 +18,9 @@ object SyncPaths {
     const val COLLECTION_TIME_LIMITS = "time_limits"
     const val COLLECTION_ACCOUNTABILITY = "accountability"
     const val DOCUMENT_ACCOUNTABILITY_SETTINGS = "settings"
+    const val COLLECTION_BACKUP = "backup"
+    const val DOCUMENT_BACKUP_PREFERENCES = "preferences"
+    const val DOCUMENT_BACKUP_STATS = "stats"
 
     /**
      * Device-keyed commitment records: `device_locks/{reinstallStableDeviceId}`.
@@ -67,5 +70,31 @@ object SyncPaths {
     const val FIELD_LOCK_DAYS = "days"
     const val FIELD_EXPIRY_WALL_MS = "expiryWallMs"
     const val FIELD_RECORDED_AT_MS = "recordedAtMs"
+
+    // Backup Preferences fields (users/{uid}/backup/preferences)
+    const val FIELD_SHORTS_REELS_BLOCK_ENABLED = "shortsReelsBlockEnabled"
+    const val FIELD_INSTAGRAM_REELS_BLOCK_ENABLED = "instagramReelsBlockEnabled"
+    const val FIELD_FACEBOOK_REELS_BLOCK_ENABLED = "facebookReelsBlockEnabled"
+    const val FIELD_YOUTUBE_SHORTS_BLOCK_ENABLED = "youtubeShortsBlockEnabled"
+    const val FIELD_INCOGNITO_BLOCK_ENABLED = "incognitoBlockEnabled"
+    const val FIELD_BLOCK_UNSUPPORTED_BROWSERS_ENABLED = "blockUnsupportedBrowsersEnabled"
+    const val FIELD_ADULT_CONTENT_BLOCK_ENABLED = "adultContentBlockEnabled"
+    const val FIELD_SHOW_EXACT_MATCHED_WORD = "showExactMatchedWord"
+    const val FIELD_AUTO_BLOCK_NEW_APPS = "autoBlockNewApps"
+    const val FIELD_OVERLAY_PRESET_ID = "overlayPresetId"
+    const val FIELD_OVERLAY_DIM_ALPHA = "overlayDimAlpha"
+    const val FIELD_CUSTOM_BLOCK_MESSAGE = "customBlockMessage"
+    const val FIELD_SHOW_BLOCK_MESSAGE = "showBlockMessage"
+    const val FIELD_SHOW_BLOCK_DETAILS = "showBlockDetails"
+    const val FIELD_BLOCK_COUNTDOWN_SECONDS = "blockCountdownSeconds"
+    const val FIELD_THEME_MODE = "themeMode"
+    const val FIELD_DIAL_HAPTICS_ENABLED = "dialHapticsEnabled"
+    const val FIELD_DIAL_SOUND_ENABLED = "dialSoundEnabled"
+    const val FIELD_MINDFUL_BREATH_SECONDS = "mindfulBreathSeconds"
+    const val FIELD_SESSION_SUITCASE_PACKAGES = "sessionSuitcasePackages"
+
+    // Backup Stats fields (users/{uid}/backup/stats)
+    const val FIELD_TOTAL_FOCUS_SESSIONS_COMPLETED = "totalFocusSessionsCompleted"
+    const val FIELD_TOTAL_FOCUS_MINUTES_COMPLETED = "totalFocusMinutesCompleted"
 }
 
