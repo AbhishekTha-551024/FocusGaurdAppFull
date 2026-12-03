@@ -3,11 +3,13 @@ param(
     [ValidateSet('All','Launcher','Neighbor','Accessibility','Admin','AppInfo','Uninstall','Reels','SupportedBrowser','UnsupportedBrowser','NonBrowser','AppBlock')]
     [string]$Only = 'All',
     [switch]$Retry,
-    [string]$BlockedPackage
+    [string]$BlockedPackage,
+    [string]$Package = ''
 )
 
 $ErrorActionPreference = 'Stop'
-$app = 'com.focusguard.app'
+. (Join-Path $PSScriptRoot 'Resolve-Package.ps1')
+$app = Resolve-FocusGuardPackage -Package $Package -DeviceId $DeviceId
 $launcher = 'com.android.launcher3'
 $settings = 'com.android.settings'
 $facebook = 'com.facebook.katana'
@@ -28,7 +30,7 @@ function FocusedWindow {
 
 function HasOverlay {
     $window = FocusedWindow
-    $window -match 'com\.focusguard\.app.*type=2032'
+    $window -match "$([regex]::Escape($app)).*type=2032"
 }
 
 function IsBound {
