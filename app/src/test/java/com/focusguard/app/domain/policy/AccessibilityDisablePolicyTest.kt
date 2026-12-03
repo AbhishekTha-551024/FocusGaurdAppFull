@@ -118,4 +118,46 @@ class AccessibilityDisablePolicyTest {
         assertFalse(AccessibilityDisablePolicy.isDetailBlockDue(5_000L, 6_999L))
         assertTrue(AccessibilityDisablePolicy.isDetailBlockDue(5_000L, 7_000L))
     }
+
+    @Test
+    fun allows_duringPostEnableSettleWindow_andBlocksOnceExpired() {
+        val useCase = ShouldBlockAccessibilityDetailAccessUseCase(
+            FakeStateProvider(UninstallProtectionSnapshot(isEnabled = true, isTimedLockExpired = false))
+        )
+
+        val duringSettle = useCase(
+            isFocusGuardAccessibilityEnabled = true,
+            isFocusGuardServiceDetailScreen = true,
+            isAuthorizedTeardown = false,
+            isWithinOnboardingOrActivationGrace = false,
+            isWithinEnableSettleWindow = true
+        )
+        assertEquals(AccessibilityDisableDecision.Allow, duringSettle)
+
+        val afterSettle = useCase(
+            isFocusGuardAccessibilityEnabled = true,
+            isFocusGuardServiceDetailScreen = true,
+            isAuthorizedTeardown = false,
+            isWithinOnboardingOrActivationGrace = false,
+            isWithinEnableSettleWindow = false
+        )
+        assertTrue(afterSettle is AccessibilityDisableDecision.Block)
+    }
+
+    @Test
+    fun postEnableSettleWindowArmsOnlyForNonRestartSettingsOrNullForeground() {
+        assertTrue(AccessibilityDisablePolicy.shouldArmPostEnableSettle(isSettingsOrBlankForeground = true, isUnexpectedRestart = false))
+        assertFalse(AccessibilityDisablePolicy.shouldArmPostEnableSettle(isSettingsOrBlankForeground = true, isUnexpectedRestart = true))
+        assertFalse(AccessibilityDisablePolicy.shouldArmPostEnableSettle(isSettingsOrBlankForeground = false, isUnexpectedRestart = false))
+    }
+
+    @Test
+    fun postEnableSettleWindowClearsOnlyForNonSystemPackagesOutsideSettings() {
+        assertFalse(AccessibilityDisablePolicy.shouldClearPostEnableSettleOnPackage("com.android.settings", isSettingsOrA11yPackage = true))
+        assertFalse(AccessibilityDisablePolicy.shouldClearPostEnableSettleOnPackage("com.android.systemui", isSettingsOrA11yPackage = false))
+        assertFalse(AccessibilityDisablePolicy.shouldClearPostEnableSettleOnPackage("android", isSettingsOrA11yPackage = false))
+        assertFalse(AccessibilityDisablePolicy.shouldClearPostEnableSettleOnPackage("", isSettingsOrA11yPackage = false))
+        assertTrue(AccessibilityDisablePolicy.shouldClearPostEnableSettleOnPackage("com.android.launcher3", isSettingsOrA11yPackage = false))
+        assertTrue(AccessibilityDisablePolicy.shouldClearPostEnableSettleOnPackage("com.focusguard.digitalwellbeing", isSettingsOrA11yPackage = false))
+    }
 }

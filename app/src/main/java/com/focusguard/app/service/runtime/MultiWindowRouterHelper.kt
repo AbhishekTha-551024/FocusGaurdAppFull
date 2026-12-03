@@ -124,7 +124,9 @@ internal object MultiWindowRouterHelper {
                             tampered = true
                             service.handleSecurityTamper(reason, toastMsg)
                         },
-                        isOnboardingComplete = isOnboardingDone
+                        isOnboardingComplete = isOnboardingDone,
+                        isWithinEnableSettleWindow = nowRealtime < runtime.timestamps.enableSettleUntilElapsed,
+                        onClearEnableSettleWindow = { runtime.timestamps.enableSettleUntilElapsed = 0L }
                     )
                     intercepted = tampered
                     continue

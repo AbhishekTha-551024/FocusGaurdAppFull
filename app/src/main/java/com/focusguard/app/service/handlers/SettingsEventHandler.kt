@@ -68,7 +68,9 @@ class SettingsEventHandler @Inject constructor(
         nowRealtime: Long,
         getCachedAppLabel: (String) -> String,
         onHandleSecurityTamper: (reason: BlockReason, customToastMessage: String?) -> Unit,
-        isOnboardingComplete: Boolean = true
+        isOnboardingComplete: Boolean = true,
+        isWithinEnableSettleWindow: Boolean = false,
+        onClearEnableSettleWindow: () -> Unit = {}
     ): Boolean {
         val eventType = e?.eventType ?: AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
         if (e != null && eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
@@ -108,6 +110,11 @@ class SettingsEventHandler @Inject constructor(
             snapshot = screenSnapshot,
             serviceLabels = serviceLabels
         )
+        if (isWithinEnableSettleWindow &&
+            AccessibilityServiceScreenMatcher.isExplicitNonDetailSettingsScreen(screenSnapshot, serviceLabels)
+        ) {
+            onClearEnableSettleWindow()
+        }
         val isFocusGuardA11yEnabled = AccessibilityStatusChecker.isAccessibilityConfiguredInSettings(service)
         val isAuthorizedTeardownNow = nowRealtime < FocusGuardAccessibilityService.authorizedAdminTeardownUntil
         val isWithinGrace = !isOnboardingComplete || (nowRealtime < FocusGuardAccessibilityService.adminActivationAllowedUntil)
@@ -115,7 +122,8 @@ class SettingsEventHandler @Inject constructor(
             isFocusGuardAccessibilityEnabled = isFocusGuardA11yEnabled,
             isFocusGuardServiceDetailScreen = isFocusGuardA11yDetail,
             isAuthorizedTeardown = isAuthorizedTeardownNow,
-            isWithinOnboardingOrActivationGrace = isWithinGrace
+            isWithinOnboardingOrActivationGrace = isWithinGrace,
+            isWithinEnableSettleWindow = isWithinEnableSettleWindow
         )
         if (earlyA11yDecision is AccessibilityDisableDecision.Block) {
             if (AccessibilityDisablePolicy.isDetailBlockDue(lastEarlyA11yDetailBlockTimestamp, nowRealtime)) {

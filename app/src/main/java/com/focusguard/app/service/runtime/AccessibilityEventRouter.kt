@@ -9,8 +9,10 @@ import com.focusguard.app.blockers.MultiWindowGuard
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.domain.model.BlockReason
+import com.focusguard.app.domain.policy.AccessibilityDisablePolicy
 import com.focusguard.app.feature.session.ui.SessionLockActivity
 import com.focusguard.app.service.FocusGuardAccessibilityService
+import com.focusguard.app.service.utils.ClassNameMatchers
 import com.focusguard.app.service.utils.PackageClassifier
 import com.focusguard.app.service.utils.SystemShadeDetector
 import com.focusguard.app.utils.SafeNodeUtils
@@ -102,6 +104,7 @@ internal class AccessibilityEventRouter(
             // accessibility window events under our package, so releasing on self-events would
             // dismiss and remount the shield in a loop. The shield is released when the user
             // actually leaves the blocked app (launcher / recents / another package).
+            runtime.timestamps.enableSettleUntilElapsed = 0L
             runtime.foregroundSessionTracker.onSelfPackage(pkg)
             return
         }
@@ -236,10 +239,10 @@ internal class AccessibilityEventRouter(
                         isDeviceAdminCurrentlyActive = isDeviceAdminCurrentlyActive,
                         nowRealtime = nowRealtime,
                         getCachedAppLabel = { service.cachedAppLabel(it) },
-                        onHandleSecurityTamper = { blockReason, toastMsg ->
-                            service.handleSecurityTamper(blockReason, toastMsg)
-                        },
-                        isOnboardingComplete = isOnboardingDone
+                        onHandleSecurityTamper = { reason, toastMsg -> service.handleSecurityTamper(reason, toastMsg) },
+                        isOnboardingComplete = isOnboardingDone,
+                        isWithinEnableSettleWindow = nowRealtime < runtime.timestamps.enableSettleUntilElapsed,
+                        onClearEnableSettleWindow = { runtime.timestamps.enableSettleUntilElapsed = 0L }
                     ) }) {
                     return
                 }
@@ -247,6 +250,11 @@ internal class AccessibilityEventRouter(
                 SafeNodeUtils.safeRecycle(rootNode)
             }
             return
+        }
+        if (runtime.timestamps.enableSettleUntilElapsed > 0L &&
+            AccessibilityDisablePolicy.shouldClearPostEnableSettleOnPackage(pkg, ClassNameMatchers.isSettingsOrA11yPackage(pkg))
+        ) {
+            runtime.timestamps.enableSettleUntilElapsed = 0L
         }
 
         // ── 4. SYSTEM TOOLS FILTER (Dialer, Clock, SystemUI) ──────────────────
@@ -272,16 +280,9 @@ internal class AccessibilityEventRouter(
 
         val rootNode = MultiWindowRouterHelper.resolveWindowRootForEvent(service, e, pkg)
         try {
-            runtime.perfMonitor.measure("target") { runtime.targetAppPipeline.processEvent(
-                rootNode = rootNode,
-                e = e,
-                pkg = pkg,
-                className = className,
-                nowRealtime = nowRealtime,
-                isPackageChanged = isPackageChanged,
-                isWindowTransition = isWindowTransition,
-                protectionWanted = protectionWanted
-            ) }
+            runtime.perfMonitor.measure("target") {
+                runtime.targetAppPipeline.processEvent(rootNode, e, pkg, className, nowRealtime, isPackageChanged, isWindowTransition, protectionWanted)
+            }
         } finally {
             SafeNodeUtils.safeRecycle(rootNode)
         }
