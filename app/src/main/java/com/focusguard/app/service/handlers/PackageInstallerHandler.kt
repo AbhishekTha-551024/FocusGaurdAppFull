@@ -3,6 +3,7 @@ package com.focusguard.app.service.handlers
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.domain.model.TriggerAppInfo
 import com.focusguard.app.domain.policy.UninstallAttemptDecision
@@ -53,6 +54,7 @@ class PackageInstallerHandler @Inject constructor(
         val appInfo = TriggerAppInfo(pkg, "Package Installer")
         val eventText = e.text.joinToString(" ")
         val isFastFgTarget = eventText.contains("FocusGuard", ignoreCase = true) ||
+                eventText.contains(BuildConfig.APPLICATION_ID, ignoreCase = true) ||
                 eventText.contains("com.focusguard.app", ignoreCase = true)
 
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && isFastFgTarget) {
@@ -65,7 +67,7 @@ class PackageInstallerHandler @Inject constructor(
         }
 
         if (rootNode != null && (isUninstallConfirmationForFocusGuard(rootNode) ||
-                    SafeNodeUtils.containsKeywords(rootNode, "FocusGuard", "com.focusguard.app"))) {
+                    SafeNodeUtils.containsKeywords(rootNode, "FocusGuard", BuildConfig.APPLICATION_ID, "com.focusguard.app"))) {
             onTamperTriggered(
                 BlockReason.UninstallProtection.UninstallDialog(sourceApp = appInfo),
                 null

@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.utils.ClassNameMatchers
 import com.focusguard.app.service.utils.PackageClassifier
@@ -146,7 +147,12 @@ internal class ActiveWindowSweep(
             // This was the infinite disconnect loop.
             val isSettingsOrA11y = ClassNameMatchers.isSettingsOrA11yPackage(pkg)
 
-            if (pkg.isBlank() || pkg == service.packageName || pkg.startsWith("com.focusguard.app") || isSettingsOrA11y) {
+            if (pkg.isBlank() ||
+                pkg == service.packageName ||
+                pkg.startsWith(BuildConfig.APPLICATION_ID) ||
+                pkg.startsWith("com.focusguard.app") ||
+                isSettingsOrA11y
+            ) {
                 SafeNodeUtils.safeRecycle(root)
                 Log.i(TAG, "sweepActiveWindowOnConnect: SKIPPED settings/a11y screen on reconnect (pkg=$pkg) -- avoids false tamper block")
                 return

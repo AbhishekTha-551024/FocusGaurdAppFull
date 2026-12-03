@@ -2,6 +2,7 @@ package com.focusguard.app.utils
 
 import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
+import com.focusguard.app.BuildConfig
 
 /**
  * SafeNodeUtils
@@ -92,8 +93,11 @@ object SafeNodeUtils {
     /**
      * Canonical package ID and known localized app labels for FocusGuard.
      */
-    const val FOCUSGUARD_PACKAGE_ID = "com.focusguard.app"
+    const val FOCUSGUARD_PACKAGE_ID = BuildConfig.APPLICATION_ID
+    private const val LEGACY_FOCUSGUARD_PACKAGE_ID = "com.focusguard.app"
 
+    private fun matchesPackageToken(lowerText: String, packageName: String): Boolean =
+        lowerText.contains(packageName.lowercase()) || (packageName == FOCUSGUARD_PACKAGE_ID && lowerText.contains(LEGACY_FOCUSGUARD_PACKAGE_ID))
     val FOCUSGUARD_APP_LABELS: List<String> = listOf(
         "FocusGuard",
         "फोकसगार्ड"
@@ -178,7 +182,7 @@ object SafeNodeUtils {
     ): Boolean {
         val trimmed = rawText?.trim().orEmpty()
         if (trimmed.isEmpty()) return false
-        if (trimmed.contains(packageName, ignoreCase = true)) return true
+        if (matchesPackageToken(trimmed.lowercase(), packageName)) return true
         return appLabels.any { label -> trimmed.equals(label, ignoreCase = true) }
     }
 
@@ -189,7 +193,7 @@ object SafeNodeUtils {
     ): Boolean {
         val lower = rawText?.lowercase().orEmpty()
         if (lower.isEmpty()) return false
-        if (lower.contains(packageName.lowercase())) return true
+        if (matchesPackageToken(lower, packageName)) return true
         return appLabels.any { label -> lower.contains(label.lowercase()) }
     }
 
@@ -220,7 +224,7 @@ object SafeNodeUtils {
         }
 
         val lowerFull = fullScreenText.lowercase()
-        if (lowerFull.contains(packageName.lowercase())) {
+        if (matchesPackageToken(lowerFull, packageName)) {
             return true
         }
 

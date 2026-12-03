@@ -20,6 +20,9 @@ recovered_*.kt
 recovered_*.txt
 *.apk
 *.aab
+*.jks
+release.keystore
+keystore.properties
 .kotlin/
 scratch/
 node_modules/

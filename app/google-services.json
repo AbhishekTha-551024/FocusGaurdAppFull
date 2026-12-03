@@ -1,33 +1,41 @@
 {
   "project_info": {
-    "project_number": "1039832642648",
-    "project_id": "focusguard-e3791",
-    "storage_bucket": "focusguard-e3791.firebasestorage.app"
+    "project_number": "771397475976",
+    "project_id": "focusguard-1b0aa",
+    "storage_bucket": "focusguard-1b0aa.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1039832642648:android:1850762efefd5bd540862d",
+        "mobilesdk_app_id": "1:771397475976:android:6f8107d021a697c63d093d",
         "android_client_info": {
           "package_name": "com.focusguard.app"
         }
       },
       "oauth_client": [
         {
-          "client_id": "1039832642648-b41p7ounut5cpa2h2fj8goib0uu3llp8.apps.googleusercontent.com",
+          "client_id": "771397475976-e4ap7l6e0rvq56j3hpqe7m064fqpbhnq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.focusguard.app",
+            "certificate_hash": "1bab34721ad54e8e3c1bd83f39dd6f294c4f49d0"
+          }
+        },
+        {
+          "client_id": "771397475976-hkjjuuotqmlpsghgq0bjhr8fhrss7s5h.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyCkbBFGxLFm0pnn5xxs7nf4muKFIAaG8bs"
+          "current_key": "AIzaSyAQ9tApOY7DRNsm-M7kQheh0JKCY0FUbJo"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "1039832642648-b41p7ounut5cpa2h2fj8goib0uu3llp8.apps.googleusercontent.com",
+              "client_id": "771397475976-hkjjuuotqmlpsghgq0bjhr8fhrss7s5h.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -36,27 +44,43 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1039832642648:android:1850762efefd5bd540862d",
+        "mobilesdk_app_id": "1:771397475976:android:05f91a01538a708e3d093d",
         "android_client_info": {
-          "package_name": "com.focusguard.app.debug"
+          "package_name": "com.focusguard.digitalwellbeing"
         }
       },
       "oauth_client": [
         {
-          "client_id": "1039832642648-b41p7ounut5cpa2h2fj8goib0uu3llp8.apps.googleusercontent.com",
+          "client_id": "771397475976-k0avtrtaun4q2hqdj9at8u0cp98f06e7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.focusguard.digitalwellbeing",
+            "certificate_hash": "8b5145313bacbe6f03b89c43748522e8e095e225"
+          }
+        },
+        {
+          "client_id": "771397475976-tnhf8gvj93p2nu6g244ftj1mb73thail.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.focusguard.digitalwellbeing",
+            "certificate_hash": "efa4aa5e190dcb43aa1c433bbd0632573b35c6ce"
+          }
+        },
+        {
+          "client_id": "771397475976-hkjjuuotqmlpsghgq0bjhr8fhrss7s5h.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyCkbBFGxLFm0pnn5xxs7nf4muKFIAaG8bs"
+          "current_key": "AIzaSyAQ9tApOY7DRNsm-M7kQheh0JKCY0FUbJo"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "1039832642648-b41p7ounut5cpa2h2fj8goib0uu3llp8.apps.googleusercontent.com",
+              "client_id": "771397475976-hkjjuuotqmlpsghgq0bjhr8fhrss7s5h.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

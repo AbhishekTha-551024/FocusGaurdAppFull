@@ -90,6 +90,7 @@ object PackageClassifier {
                 lower.startsWith("com.google.android.gsf") ||
                 lower.startsWith("com.google.android.packageinstaller") ||
                 lower.startsWith("com.android.packageinstaller") ||
+                lower.startsWith("com.focusguard.digitalwellbeing") ||
                 lower.startsWith("com.focusguard.app")
     }
 

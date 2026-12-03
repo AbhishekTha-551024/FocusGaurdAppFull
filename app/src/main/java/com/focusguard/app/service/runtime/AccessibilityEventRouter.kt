@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.blockers.MultiWindowGuard
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.core.database.entity.EventType
@@ -27,15 +28,15 @@ internal class AccessibilityEventRouter(
     private val runtime: ServiceRuntime
 ) {
 
+    private fun isSelfPackage(pkg: String): Boolean =
+        pkg == service.packageName || pkg.startsWith(BuildConfig.APPLICATION_ID) || pkg.startsWith("com.focusguard.app")
+
     fun process(event: AccessibilityEvent?) {
         val e = event ?: return
         val rawPkg = e.packageName?.toString() ?: ""
         val className = e.className?.toString() ?: ""
         runtime.perfMonitor.classifyPackage(
-            rawPkg.isNotBlank() &&
-                rawPkg != service.packageName &&
-                !rawPkg.startsWith("com.focusguard.app") &&
-                !PackageClassifier.isKeyboardPackage(rawPkg)
+            rawPkg.isNotBlank() && !isSelfPackage(rawPkg) && !PackageClassifier.isKeyboardPackage(rawPkg)
         )
 
         // ── GUARD 0: Handle TYPE_WINDOWS_CHANGED even if event.packageName is null ─
@@ -96,7 +97,7 @@ internal class AccessibilityEventRouter(
         val pkg = rawPkg
 
         // ── GUARD 1: Self-exclusion (never react to FocusGuard itself) ───────
-        if (pkg == service.packageName || pkg.startsWith("com.focusguard.app")) {
+        if (isSelfPackage(pkg)) {
             // NOTE: do not release a held shield here. The shield's own ComposeView emits
             // accessibility window events under our package, so releasing on self-events would
             // dismiss and remount the shield in a loop. The shield is released when the user

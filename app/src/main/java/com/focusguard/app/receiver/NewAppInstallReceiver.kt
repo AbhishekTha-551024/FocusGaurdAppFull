@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.data.repository.AppBlockingRepository
 import com.focusguard.app.data.repository.DataStoreRepository
 import com.focusguard.app.domain.usecase.GetInstalledAppsUseCase
@@ -51,7 +52,10 @@ class NewAppInstallReceiver : BroadcastReceiver() {
         val installedPackageName = intent.data?.schemeSpecificPart ?: return
 
         // Never block FocusGuard itself
-        if (installedPackageName == context.packageName || installedPackageName.startsWith("com.focusguard.app")) {
+        if (installedPackageName == context.packageName ||
+            installedPackageName.startsWith(BuildConfig.APPLICATION_ID) ||
+            installedPackageName.startsWith("com.focusguard.app")
+        ) {
             Log.d(TAG, "Skipping self-package: $installedPackageName")
             return
         }

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.UserManager
 import android.util.Log
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.blockers.TimeTamperGuard
 import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.core.database.dao.SecurityEventDao
@@ -249,7 +250,7 @@ class ProtectionRepositoryImpl @Inject constructor(
 
     fun sendRefreshCachesBroadcast() {
         try {
-            val intent = Intent("com.focusguard.app.ACTION_REFRESH_CACHES").apply {
+            val intent = Intent("${BuildConfig.APPLICATION_ID}.ACTION_REFRESH_CACHES").apply {
                 setPackage(context.packageName)
             }
             context.sendBroadcast(intent)

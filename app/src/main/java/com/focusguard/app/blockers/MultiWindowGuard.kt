@@ -6,6 +6,7 @@ import android.os.Build
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.core.common.constants.OemPackages
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.domain.model.BlockReason
@@ -102,7 +103,7 @@ object MultiWindowGuard {
         for (w in appWindows) {
             val root = try { w.root } catch (_: Exception) { null } ?: continue
             val pkg = try { root.packageName?.toString() } catch (_: Exception) { null }
-            if (pkg.isNullOrBlank() || pkg == ownPkg || pkg.startsWith("com.focusguard.app")) {
+            if (pkg.isNullOrBlank() || isOwnPackage(pkg, ownPkg)) {
                 SafeNodeUtils.safeRecycle(root)
                 continue
             }
@@ -196,7 +197,7 @@ object MultiWindowGuard {
             val rootNode = try { window.root } catch (_: Exception) { null } ?: continue
             try {
                 val pkg = rootNode.packageName?.toString() ?: continue
-                if (pkg == ownPkg || pkg.startsWith("com.focusguard.app")) continue
+                if (isOwnPackage(pkg, ownPkg)) continue
                 val lowerPkg = pkg.lowercase()
                 if (lowerPkg == OemPackages.SYSTEM_UI || lowerPkg == "android") continue
                 if (!isSessionActive && isLauncherPkg(lowerPkg)) continue
@@ -280,13 +281,16 @@ object MultiWindowGuard {
         lower.contains("launcher") || lower.contains("quickstep") ||
             lower.contains("trebuchet") || lower == OemPackages.BBK_LAUNCHER
 
+    private fun isOwnPackage(pkg: String, ownPkg: String): Boolean =
+        pkg == ownPkg || pkg.startsWith(BuildConfig.APPLICATION_ID) || pkg.startsWith("com.focusguard.app")
+
     private fun isSkippableWindowPackage(
         pkg: String,
         ownPkg: String,
         includeOwnPkgAsSplitPeer: Boolean = false
     ): Boolean {
         val lower = pkg.lowercase()
-        if (!includeOwnPkgAsSplitPeer && (pkg == ownPkg || lower.startsWith("com.focusguard.app"))) return true
+        if (!includeOwnPkgAsSplitPeer && isOwnPackage(pkg, ownPkg)) return true
         if (lower == OemPackages.SYSTEM_UI || lower == "android") return true
         if (isLauncherPkg(lower)) return true
         if (lower.contains("inputmethod") || lower.contains("keyboard")) return true

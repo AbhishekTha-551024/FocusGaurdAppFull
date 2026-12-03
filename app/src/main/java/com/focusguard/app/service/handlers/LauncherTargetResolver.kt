@@ -202,7 +202,10 @@ class LauncherTargetResolver @Inject constructor() {
 
         if (iconNode != null) {
             val extractedText = extractNodeTextUpToDepth(iconNode, 2).trim().lowercase()
-            if (extractedText.contains("focusguard") || extractedText.contains("com.focusguard.app")) {
+            if (extractedText.contains("focusguard") ||
+                extractedText.contains(BuildConfig.APPLICATION_ID) ||
+                extractedText.contains("com.focusguard.app")
+            ) {
                 recycleNodeRefs(iconNode, curr, sourceNode)
                 return LauncherTarget.FOCUSGUARD
             }
@@ -223,8 +226,11 @@ class LauncherTargetResolver @Inject constructor() {
         val eventDesc = e.contentDescription?.toString()?.trim()?.lowercase() ?: ""
         SafeNodeUtils.safeRecycle(sourceNode)
 
-        val hasFgText = eventTexts.any { it == "focusguard" || it.contains("com.focusguard.app") } ||
-            eventDesc == "focusguard" || eventDesc.contains("com.focusguard.app")
+        val hasFgText = eventTexts.any {
+            it == "focusguard" || it.contains(BuildConfig.APPLICATION_ID) || it.contains("com.focusguard.app")
+        } || eventDesc == "focusguard" ||
+            eventDesc.contains(BuildConfig.APPLICATION_ID) ||
+            eventDesc.contains("com.focusguard.app")
         if (hasFgText) return LauncherTarget.FOCUSGUARD
 
         val hasOtherText = eventTexts.any { it.isNotBlank() && !it.contains("focusguard") } ||

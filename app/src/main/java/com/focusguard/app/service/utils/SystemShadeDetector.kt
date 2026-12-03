@@ -3,6 +3,7 @@ package com.focusguard.app.service.utils
 import android.accessibilityservice.AccessibilityService
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityWindowInfo
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.utils.SafeNodeUtils
 
 /**
@@ -39,7 +40,11 @@ internal object SystemShadeDetector {
             val root = try { window.root } catch (_: Throwable) { null }
             val windowPkg = try { root?.packageName?.toString()?.lowercase() } catch (_: Throwable) { null }
             SafeNodeUtils.safeRecycle(root)
-            if (windowPkg != null && (windowPkg == ownPkg || windowPkg.startsWith("com.focusguard.app"))) continue
+            if (windowPkg != null &&
+                (windowPkg == ownPkg ||
+                    windowPkg.startsWith(BuildConfig.APPLICATION_ID) ||
+                    windowPkg.startsWith("com.focusguard.app"))
+            ) continue
             if (windowPkg == null || windowPkg in SHADE_PACKAGES || windowPkg == "android") {
                 return true
             }

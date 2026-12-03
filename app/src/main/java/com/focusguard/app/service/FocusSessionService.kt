@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.R
 import com.focusguard.app.blockers.SessionBlockManager
 import com.focusguard.app.ui.onboarding.OnboardingActivity
@@ -36,8 +37,8 @@ class FocusSessionService : Service() {
         private const val NOTIFICATION_ID = com.focusguard.app.core.common.constants.NotificationIds.ID_FOCUS_SESSION_ONGOING
         private const val COMPLETION_NOTIFICATION_ID = com.focusguard.app.core.common.constants.NotificationIds.ID_FOCUS_SESSION_COMPLETED
 
-        const val ACTION_START_SESSION = "com.focusguard.app.action.START_SESSION"
-        const val ACTION_STOP_SESSION = "com.focusguard.app.action.STOP_SESSION"
+        const val ACTION_START_SESSION = "${BuildConfig.APPLICATION_ID}.action.START_SESSION"
+        const val ACTION_STOP_SESSION = "${BuildConfig.APPLICATION_ID}.action.STOP_SESSION"
 
         fun start(context: Context) {
             val intent = Intent(context, FocusSessionService::class.java).apply {

@@ -23,16 +23,33 @@ plugins {
 // The build FAILS FAST when the secret is unavailable, exactly as the security
 // rule requires ("Validate that required secrets are present at startup").
 // ─────────────────────────────────────────────────────────────────────────────
-val localSupportSecretProperties = Properties().apply {
+val localDevProperties = Properties().apply {
     val localFile = rootProject.file("local.properties")
     if (localFile.exists()) localFile.inputStream().use { load(it) }
 }
 
-val supportMasterSecret: String = sequenceOf(
-    providers.gradleProperty("support.master.secret").orNull,
-    System.getenv("FOCUSGUARD_SUPPORT_SECRET"),
-    localSupportSecretProperties.getProperty("support.master.secret")
+fun resolveConfigValue(gradleProp: String, envVar: String, localKey: String): String = sequenceOf(
+    providers.gradleProperty(gradleProp).orNull,
+    System.getenv(envVar),
+    localDevProperties.getProperty(localKey)
 ).firstNotNullOfOrNull { it?.trim()?.takeIf(String::isNotEmpty) }.orEmpty()
+
+val supportMasterSecret: String = resolveConfigValue(
+    gradleProp = "support.master.secret",
+    envVar = "FOCUSGUARD_SUPPORT_SECRET",
+    localKey = "support.master.secret"
+)
+
+val releaseStoreFilePath = resolveConfigValue("release.storeFile", "RELEASE_STORE_FILE", "release.storeFile")
+val releaseStorePassword = resolveConfigValue("release.storePassword", "RELEASE_STORE_PASSWORD", "release.storePassword")
+val releaseKeyAlias = resolveConfigValue("release.keyAlias", "RELEASE_KEY_ALIAS", "release.keyAlias")
+val releaseKeyPassword = resolveConfigValue("release.keyPassword", "RELEASE_KEY_PASSWORD", "release.keyPassword")
+val hasReleaseSigning = listOf(
+    releaseStoreFilePath,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all(String::isNotEmpty)
 
 require(supportMasterSecret.isNotEmpty()) {
     "FocusGuard support-code master secret is missing. Provide it with one of:\n" +
@@ -50,7 +67,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.focusguard.app"
+        applicationId = "com.focusguard.digitalwellbeing"
         minSdk = 26              // API 26 (Android 8): covers >95% of active devices
         targetSdk = 35
         versionCode = 1
@@ -66,10 +83,21 @@ android {
             keyAlias = "focusguarddebug"
             keyPassword = "android"
         }
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFilePath)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

@@ -243,7 +243,7 @@ class FocusGuardAccessibilityService : AccessibilityService(), TargetAppHost, Sy
         private var instanceRef: java.lang.ref.WeakReference<FocusGuardAccessibilityService>? = null
 
         /** Broadcast action sent from UI process when uninstall-protection toggle changes. */
-        const val ACTION_REFRESH_CACHES = "com.focusguard.app.ACTION_REFRESH_CACHES"
+        const val ACTION_REFRESH_CACHES = "${BuildConfig.APPLICATION_ID}.ACTION_REFRESH_CACHES"
 
         @Volatile
         var adminActivationAllowedUntil: Long = 0L

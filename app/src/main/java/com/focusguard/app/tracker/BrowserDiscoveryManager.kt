@@ -34,7 +34,8 @@ class BrowserDiscoveryManager @Inject constructor(
 
     fun classify(packageName: String): BrowserSupportTier {
         val lower = packageName.lowercase()
-        if (lower.isBlank() || lower.startsWith("com.focusguard.app") || lower in SYSTEM_EXCLUDED_PACKAGES) {
+        val selfLower = context.packageName.lowercase()
+        if (lower.isBlank() || lower == selfLower || lower.startsWith("$selfLower.") || lower.startsWith("com.focusguard.app") || lower in SYSTEM_EXCLUDED_PACKAGES) {
             return BrowserSupportTier.NON_BROWSER
         }
         if (registry.isSupportedBrowser(lower)) {
@@ -60,8 +61,9 @@ class BrowserDiscoveryManager @Inject constructor(
                 @Suppress("DEPRECATION")
                 pm.queryIntentActivities(probeIntent, PackageManager.MATCH_ALL)
             }
+            val selfLower = context.packageName.lowercase()
             resolved.mapNotNull { it.activityInfo?.packageName?.lowercase() }
-                .filterNot { it.startsWith("com.focusguard.app") || it in SYSTEM_EXCLUDED_PACKAGES }
+                .filterNot { it == selfLower || it.startsWith("$selfLower.") || it.startsWith("com.focusguard.app") || it in SYSTEM_EXCLUDED_PACKAGES }
                 .toSet()
         } catch (_: Exception) {
             emptySet()

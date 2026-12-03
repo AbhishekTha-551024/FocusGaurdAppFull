@@ -18,7 +18,11 @@ class SelfPackageExclusionRule @Inject constructor() : BlockerRule {
 
     override fun evaluate(context: EventContext, snapshot: RulesSnapshot): BlockDecision? {
         val pkg = context.packageName
-        if (pkg == "com.focusguard.app" || pkg.startsWith("com.focusguard.app.")) {
+        if (pkg == "com.focusguard.digitalwellbeing" ||
+            pkg.startsWith("com.focusguard.digitalwellbeing.") ||
+            pkg == "com.focusguard.app" ||
+            pkg.startsWith("com.focusguard.app.")
+        ) {
             return BlockDecision.Allow
         }
         return null

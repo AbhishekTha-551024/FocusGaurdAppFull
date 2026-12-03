@@ -2,6 +2,7 @@ package com.focusguard.app.domain.usecase
 
 import android.content.Context
 import android.content.pm.PackageManager
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.data.repository.FocusGuardRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -81,7 +82,10 @@ class GetInstalledAppsUseCase @Inject constructor(
                 for (app in apps) {
                     val pkg = app.packageName
                     // Exclude FocusGuard itself and apps without a launcher intent (system daemons)
-                    if (pkg == context.packageName || pkg.startsWith("com.focusguard.app")) continue
+                    if (pkg == context.packageName ||
+                        pkg.startsWith(BuildConfig.APPLICATION_ID) ||
+                        pkg.startsWith("com.focusguard.app")
+                    ) continue
                     if (!launcherPackages.contains(pkg)) continue
 
                     val name = try {

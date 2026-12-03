@@ -1,5 +1,7 @@
 package com.focusguard.app.service.handlers
 
+import com.focusguard.app.BuildConfig
+
 /**
  * Pure screen-coordinate bounds used to decouple launcher popup matching from android.graphics.Rect.
  */
@@ -58,7 +60,7 @@ internal object LauncherPopupConstants {
         "desinstalar", "désinstaller", "deinstallieren"
     )
 
-    val FOCUSGUARD_TOKENS: List<String> = listOf("focusguard", "com.focusguard.app", "फोकसगार्ड")
+    val FOCUSGUARD_TOKENS: List<String> = listOf("focusguard", BuildConfig.APPLICATION_ID, "com.focusguard.app", "फोकसगार्ड")
 
     val DROP_TARGET_VIEW_IDS: List<String> = listOf(
         ":id/delete_target_text",

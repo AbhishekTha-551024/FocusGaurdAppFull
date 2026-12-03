@@ -1,7 +1,10 @@
 package com.focusguard.app.domain.policy
 
 object CallSurfacePolicy {
-    private const val FOCUSGUARD_PACKAGE_PREFIX = "com.focusguard.app"
+    private val focusGuardPackagePrefixes = setOf(
+        "com.focusguard.digitalwellbeing",
+        "com.focusguard.app"
+    )
     private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
 
     private val callSurfacePackages = setOf(
@@ -40,7 +43,7 @@ object CallSurfacePolicy {
     fun isNamedCallSurface(packageName: String): Boolean {
         val packageId = packageName.lowercase()
         return packageId == SYSTEM_UI_PACKAGE ||
-            packageId == FOCUSGUARD_PACKAGE_PREFIX ||
+            packageId in focusGuardPackagePrefixes ||
             packageId in callSurfacePackages
     }
 
@@ -67,7 +70,7 @@ object CallSurfacePolicy {
     ): Boolean {
         val packageId = packageName.lowercase()
         return packageId == selfPackage.lowercase() ||
-            packageId == FOCUSGUARD_PACKAGE_PREFIX ||
+            packageId in focusGuardPackagePrefixes ||
             isNamedCallSurface(packageId) ||
             packageId == defaultDialerPackage?.lowercase() ||
             packageId == defaultSmsPackage?.lowercase() ||

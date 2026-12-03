@@ -13,6 +13,7 @@ object BatteryRestrictionScreenMatcher {
     private val FOCUSGUARD_LABELS = listOf(
         "focusguard",
         "फोकसगार्ड",
+        "com.focusguard.digitalwellbeing",
         "com.focusguard.app"
     )
 
