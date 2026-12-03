@@ -161,7 +161,7 @@ fun TimeLimitDialogsHost(
     uiState.activeChallenge?.let { challenge ->
         AccountabilityChallengeDialog(
             challenge = challenge,
-            challengeType = uiState.challengeType,
+            challengeType = uiState.activeChallengeType,
             commitmentSentence = uiState.commitmentSentence,
             partnerStatusMessage = "Partner approval is not connected for Daily Limits yet. No change has been applied.",
             onTypingConfirm = { onChallengeSuccess(context) },

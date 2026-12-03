@@ -10,6 +10,7 @@ import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.model.ActiveChallengeState
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.data.repository.PermissionStatusRepository
+import com.focusguard.app.domain.policy.DelayChallengePolicy
 import com.focusguard.app.feature.auth.domain.repository.AuthRepository
 import com.focusguard.app.feature.settings.domain.ChallengeApplyResult
 import com.focusguard.app.feature.settings.domain.SettingsFeedUseCase
@@ -76,21 +77,22 @@ class SettingsViewModel @Inject constructor(
         state
     }
 
-    private val pendingFeedDisableIds = repository.pendingChanges.map { changes ->
-        changes.asSequence()
-            .filter { it.changeType == ChangeType.DISABLE_DISTRACTION_FEED &&
-                it.requestedAtUptimeMs != null && it.requiredDelayMs != null }
-            .map { it.targetId }
-            .toSet()
+    private val pendingDelayStateFlow = repository.pendingChanges.map { changes ->
+        val tracked = changes.filter { it.requestedAtUptimeMs != null && it.requiredDelayMs != null }
+        val feedIds = tracked.asSequence()
+            .filter { it.changeType == ChangeType.DISABLE_DISTRACTION_FEED }.map { it.targetId }.toSet()
+        val delayKeys = tracked.asSequence()
+            .map { DelayChallengePolicy.pendingKey(it.changeType, it.targetId) }.toSet()
+        feedIds to delayKeys
     }.distinctUntilChanged()
 
     val uiState: StateFlow<SettingsUiState> = combine(
-        baseSettingsFlow, partnerUseCase.partnerDataFlow, partnerFormState, pendingFeedDisableIds
-    ) { base, partnerTriple, formList, pendingIds ->
+        baseSettingsFlow, partnerUseCase.partnerDataFlow, partnerFormState, pendingDelayStateFlow
+    ) { base, partnerTriple, formList, (pendingIds, pendingKeys) ->
         SettingsUiStateBuilder.buildFullState(
             base, partnerTriple, formList, deviceId,
             repository.getSupportCooldownRemainingSeconds(), authRepository.isSignOutLocked(), authRepository.getSignOutLockReason()
-        ).copy(pendingFeedDisableIds = pendingIds)
+        ).copy(pendingFeedDisableIds = pendingIds, pendingDelayKeys = pendingKeys)
     }.stateIn(
         viewModelScope, SharingStarted.Eagerly,
         repository.getCurrentSettingsSnapshot().copy(
@@ -177,7 +179,7 @@ class SettingsViewModel @Inject constructor(
             // A running timed lock always demands the challenge, even when no challenge type is
             // configured. Without this, the switch disarmed the lock immediately and the chosen
             // days meant nothing.
-            if (uiState.value.isChallengeActive || remainingDays > 0) {
+            if (uiState.value.isChallengeActive || remainingDays > 0 || uiState.value.isUninstallProtectionDisablePending) {
                 _activeChallenge.value = SettingsChallengeHandler.createTurnOffProtectionChallenge(remainingDays, appContext)
             } else {
                 viewModelScope.launch { protectionUseCase.disableProtection() }
@@ -218,7 +220,9 @@ class SettingsViewModel @Inject constructor(
     }
     fun requestRemoveChallenge() = requestDisableChallenge()
     fun requestChangeChallenge(type: ChallengeType, sentence: String, delayHours: Int) {
-        if (uiState.value.isChallengeActive) {
+        if (uiState.value.isChangeChallengePending) {
+            _activeChallenge.value = SettingsChallengeHandler.createPendingChangeChallengeState()
+        } else if (uiState.value.isChallengeActive) {
             _activeChallenge.value = SettingsChallengeHandler.createChangeChallengeState(type, sentence, delayHours)
         } else {
             viewModelScope.launch {
@@ -254,11 +258,13 @@ class SettingsViewModel @Inject constructor(
     fun setCustomBlockMessage(message: String) = viewModelScope.launch { overlayUseCase.setCustomBlockMessage(message) }
     fun setBlockCountdownSeconds(seconds: Int) {
         val currentSeconds = uiState.value.blockCountdownSeconds
-        if (seconds < currentSeconds && uiState.value.isChallengeActive) {
-            _activeChallenge.value = SettingsChallengeHandler.createLowerCountdownChallenge(currentSeconds, seconds)
-            return
+        when {
+            uiState.value.isLowerCountdownPending ->
+                _activeChallenge.value = SettingsChallengeHandler.createPendingLowerCountdownState()
+            seconds < currentSeconds && uiState.value.isChallengeActive ->
+                _activeChallenge.value = SettingsChallengeHandler.createLowerCountdownChallenge(currentSeconds, seconds)
+            else -> viewModelScope.launch { overlayUseCase.setBlockCountdownSeconds(seconds) }
         }
-        viewModelScope.launch { overlayUseCase.setBlockCountdownSeconds(seconds) }
     }
     fun previewOverlay() = with(uiState.value) { overlayUseCase.previewOverlay(overlayPresetId, overlayDimAlpha, blockCountdownSeconds, customBlockMessage) }
     fun openSupportCodeDialog() { _showSupportCodeDialog.value = true }

@@ -142,6 +142,7 @@ fun KeywordBlockerScreen(
                 } else {
                     BlockedKeywordList(
                         keywords = uiState.blockedKeywords,
+                        pendingDeleteKeywordIds = uiState.pendingDeleteKeywordIds,
                         onDelete = onRemoveKeyword
                     )
                 }
@@ -242,6 +243,7 @@ private fun EmptyKeywordState(onBlockClick: () -> Unit) {
 @Composable
 private fun BlockedKeywordList(
     keywords: List<BlockedKeyword>,
+    pendingDeleteKeywordIds: Set<String>,
     onDelete: (BlockedKeyword) -> Unit
 ) {
     val c = FocusTheme.colors
@@ -261,7 +263,11 @@ private fun BlockedKeywordList(
             )
         }
         items(keywords, key = { "kw_${it.id}_${it.keyword}" }) { item ->
-            BlockedWebsiteRow(keyword = item, onDelete = { onDelete(item) })
+            BlockedWebsiteRow(
+                keyword = item,
+                isPendingRequest = item.id.toString() in pendingDeleteKeywordIds,
+                onDelete = { onDelete(item) }
+            )
         }
         item { Spacer(Modifier.height(80.dp)) }
     }

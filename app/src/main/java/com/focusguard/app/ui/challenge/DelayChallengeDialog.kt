@@ -16,7 +16,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.focusguard.app.core.model.ActiveChallengeState
-import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.model.DelayStatus
 import com.focusguard.app.domain.policy.DelayChallengePolicy
 import dagger.hilt.android.EntryPointAccessors
@@ -150,7 +149,7 @@ fun DelayChallengeDialog(
                                 is DelayStatus.Pending -> {
                                     sawPending = true
                                     delayStatus = result
-                                    if (challenge.changeType == ChangeType.DISABLE_DISTRACTION_FEED) onDismiss()
+                                    onDismiss()
                                 }
                                 DelayStatus.NoRequest -> submissionFailed = true
                             }

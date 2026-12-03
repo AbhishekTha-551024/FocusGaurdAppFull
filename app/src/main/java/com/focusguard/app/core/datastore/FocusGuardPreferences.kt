@@ -33,7 +33,7 @@ class FocusGuardPreferences @Inject constructor(
     private val session: SessionPreferences
 ) : LocalCommitmentStore {
     val mindfulBreathSeconds: Flow<Int>
-        get() = core.dataStore.data.map { prefs ->
+        get() = core.unlockedData.map { prefs ->
             val stored = prefs[mindfulBreathKey] ?: MindfulTimingPolicy.DEFAULT_BREATH_SECONDS
             MindfulTimingPolicy.coerceBreathSeconds(stored)
         }.catch { error ->

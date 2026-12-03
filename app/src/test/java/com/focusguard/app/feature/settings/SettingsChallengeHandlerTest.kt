@@ -34,4 +34,15 @@ class SettingsChallengeHandlerTest {
         assertTrue(twoDays.description.contains("2 days remaining"))
         assertTrue(oneDayUninstall.description.contains("1 day remaining"))
     }
+
+    @Test
+    fun pendingReopenStatesUseNeutralDescriptionsAndStableTargetIds() {
+        val changeReopen = SettingsChallengeHandler.createPendingChangeChallengeState()
+        val countdownReopen = SettingsChallengeHandler.createPendingLowerCountdownState()
+
+        assertEquals("challenge_type", changeReopen.targetId)
+        assertEquals("modify accountability challenge settings", changeReopen.description)
+        assertEquals("countdown_seconds", countdownReopen.targetId)
+        assertEquals("decrease block screen countdown", countdownReopen.description)
+    }
 }

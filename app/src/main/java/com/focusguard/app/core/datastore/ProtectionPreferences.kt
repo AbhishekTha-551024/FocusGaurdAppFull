@@ -24,18 +24,19 @@ class ProtectionPreferences @Inject constructor(
     private val uptimeLedger: UptimeLedger
 ) {
     private val dataStore = core.dataStore
+    private val unlockedData = core.unlockedData
     private val syncPrefs get() = core.syncPrefs
     private val context = core.context
 
-    val isUninstallProtectionEnabled: Flow<Boolean> = dataStore.data.map {
+    val isUninstallProtectionEnabled: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.UNINSTALL_PROTECTION_ENABLED] ?: false
     }
 
-    val uninstallProtectionExpiryTimestamp: Flow<Long> = dataStore.data.map {
+    val uninstallProtectionExpiryTimestamp: Flow<Long> = unlockedData.map {
         it[PreferenceKeys.UNINSTALL_PROTECTION_EXPIRY_TIMESTAMP] ?: 0L
     }
 
-    val uninstallProtectionDays: Flow<Int> = dataStore.data.map {
+    val uninstallProtectionDays: Flow<Int> = unlockedData.map {
         it[PreferenceKeys.UNINSTALL_PROTECTION_DAYS] ?: 0
     }
 
@@ -46,7 +47,7 @@ class ProtectionPreferences @Inject constructor(
      * half-applied pair — a new deadline still carrying the old day count — because each key emits on
      * its own. The mirror watcher must never push such a torn record to the device, so it reads here.
      */
-    fun timedLockState(deviceId: String): Flow<CommitmentLockState> = dataStore.data.map { prefs ->
+    fun timedLockState(deviceId: String): Flow<CommitmentLockState> = unlockedData.map { prefs ->
         CommitmentLockState(
             deviceId = deviceId,
             isTimedLockActive = prefs[PreferenceKeys.UNINSTALL_PROTECTION_ENABLED] ?: false,
@@ -56,25 +57,25 @@ class ProtectionPreferences @Inject constructor(
         )
     }
 
-    val challengeType: Flow<ChallengeType> = dataStore.data.map {
+    val challengeType: Flow<ChallengeType> = unlockedData.map {
         val name = it[PreferenceKeys.CHALLENGE_TYPE] ?: ChallengeType.TYPING.name
         try { ChallengeType.valueOf(name) } catch (_: Exception) { ChallengeType.TYPING }
     }
 
-    val commitmentSentence: Flow<String> = dataStore.data.map {
+    val commitmentSentence: Flow<String> = unlockedData.map {
         val s = it[PreferenceKeys.COMMITMENT_SENTENCE] ?: DEFAULT_COMMITMENT_SENTENCE
         if (s.trim().length >= 500) s.trim() else DEFAULT_COMMITMENT_SENTENCE
     }
 
-    val timeDelayHours: Flow<Int> = dataStore.data.map {
+    val timeDelayHours: Flow<Int> = unlockedData.map {
         it[PreferenceKeys.TIME_DELAY_HOURS] ?: 24
     }
 
-    val isChallengeActive: Flow<Boolean> = dataStore.data.map {
+    val isChallengeActive: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.IS_CHALLENGE_ACTIVE] ?: false
     }
 
-    val isAntiCloningShieldEnabled: Flow<Boolean> = dataStore.data.map {
+    val isAntiCloningShieldEnabled: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.ANTI_CLONING_SHIELD_ENABLED] ?: true
     }
 

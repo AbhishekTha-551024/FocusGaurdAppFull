@@ -5,6 +5,7 @@ import com.focusguard.app.core.database.entity.PendingChangeEntity
 import com.focusguard.app.core.model.ActiveChallengeState
 import com.focusguard.app.core.model.AppInfo
 import com.focusguard.app.core.model.ChangeType
+import com.focusguard.app.domain.policy.DelayChallengePolicy
 import com.focusguard.app.feature.settings.data.repository.ChallengeSettings
 import com.focusguard.app.feature.timelimits.domain.usecase.GetTimeLimitsUseCase
 import com.focusguard.app.usage.UsageStatsReader
@@ -63,15 +64,21 @@ class TimeLimitUiStateFactory @Inject constructor(
             }
         }
 
+        val limitPending = pendingChanges.filter {
+            it.changeType == ChangeType.DISABLE_LIMIT || it.changeType == ChangeType.LOWER_LIMIT
+        }
         return TimeLimitUiState(
             apps = models,
             filteredApps = filtered,
             searchQuery = query,
             hasUsagePermission = hasPermission,
             isLoading = isLoading,
-            pendingChanges = pendingChanges.filter {
-                it.changeType == ChangeType.DISABLE_LIMIT || it.changeType == ChangeType.LOWER_LIMIT
-            },
+            pendingChanges = limitPending,
+            pendingLimitChangeTypes = DelayChallengePolicy.pendingTargetTypes(
+                limitPending.map { it.toDelayRequestRecord() },
+                ChangeType.DISABLE_LIMIT,
+                ChangeType.LOWER_LIMIT
+            ),
             activeChallenge = activeChallenge,
             isChallengeActive = settings.isChallengeActive,
             challengeType = settings.type,

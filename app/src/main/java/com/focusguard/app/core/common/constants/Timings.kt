@@ -40,11 +40,16 @@ object Timings {
     /** Throttle for the "navigation action refused" log line so a flood cannot flood logcat. */
     const val GLOBAL_ACTION_LOG_GAP_MS = 5_000L
 
-    /**
-     * Delay before the tamper block overlay is mounted over the Home screen (150ms), so the HOME
+    /** Delay before the tamper block overlay is mounted over the Home screen (150ms), so the HOME
      * transition has settled and the shield attaches onto Home instead of onto the page being closed.
      */
     const val OVERLAY_MOUNT_AFTER_HOME_DELAY_MS = 150L
+
+    /** Non-blocking delay between popping a guarded Settings subpage (BACK) and leaving Settings (HOME). */
+    const val SETTINGS_TAMPER_BACK_TO_HOME_DELAY_MS = 120L
+
+    /** Cooldown preventing burst window/content events from re-triggering tamper navigation mid-transition. */
+    const val SETTINGS_TAMPER_COOLDOWN_MS = 600L
 
     /** Debounce for repeated notification-shade collapse attempts while a block overlay is showing (1s). */
     const val OVERLAY_SHADE_COLLAPSE_DEBOUNCE_MS = 1_000L

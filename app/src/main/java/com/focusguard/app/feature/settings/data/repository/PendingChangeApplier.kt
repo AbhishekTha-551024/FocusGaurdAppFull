@@ -16,6 +16,7 @@ import com.focusguard.app.feature.keywordblocker.data.repository.KeywordBlockerR
 import com.focusguard.app.feature.schedules.data.repository.ScheduleRepositoryImpl
 import com.focusguard.app.feature.timelimits.data.repository.TimeLimitRepositoryImpl
 import com.focusguard.app.receiver.FocusGuardDeviceAdminReceiver
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -44,7 +45,8 @@ class PendingChangeApplier @Inject constructor(
     private val protectionRepository: ProtectionRepositoryImpl,
     private val distractionFeedRepository: DistractionFeedRepositoryImpl,
     private val overlaySettingsRepository: OverlaySettingsRepositoryImpl,
-    private val partnershipRepository: PartnershipRepository
+    // Lazy: constructing PartnershipRepository initializes FirebaseAuth/CE prefs, crashing Direct Boot.
+    private val partnershipRepository: Lazy<PartnershipRepository>
 ) {
     suspend fun apply(pendingChange: PendingChangeEntity): PendingChangeApplyOutcome {
         when (pendingChange.changeType) {
@@ -120,7 +122,7 @@ class PendingChangeApplier @Inject constructor(
                 prefs.setChallengeActive(false)
             }
             PAYLOAD_REVOKE_PARTNER -> {
-                val result = partnershipRepository.revokePartnership(pendingChange.targetId)
+                val result = partnershipRepository.get().revokePartnership(pendingChange.targetId)
                 if (result.isFailure) return PendingChangeApplyOutcome.RETRYABLE
                 prefs.setChallengeActive(false)
                 protectionRepository.setUninstallProtectionEnabled(false, challengeAuthorized = true)

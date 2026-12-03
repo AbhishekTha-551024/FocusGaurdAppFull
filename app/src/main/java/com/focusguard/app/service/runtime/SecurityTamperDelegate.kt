@@ -5,17 +5,34 @@ import android.widget.Toast
 import com.focusguard.app.R
 import com.focusguard.app.domain.model.BlockReason
 import com.focusguard.app.service.FocusGuardAccessibilityService
+import com.focusguard.app.service.utils.TamperResponsePolicy
+import kotlinx.coroutines.Job
 
 internal class SecurityTamperDelegate(
     private val service: FocusGuardAccessibilityService,
     private val runtime: ServiceRuntime
 ) {
+    @Volatile
+    private var pendingTamperJob: Job? = null
+
+    @Volatile
+    private var pendingSettingsJob: Job? = null
+
+    fun cancelPending() {
+        pendingSettingsJob?.cancel()
+        pendingSettingsJob = null
+        pendingTamperJob?.cancel()
+        pendingTamperJob = null
+    }
+
     fun handleSecurityTamper(
         reason: BlockReason,
         toastMessage: String? = null
     ) {
+        val pkg = reason.sourceApp?.packageName.orEmpty()
+        val isSettingsPop = TamperResponsePolicy.shouldPopBeforeHome(reason, pkg)
         val resolvedToast = toastMessage ?: defaultToastFor(reason)
-        runtime.deps.tamperResponseHandler.handleSecurityTamper(
+        val launched = runtime.deps.tamperResponseHandler.handleSecurityTamper(
             reason = reason,
             toastMessage = resolvedToast,
             isOemScanWindowActive = { service.isOemScanWindowActive() },
@@ -34,12 +51,33 @@ internal class SecurityTamperDelegate(
                 }
                 service.startActivity(homeIntent)
             },
-            postDelayed = { delayMs, action -> runtime.mainHandler.postDelayed(action, delayMs) },
             onTriggerBlockWithHomeAlreadySent = { blockReason ->
                 runtime.blockTrigger.triggerBlockWithHomeAlreadySent(blockReason)
             },
-            scope = runtime.scope
+            scope = runtime.scope,
+            isTamperInFlight = { pendingSettingsJob?.isActive == true },
+            lastTamperElapsed = { runtime.timestamps.lastSecurityTamperElapsed },
+            onMarkTamperStarted = { runtime.timestamps.lastSecurityTamperElapsed = it },
+            onCancelPendingSettings = {
+                pendingSettingsJob?.cancel()
+                pendingSettingsJob = null
+            }
         )
+        if (launched != null) {
+            if (pendingTamperJob !== launched) {
+                pendingTamperJob?.cancel()
+            }
+            pendingTamperJob = launched
+            launched.invokeOnCompletion {
+                if (pendingTamperJob === launched) pendingTamperJob = null
+            }
+            if (isSettingsPop) {
+                pendingSettingsJob = launched
+                launched.invokeOnCompletion {
+                    if (pendingSettingsJob === launched) pendingSettingsJob = null
+                }
+            }
+        }
     }
 
     private fun defaultToastFor(reason: BlockReason): String = when (reason) {

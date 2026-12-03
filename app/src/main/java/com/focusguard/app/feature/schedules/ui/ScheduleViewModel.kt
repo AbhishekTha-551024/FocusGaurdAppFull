@@ -10,6 +10,7 @@ import com.focusguard.app.core.database.entity.ScheduleEntity
 import com.focusguard.app.core.model.ActiveChallengeState
 import com.focusguard.app.core.model.scheduledApplyTimestamp
 import com.focusguard.app.data.repository.FocusGuardRepository
+import com.focusguard.app.domain.policy.DelayChallengePolicy
 import com.focusguard.app.feature.schedules.domain.repository.ScheduleRepository
 import com.focusguard.app.feature.schedules.domain.usecase.ActivateScheduleChallengeUseCase
 import com.focusguard.app.feature.schedules.domain.usecase.GetSchedulesUseCase
@@ -69,6 +70,11 @@ class ScheduleViewModel @Inject constructor(
             isAddDialogOpen = dialog.isAddDialogOpen,
             isLoading = false,
             pendingChanges = schedulePending,
+            pendingScheduleChangeTypes = DelayChallengePolicy.pendingTargetTypes(
+                schedulePending.map { it.toDelayRequestRecord() },
+                ChangeType.DISABLE_SCHEDULE,
+                ChangeType.DELETE_SCHEDULE
+            ),
             activeChallenge = dialog.activeChallenge,
             isChallengeActive = settings.isChallengeActive,
             challengeType = settings.type,
@@ -149,12 +155,18 @@ class ScheduleViewModel @Inject constructor(
     }
 
     fun deleteSchedule(id: Long, title: String) {
-        if (uiState.value.isChallengeActive) {
+        val pendingType = uiState.value.pendingScheduleChangeTypes[id.toString()]
+        if (uiState.value.isChallengeActive || pendingType != null) {
+            val resolvedType = pendingType ?: ChangeType.DELETE_SCHEDULE
             _activeChallenge.value = ActiveChallengeState(
-                changeType = ChangeType.DELETE_SCHEDULE,
+                changeType = resolvedType,
                 targetId = id.toString(),
                 targetName = title,
-                description = "delete schedule '$title'"
+                description = if (resolvedType == ChangeType.DISABLE_SCHEDULE) {
+                    "disable schedule '$title'"
+                } else {
+                    "delete schedule '$title'"
+                }
             )
         } else {
             val schedule = uiState.value.schedules.find { it.id == id } ?: return
@@ -178,12 +190,18 @@ class ScheduleViewModel @Inject constructor(
                 recordOperationResult(saveScheduleUseCase(schedule.copy(isEnabled = true)))
             }
         } else {
-            if (uiState.value.isChallengeActive) {
+            val pendingType = uiState.value.pendingScheduleChangeTypes[schedule.id.toString()]
+            if (uiState.value.isChallengeActive || pendingType != null) {
+                val resolvedType = pendingType ?: ChangeType.DISABLE_SCHEDULE
                 _activeChallenge.value = ActiveChallengeState(
-                    changeType = ChangeType.DISABLE_SCHEDULE,
+                    changeType = resolvedType,
                     targetId = schedule.id.toString(),
                     targetName = schedule.title,
-                    description = "disable schedule '${schedule.title}'"
+                    description = if (resolvedType == ChangeType.DELETE_SCHEDULE) {
+                        "delete schedule '${schedule.title}'"
+                    } else {
+                        "disable schedule '${schedule.title}'"
+                    }
                 )
             } else {
                 _pendingAccountabilitySchedule.value = PendingAccountabilitySchedule(

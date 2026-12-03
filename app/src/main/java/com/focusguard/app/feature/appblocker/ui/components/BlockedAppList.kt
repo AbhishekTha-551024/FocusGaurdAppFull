@@ -73,7 +73,11 @@ fun BlockedAppList(
                 )
             }
             items(uiState.pendingReviewApps, key = { "pending_${it.packageName}" }) { app ->
-                PendingReviewAppRow(app = app, onUnblock = { onToggleBlock(app, false) })
+                PendingReviewAppRow(
+                    app = app,
+                    isPendingRequest = app.packageName in uiState.pendingUnblockPackages,
+                    onUnblock = { onToggleBlock(app, false) }
+                )
             }
             item { Spacer(Modifier.height(6.dp)) }
         }
@@ -90,7 +94,11 @@ fun BlockedAppList(
                 )
             }
             items(uiState.blockedApps, key = { it.packageName }) { app ->
-                BlockedAppRow(app = app, onUnblock = { onToggleBlock(app, false) })
+                BlockedAppRow(
+                    app = app,
+                    isPendingRequest = app.packageName in uiState.pendingUnblockPackages,
+                    onUnblock = { onToggleBlock(app, false) }
+                )
             }
         }
         item { Spacer(Modifier.height(80.dp)) }

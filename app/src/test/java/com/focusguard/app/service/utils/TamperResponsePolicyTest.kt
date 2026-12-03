@@ -99,4 +99,124 @@ class TamperResponsePolicyTest {
         assertFalse(TamperResponsePolicy.isSelfA11yContestDue(10_000L, 10_000L + Timings.SELF_A11Y_CONTEST_DEBOUNCE_MS - 1))
         assertTrue(TamperResponsePolicy.isSelfA11yContestDue(10_000L, 10_000L + Timings.SELF_A11Y_CONTEST_DEBOUNCE_MS))
     }
+
+    @Test
+    fun shouldPopBeforeHome_matchesSettingsReasonsOnlyAndExcludesUninstallAndCloner() {
+        assertTrue(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.DeviceAdminDeactivation(settingsApp, deactivateClicked = false),
+                "com.android.settings"
+            )
+        )
+        assertTrue(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.AccessibilityDisableAttempt(settingsApp, AccessibilityTamperSurface.DETAIL_PAGE),
+                "  COM.ANDROID.SETTINGS "
+            )
+        )
+        assertTrue(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.UninstallProtection.AppInfoScreen(settingsApp, AppInfoDestructiveAction.UNINSTALL),
+                "com.android.settings"
+            )
+        )
+        assertTrue(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.UninstallProtection.SettingsForceStopOrClearData(settingsApp, ForceStopOrClearAction.FORCE_STOP),
+                "com.android.settings"
+            )
+        )
+        assertTrue(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.SettingsTamper.DateTimeSettingsBlocked(settingsApp),
+                "com.android.settings"
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.AccessibilityDisableAttempt(TriggerAppInfo("android", "Android"), AccessibilityTamperSurface.DETAIL_PAGE),
+                "android"
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.AccessibilityDisableAttempt(TriggerAppInfo("com.google.android.permissioncontroller", ""), AccessibilityTamperSurface.DETAIL_PAGE),
+                "com.google.android.permissioncontroller"
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.UninstallProtection.UninstallDialog(settingsApp),
+                "com.android.settings"
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.UninstallProtection.UninstallDialog(TriggerAppInfo("com.google.android.permissioncontroller", "")),
+                "com.google.android.permissioncontroller"
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.AntiCloner(TriggerAppInfo("com.miui.securityadd", ""), ClonerDetectionSource.CLONER_PACKAGE),
+                "com.miui.securityadd"
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.UninstallProtection.UninstallDialog(installerApp),
+                installerApp.packageName
+            )
+        )
+        assertFalse(
+            TamperResponsePolicy.shouldPopBeforeHome(
+                BlockReason.SettingsTamper.DateTimeSettingsBlocked(settingsApp),
+                ""
+            )
+        )
+    }
+
+    @Test
+    fun evaluateTamperEntry_enforcesInFlightAnd600msCooldownBoundaries() {
+        assertEquals(
+            TamperCooldownDecision.PROCEED,
+            TamperResponsePolicy.evaluateTamperEntry(isInFlight = false, lastTamperElapsed = -1L, nowElapsed = 0L)
+        )
+        assertEquals(
+            TamperCooldownDecision.SKIP_COOLDOWN,
+            TamperResponsePolicy.evaluateTamperEntry(isInFlight = false, lastTamperElapsed = 0L, nowElapsed = 400L)
+        )
+        assertEquals(
+            TamperCooldownDecision.PROCEED,
+            TamperResponsePolicy.evaluateTamperEntry(isInFlight = false, lastTamperElapsed = 0L, nowElapsed = 5_000L)
+        )
+        assertEquals(
+            TamperCooldownDecision.SKIP_IN_FLIGHT,
+            TamperResponsePolicy.evaluateTamperEntry(isInFlight = true, lastTamperElapsed = 0L, nowElapsed = 10_000L)
+        )
+        assertEquals(
+            TamperCooldownDecision.SKIP_COOLDOWN,
+            TamperResponsePolicy.evaluateTamperEntry(
+                isInFlight = false,
+                lastTamperElapsed = 10_000L,
+                nowElapsed = 10_000L + Timings.SETTINGS_TAMPER_COOLDOWN_MS - 1
+            )
+        )
+        assertEquals(
+            TamperCooldownDecision.PROCEED,
+            TamperResponsePolicy.evaluateTamperEntry(
+                isInFlight = false,
+                lastTamperElapsed = 10_000L,
+                nowElapsed = 10_000L + Timings.SETTINGS_TAMPER_COOLDOWN_MS
+            )
+        )
+        assertEquals(
+            TamperCooldownDecision.PROCEED,
+            TamperResponsePolicy.evaluateTamperEntry(
+                isInFlight = false,
+                lastTamperElapsed = 10_000L,
+                nowElapsed = 9_500L
+            )
+        )
+    }
 }

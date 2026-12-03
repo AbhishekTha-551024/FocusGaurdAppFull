@@ -21,10 +21,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.database.entity.ScheduleEntity
 import com.focusguard.app.feature.schedules.ui.ScheduleFormatters
+import com.focusguard.app.ui.challenge.PendingRequestedBadge
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CompactScheduleRow(
     schedule: ScheduleEntity,
+    isPendingRequest: Boolean = false,
     onToggle: (Boolean) -> Unit,
     onDelete: () -> Unit
 ) {
@@ -76,14 +79,23 @@ fun CompactScheduleRow(
             }
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "${schedule.title} ($appScopeLabel)",
-                    color = if (schedule.isEnabled) c.textPrimary else c.textSecondary,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "${schedule.title} ($appScopeLabel)",
+                        color = if (schedule.isEnabled) c.textPrimary else c.textSecondary,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    )
+                    if (isPendingRequest) {
+                        PendingRequestedBadge(onClick = onDelete)
+                    }
+                }
                 Text(
                     text = formattedSentence,
                     color = if (schedule.isEnabled) c.warning else c.textSecondary,

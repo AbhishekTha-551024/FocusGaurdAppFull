@@ -3,7 +3,9 @@ package com.focusguard.app.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.utils.AccessibilityStatusChecker
@@ -37,6 +39,14 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
         Log.i(TAG, "Received broadcast action: $action")
+        if (BuildConfig.DEBUG) {
+            when (action) {
+                Intent.ACTION_LOCKED_BOOT_COMPLETED ->
+                    Log.i("FG:Boot", "LOCKED_BOOT_COMPLETED t=${SystemClock.elapsedRealtime()}")
+                Intent.ACTION_BOOT_COMPLETED ->
+                    Log.i("FG:Boot", "BOOT_COMPLETED t=${SystemClock.elapsedRealtime()}")
+            }
+        }
 
         if (action == Intent.ACTION_LOCKED_BOOT_COMPLETED || AccessibilityStatusChecker.isDirectBootLocked(context)) {
             Log.i(TAG, "Direct Boot active ($action): deferring CE-backed startup until user unlock.")

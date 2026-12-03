@@ -102,6 +102,7 @@ fun ScheduleScreen(
                 } else {
                     ScheduleList(
                         schedules = uiState.schedules,
+                        pendingScheduleIds = uiState.pendingScheduleChangeTypes.keys,
                         onToggleSchedule = onToggleSchedule,
                         onDeleteSchedule = onDeleteSchedule
                     )
@@ -155,6 +156,7 @@ private fun ScheduleTopBar(count: Int) {
 @Composable
 private fun ScheduleList(
     schedules: List<ScheduleEntity>,
+    pendingScheduleIds: Set<String>,
     onToggleSchedule: (ScheduleEntity, Boolean) -> Unit,
     onDeleteSchedule: (Long, String) -> Unit
 ) {
@@ -177,6 +179,7 @@ private fun ScheduleList(
         items(schedules, key = { "sched_${it.id}_${it.title}" }) { schedule ->
             CompactScheduleRow(
                 schedule = schedule,
+                isPendingRequest = schedule.id.toString() in pendingScheduleIds,
                 onToggle = { enabled -> onToggleSchedule(schedule, enabled) },
                 onDelete = { onDeleteSchedule(schedule.id, schedule.title) }
             )

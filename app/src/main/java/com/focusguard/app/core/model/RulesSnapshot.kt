@@ -11,6 +11,7 @@ data class RulesSnapshot(
     val timeLimitsMinutes: Map<String, Int> = emptyMap(),
     val isUninstallProtectionEnabled: Boolean = false,
     val isDeviceAdminActive: Boolean = false,
+    val isOnboardingComplete: Boolean = false,
     val isShortsBlockingEnabled: Boolean = false,
     val isReelsBlockingEnabled: Boolean = false,
     val isIncognitoBlockingEnabled: Boolean = false,

@@ -14,11 +14,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.model.AppInfo
+import com.focusguard.app.ui.challenge.PendingRequestedBadge
 import com.focusguard.app.ui.components.AppIconView
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PendingReviewAppRow(
     app: AppInfo,
+    isPendingRequest: Boolean = false,
     onUnblock: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -37,9 +40,9 @@ fun PendingReviewAppRow(
             AppIconView(packageName = app.packageName, size = 44.dp)
 
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = app.appName,
@@ -47,15 +50,20 @@ fun PendingReviewAppRow(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.CenterVertically)
                     )
                     Box(
                         modifier = Modifier
+                            .align(Alignment.CenterVertically)
                             .clip(RoundedCornerShape(4.dp))
                             .background(c.warningSoft)
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(text = "NEW", color = c.warning, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    if (isPendingRequest) {
+                        PendingRequestedBadge(onClick = onUnblock)
                     }
                 }
                 Spacer(Modifier.height(2.dp))

@@ -26,6 +26,7 @@ import com.focusguard.app.core.designsystem.feedback.LocalFocusFeedback
 import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.motion.FocusMotion
 import com.focusguard.app.core.designsystem.theme.FocusTheme
+import com.focusguard.app.ui.challenge.PendingRequestedBadge
 
 @Composable
 fun SettingsSectionHeader(
@@ -72,6 +73,7 @@ fun SettingsGroupDivider() {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsActionRow(
     title: String,
@@ -83,6 +85,7 @@ fun SettingsActionRow(
     leadingBg: Color = FocusTheme.colors.accentSoft,
     trailingValue: String? = null,
     showBadgeDot: Boolean = false,
+    isPendingRequested: Boolean = false,
     showChevron: Boolean = true
 ) {
     val c = FocusTheme.colors
@@ -112,9 +115,9 @@ fun SettingsActionRow(
             }
         }
         Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = title,
@@ -122,14 +125,22 @@ fun SettingsActionRow(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.align(Alignment.CenterVertically)
                 )
                 if (showBadgeDot) {
                     Box(
                         modifier = Modifier
+                            .align(Alignment.CenterVertically)
                             .size(8.dp)
                             .clip(CircleShape)
                             .background(c.accent)
+                    )
+                }
+                if (isPendingRequested) {
+                    PendingRequestedBadge(
+                        onClick = onClick,
+                        modifier = Modifier.align(Alignment.CenterVertically)
                     )
                 }
             }

@@ -1,5 +1,7 @@
 package com.focusguard.app.domain.policy
 
+import com.focusguard.app.core.model.ActiveChallengeState
+import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.model.DelayRequestRecord
 import com.focusguard.app.core.model.DelayStatus
@@ -89,6 +91,47 @@ object DelayChallengePolicy {
 
     fun cancel(existing: List<DelayRequestRecord>, id: Long): List<DelayRequestRecord> =
         existing.filterNot { it.id == id }
+
+    fun pendingKey(changeType: ChangeType, targetId: String): String =
+        "${changeType.name}:$targetId"
+
+    private fun isActiveDelayRequest(record: DelayRequestRecord, types: Array<out ChangeType>): Boolean =
+        record.status == PendingStatus.PENDING &&
+            record.requestedAtUptimeMs != null &&
+            record.requiredDelayMs != null &&
+            (types.isEmpty() || record.changeType in types)
+
+    fun pendingTargetIds(records: List<DelayRequestRecord>, vararg types: ChangeType): Set<String> =
+        records.asSequence()
+            .filter { isActiveDelayRequest(it, types) }
+            .map { it.targetId }
+            .toSet()
+
+    fun pendingTargetTypes(
+        records: List<DelayRequestRecord>,
+        vararg types: ChangeType
+    ): Map<String, ChangeType> {
+        val result = linkedMapOf<String, ChangeType>()
+        for (record in records) {
+            if (isActiveDelayRequest(record, types)) {
+                result.putIfAbsent(record.targetId, record.changeType)
+            }
+        }
+        return result
+    }
+
+    fun resolveEffectiveChallengeType(
+        configuredType: ChallengeType,
+        activeChallenge: ActiveChallengeState?,
+        pendingKeys: Set<String>
+    ): ChallengeType {
+        val active = activeChallenge ?: return configuredType
+        return if (pendingKey(active.changeType, active.targetId) in pendingKeys) {
+            ChallengeType.DELAY
+        } else {
+            configuredType
+        }
+    }
 
     fun claimMaturedForApply(
         record: DelayRequestRecord,

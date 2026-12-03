@@ -5,6 +5,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import com.focusguard.app.BuildConfig
+import com.focusguard.app.core.datastore.DirectBootStorage
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -23,25 +24,35 @@ object DebugTraceLog {
     }
 
     @Volatile
+    private var appContext: Context? = null
+
+    @Volatile
     private var logFile: File? = null
 
     fun init(context: Context) {
         if (!BuildConfig.DEBUG) return
-        logFile = File(context.applicationContext.filesDir, "fg_trace.log")
+        val app = context.applicationContext
+        appContext = app
+        if (DirectBootStorage.isUserUnlocked(app)) {
+            logFile = File(app.filesDir, "fg_trace.log")
+        }
     }
 
     fun d(msg: String) {
         if (!BuildConfig.DEBUG) return
         Log.w(TAG, msg)
         val line = "${SystemClock.elapsedRealtime()} | $msg\n"
-        val file = logFile ?: return
+        val file = logFile ?: appContext?.takeIf { DirectBootStorage.isUserUnlocked(it) }?.let { app ->
+            File(app.filesDir, "fg_trace.log").also { logFile = it }
+        } ?: return
         synchronized(lock) {
             try {
                 if (file.exists() && file.length() > MAX_BYTES) {
                     file.writeText("--- truncated ---\n")
                 }
                 file.appendText(line)
-            } catch (_: Throwable) {
+            } catch (t: Throwable) {
+                Log.w(TAG, "Trace file write failed: ${t.message}")
             }
         }
     }

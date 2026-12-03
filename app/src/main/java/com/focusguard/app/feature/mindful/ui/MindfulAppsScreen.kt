@@ -182,6 +182,7 @@ private fun MindfulAppsList(
                 MindfulAppCard(
                     app = app,
                     isMindful = true,
+                    isPendingRequest = app.packageName in uiState.pendingRemovePackages,
                     onToggle = { onToggleMindfulApp(app, false) }
                 )
             }

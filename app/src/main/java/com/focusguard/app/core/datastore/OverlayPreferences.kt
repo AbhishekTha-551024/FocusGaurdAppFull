@@ -11,33 +11,34 @@ class OverlayPreferences @Inject constructor(
     private val core: PreferencesCore
 ) {
     private val dataStore = core.dataStore
+    private val unlockedData = core.unlockedData
     private val syncPrefs get() = core.syncPrefs
 
-    val overlayWallpaperPath: Flow<String> = dataStore.data.map {
+    val overlayWallpaperPath: Flow<String> = unlockedData.map {
         it[PreferenceKeys.OVERLAY_WALLPAPER_PATH] ?: ""
     }
 
-    val overlayPresetId: Flow<Int> = dataStore.data.map {
+    val overlayPresetId: Flow<Int> = unlockedData.map {
         it[PreferenceKeys.OVERLAY_PRESET_ID] ?: 0
     }
 
-    val overlayDimAlpha: Flow<Float> = dataStore.data.map {
+    val overlayDimAlpha: Flow<Float> = unlockedData.map {
         it[PreferenceKeys.OVERLAY_DIM_ALPHA] ?: 0.55f
     }
 
-    val customBlockMessage: Flow<String> = dataStore.data.map {
+    val customBlockMessage: Flow<String> = unlockedData.map {
         it[PreferenceKeys.CUSTOM_BLOCK_MESSAGE] ?: ""
     }
 
-    val showBlockMessage: Flow<Boolean> = dataStore.data.map {
+    val showBlockMessage: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.SHOW_BLOCK_MESSAGE] ?: true
     }
 
-    val showBlockDetails: Flow<Boolean> = dataStore.data.map {
+    val showBlockDetails: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.SHOW_BLOCK_DETAILS] ?: true
     }
 
-    val blockCountdownSeconds: Flow<Int> = dataStore.data.map {
+    val blockCountdownSeconds: Flow<Int> = unlockedData.map {
         it[PreferenceKeys.BLOCK_COUNTDOWN_SECONDS] ?: 5
     }
 

@@ -143,6 +143,7 @@ fun TimeLimitScreen(
                 } else {
                     ConfiguredTimeLimitsList(
                         configuredApps = configuredApps,
+                        pendingLimitPackages = uiState.pendingLimitChangeTypes.keys,
                         onToggleLimit = onToggleLimit
                     )
                 }
@@ -209,6 +210,7 @@ private fun TimeLimitTopAppBar(configuredCount: Int) {
 @Composable
 private fun ConfiguredTimeLimitsList(
     configuredApps: List<AppTimeLimitUiModel>,
+    pendingLimitPackages: Set<String>,
     onToggleLimit: (AppInfo, Int, Boolean) -> Unit
 ) {
     val c = FocusTheme.colors
@@ -234,6 +236,7 @@ private fun ConfiguredTimeLimitsList(
         ) { model ->
             CompactTimeLimitRow(
                 model = model,
+                isPendingRequest = model.appInfo.packageName in pendingLimitPackages,
                 onDelete = { onToggleLimit(model.appInfo, model.dailyLimitMinutes, false) }
             )
         }

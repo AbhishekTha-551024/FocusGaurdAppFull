@@ -5,6 +5,7 @@ import android.media.AudioManager
 import android.os.SystemClock
 import android.util.Log
 import com.focusguard.app.core.datastore.FocusGuardPreferences
+import com.focusguard.app.core.startup.CeStorageGate
 import com.focusguard.app.domain.model.DeepFocusPhase
 import com.focusguard.app.domain.model.DeepFocusStateMachine
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -36,7 +37,8 @@ import javax.inject.Singleton
 @Singleton
 class SessionBlockManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val preferences: FocusGuardPreferences
+    private val preferences: FocusGuardPreferences,
+    private val ceStorageGate: CeStorageGate
 ) {
     companion object {
         private const val TAG = "SessionBlockManager"
@@ -91,7 +93,10 @@ class SessionBlockManager @Inject constructor(
             suitcasePackages.add(context.packageName.lowercase())
             Log.i(TAG, "Restored monotonic Deep Focus session ending in ${evaluation.remainingMs / 1000}s")
         } else if (evaluation.phase == DeepFocusPhase.EXPIRED) {
-            scope.launch { preferences.stopSessionLock() }
+            scope.launch {
+                ceStorageGate.awaitUnlocked()
+                preferences.stopSessionLock()
+            }
         }
         updateStateFlow()
     }
@@ -230,6 +235,7 @@ class SessionBlockManager @Inject constructor(
         isSessionActive.set(true)
 
         scope.launch {
+            ceStorageGate.awaitUnlocked()
             preferences.startSessionLock(snapshot.totalMinutes, packedApps)
         }
 
@@ -245,6 +251,7 @@ class SessionBlockManager @Inject constructor(
         preferences.clearSessionLockSync()
 
         scope.launch {
+            ceStorageGate.awaitUnlocked()
             if (isAborted) {
                 preferences.stopSessionLock()
             } else {
@@ -274,6 +281,7 @@ class SessionBlockManager @Inject constructor(
         preferences.clearSessionLockSync()
 
         scope.launch {
+            ceStorageGate.awaitUnlocked()
             preferences.consumeEmergencyParachute()
         }
 

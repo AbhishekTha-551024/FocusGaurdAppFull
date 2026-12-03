@@ -1,7 +1,9 @@
 package com.focusguard.app.feature.keywordblocker.ui
 
 import com.focusguard.app.core.model.ChallengeType
+import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.database.entity.PendingChangeEntity
+import com.focusguard.app.domain.policy.DelayChallengePolicy
 import com.focusguard.app.feature.keywordblocker.domain.model.BlockedKeyword
 import com.focusguard.app.core.model.ActiveChallengeState
 
@@ -42,10 +44,20 @@ data class KeywordBlockerUiState(
     val errorMessage: String? = null,
     val blockedKeywords: List<BlockedKeyword> = emptyList(),
     val pendingChanges: List<PendingChangeEntity> = emptyList(),
+    val pendingDeleteKeywordIds: Set<String> = emptySet(),
     val activeChallenge: ActiveChallengeState? = null,
     val isChallengeActive: Boolean = false,
     val challengeType: ChallengeType = ChallengeType.TYPING,
     val commitmentSentence: String = "",
     val timeDelayHours: Int = 24,
     val pendingAccountabilityKeyword: BlockedKeyword? = null
-)
+) {
+    val activeChallengeType: ChallengeType
+        get() = DelayChallengePolicy.resolveEffectiveChallengeType(
+            configuredType = challengeType,
+            activeChallenge = activeChallenge,
+            pendingKeys = pendingDeleteKeywordIds.mapTo(mutableSetOf()) {
+                DelayChallengePolicy.pendingKey(ChangeType.DELETE_KEYWORD, it)
+            }
+        )
+}

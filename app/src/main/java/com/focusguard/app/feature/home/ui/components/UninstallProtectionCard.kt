@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.designsystem.theme.*
+import com.focusguard.app.ui.challenge.PendingRequestedBadge
 
 /**
  * =========================================================================================
@@ -48,12 +49,14 @@ import com.focusguard.app.core.designsystem.theme.*
  *      Enforces challenge solving or duration selection before enabling or disabling.
  * =========================================================================================
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UninstallProtectionCard(
     isDeviceAdminActive: Boolean,
     isUninstallProtectionEnabled: Boolean,
     uninstallProtectionExpiryTimestamp: Long,
     uninstallProtectionDays: Int,
+    isDisableRequested: Boolean = false,
     onRequestToggleUninstallProtection: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -88,6 +91,8 @@ fun UninstallProtectionCard(
                 .clickable {
                     if (!isUninstallProtectionEnabled) {
                         onRequestToggleUninstallProtection(true)
+                    } else if (isDisableRequested) {
+                        onRequestToggleUninstallProtection(false)
                     }
                 }
         ) {
@@ -126,21 +131,23 @@ fun UninstallProtectionCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = "Uninstall protection",
                             color = c.textPrimary,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
+                            fontSize = 13.sp,
+                            modifier = Modifier.align(Alignment.CenterVertically)
                         )
                         if (isLocked && expiry > 0L) {
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
                                 color = c.dangerSoft,
-                                border = androidx.compose.foundation.BorderStroke(0.6.dp, c.danger.copy(alpha = 0.5f))
+                                border = androidx.compose.foundation.BorderStroke(0.6.dp, c.danger.copy(alpha = 0.5f)),
+                                modifier = Modifier.align(Alignment.CenterVertically)
                             ) {
                                 Text(
                                     text = "${totalDays}D LOCKED",
@@ -150,6 +157,12 @@ fun UninstallProtectionCard(
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                                 )
                             }
+                        }
+                        if (isDisableRequested) {
+                            PendingRequestedBadge(
+                                onClick = { onRequestToggleUninstallProtection(false) },
+                                modifier = Modifier.align(Alignment.CenterVertically)
+                            )
                         }
                     }
                     Spacer(Modifier.height(1.dp))

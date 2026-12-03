@@ -4,13 +4,23 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.focusguard.app.BuildConfig
+import com.focusguard.app.core.di.IoDispatcher
+import com.focusguard.app.core.startup.CeStorageGate
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.receiver.NewAppInstallReceiver
 import com.focusguard.app.service.FocusGuardAccessibilityService
 import com.focusguard.app.service.utils.DeviceAdminManager
+import com.focusguard.app.utils.AccessibilityStatusChecker
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 /**
@@ -25,8 +35,16 @@ import javax.inject.Inject
 class ServiceReceiverManager @Inject constructor(
     private val repository: FocusGuardRepository,
     private val deviceAdminManager: DeviceAdminManager,
-    private val newAppInstallReceiver: NewAppInstallReceiver
+    private val newAppInstallReceiver: NewAppInstallReceiver,
+    private val ceStorageGate: CeStorageGate,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
+
+    private val ioScope = CoroutineScope(
+        SupervisorJob() + ioDispatcher + CoroutineExceptionHandler { _, t ->
+            Log.w(TAG, "Receiver async error: ${t.message}")
+        }
+    )
 
     // When the UI process (Main) toggles uninstall protection, it broadcasts
     // ACTION_REFRESH_CACHES so the :blocker_service process updates its AtomicBoolean
@@ -36,7 +54,7 @@ class ServiceReceiverManager @Inject constructor(
             if (intent?.action != FocusGuardAccessibilityService.ACTION_REFRESH_CACHES) return
             Log.d(TAG, "REFRESH_CACHES broadcast received -- syncing all in-memory caches")
             repository.refreshUninstallProtectionNow()
-            deviceAdminManager.refreshCache()
+            ioScope.launch { deviceAdminManager.refreshCache() }
         }
     }
     private var isRefreshCachesReceiverRegistered = false
@@ -108,22 +126,34 @@ class ServiceReceiverManager @Inject constructor(
     }
 
     /**
-     * Registers USER_UNLOCKED receiver during Direct Boot.
-     * On receive, unregisters inline and triggers [onUserUnlocked].
+     * Registers USER_UNLOCKED receiver during Direct Boot, then re-checks unlock state so a
+     * non-sticky unlock broadcast racing registration cannot leave CE observers unstarted.
      */
     fun registerUserUnlockedReceiver(context: Context, onUserUnlocked: () -> Unit) {
         if (userUnlockedReceiver != null) return
+        val invoked = AtomicBoolean(false)
+        fun completeUnlock(source: String) {
+            if (!invoked.compareAndSet(false, true)) return
+            if (BuildConfig.DEBUG) {
+                Log.i("FG:Boot", "ACTION_USER_UNLOCKED source=$source t=${SystemClock.elapsedRealtime()}")
+            }
+            ceStorageGate.notifyUnlocked()
+            Log.i(TAG, "ACTION_USER_UNLOCKED received -- initializing CE storage and observers.")
+            userUnlockedReceiver?.let { registered ->
+                try {
+                    context.unregisterReceiver(registered)
+                } catch (e: Exception) {
+                    Log.d(TAG, "userUnlockedReceiver inline unregister error: ${e.message}")
+                }
+                userUnlockedReceiver = null
+            }
+            onUserUnlocked()
+        }
+
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
                 if (intent?.action == Intent.ACTION_USER_UNLOCKED) {
-                    Log.i(TAG, "ACTION_USER_UNLOCKED received -- initializing CE storage and observers.")
-                    try {
-                        context.unregisterReceiver(this)
-                    } catch (e: Exception) {
-                        Log.d(TAG, "userUnlockedReceiver inline unregister error: ${e.message}")
-                    }
-                    userUnlockedReceiver = null
-                    onUserUnlocked()
+                    completeUnlock("service")
                 }
             }
         }
@@ -131,6 +161,9 @@ class ServiceReceiverManager @Inject constructor(
         try {
             context.registerReceiver(receiver, filter)
             userUnlockedReceiver = receiver
+            if (!AccessibilityStatusChecker.isDirectBootLocked(context)) {
+                completeUnlock("service_post_register")
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to register USER_UNLOCKED receiver: ${e.message}", e)
         }

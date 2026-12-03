@@ -79,4 +79,30 @@ class TimeLimitEvaluatorTest {
 
         assertEquals(90_000L, evaluator.getTodayUsageMillis("com.example.app", liveSessionMs = 90_000L))
     }
+
+    @Test
+    fun `direct boot locked init skips CE read and hydrates persisted ledger on unlock`() {
+        val clock = FakeClock(wallMs = 1_700_000_000_000L, elapsedMs = 10_000L, dayKey = "2026-11-27")
+        var readable = false
+        val persisted = mutableMapOf("com.example.app" to 100_000L)
+        val lockedAwareLedger = object : TimeLimitUsageLedger {
+            override fun isStorageReadable(): Boolean = readable
+            override fun readDayKey(): String? = if (readable) "2026-11-27" else null
+            override fun readMaxWallMs(): Long = if (readable) 1_700_000_000_000L else 0L
+            override fun readUsageMap(): Map<String, Long> = if (readable) persisted.toMap() else emptyMap()
+            override fun writeSnapshot(dayKey: String, usage: Map<String, Long>, maxWallMs: Long) {
+                if (!readable) return
+                persisted.clear()
+                persisted.putAll(usage)
+            }
+        }
+        val evaluator = TimeLimitEvaluator(FakeUsageSource(0L), clock, lockedAwareLedger)
+        evaluator.recordSessionUsage("com.example.app", 25_000L)
+
+        readable = true
+        evaluator.hydrateFromLedgerIfNeeded()
+
+        assertEquals(125_000L, evaluator.getTodayUsageMillis("com.example.app"))
+        assertEquals(125_000L, persisted["com.example.app"])
+    }
 }

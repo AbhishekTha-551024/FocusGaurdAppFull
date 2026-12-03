@@ -1,7 +1,9 @@
 package com.focusguard.app.usage
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.SystemClock
+import com.focusguard.app.core.datastore.DirectBootStorage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import java.time.ZoneId
@@ -32,6 +34,7 @@ class SystemTimeLimitClock @Inject constructor() : TimeLimitClock {
 }
 
 interface TimeLimitUsageLedger {
+    fun isStorageReadable(): Boolean = true
     fun readDayKey(): String?
     fun readUsageMap(): Map<String, Long>
     fun readMaxWallMs(): Long
@@ -56,17 +59,28 @@ class InMemoryTimeLimitUsageLedger : TimeLimitUsageLedger {
 
 @Singleton
 class PrefsTimeLimitUsageLedger @Inject constructor(
-    @ApplicationContext context: Context
+    @ApplicationContext private val context: Context
 ) : TimeLimitUsageLedger {
 
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    /**
+     * Resolves CE SharedPreferences lazily only after user unlock so Hilt construction during
+     * Direct Boot never crashes with IllegalStateException.
+     */
+    private fun prefsOrNull(): SharedPreferences? {
+        if (!DirectBootStorage.isUserUnlocked(context)) return null
+        return runCatching {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        }.getOrNull()
+    }
 
-    override fun readDayKey(): String? = prefs.getString(KEY_DAY, null)
+    override fun isStorageReadable(): Boolean = DirectBootStorage.isUserUnlocked(context)
 
-    override fun readMaxWallMs(): Long = prefs.getLong(KEY_MAX_WALL_MS, 0L)
+    override fun readDayKey(): String? = prefsOrNull()?.getString(KEY_DAY, null)
+
+    override fun readMaxWallMs(): Long = prefsOrNull()?.getLong(KEY_MAX_WALL_MS, 0L) ?: 0L
 
     override fun readUsageMap(): Map<String, Long> {
-        val raw = prefs.getStringSet(KEY_USAGE_ENTRIES, emptySet()).orEmpty()
+        val raw = prefsOrNull()?.getStringSet(KEY_USAGE_ENTRIES, emptySet()).orEmpty()
         val result = HashMap<String, Long>(raw.size)
         for (entry in raw) {
             val sep = entry.indexOf('=')
@@ -80,11 +94,12 @@ class PrefsTimeLimitUsageLedger @Inject constructor(
     }
 
     override fun writeSnapshot(dayKey: String, usage: Map<String, Long>, maxWallMs: Long) {
+        val sp = prefsOrNull() ?: return
         val encoded = usage.entries
             .filter { it.value > 0L }
             .map { "${it.key}=${it.value}" }
             .toSet()
-        prefs.edit()
+        sp.edit()
             .putString(KEY_DAY, dayKey)
             .putLong(KEY_MAX_WALL_MS, maxWallMs)
             .putStringSet(KEY_USAGE_ENTRIES, encoded)

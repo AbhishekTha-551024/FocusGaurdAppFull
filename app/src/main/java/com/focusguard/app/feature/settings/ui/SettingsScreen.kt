@@ -32,6 +32,7 @@ fun SettingsScreen(
     uiState: SettingsUiState,
     onOpenSubPage: (SettingsSubPage) -> Unit,
     onRequestChangeChallenge: (ChallengeType, String, Int) -> Unit,
+    onRequestRemoveChallenge: () -> Unit = {},
     onChallengeSuccess: (Context) -> Unit,
     onCancelChallenge: () -> Unit,
     onRefreshPermissions: () -> Unit,
@@ -97,7 +98,17 @@ fun SettingsScreen(
                 uiState = uiState,
                 onSignInWithGoogle = onSignInWithGoogle,
                 onSignOut = onSignOut,
-                onOpenChallengeSettings = { showChangeChallengeModal = true },
+                onOpenChallengeSettings = {
+                    when {
+                        uiState.isRemoveChallengePending -> onRequestRemoveChallenge()
+                        uiState.isChangeChallengePending -> onRequestChangeChallenge(
+                            uiState.challengeType,
+                            uiState.commitmentSentence,
+                            uiState.timeDelayHours
+                        )
+                        else -> showChangeChallengeModal = true
+                    }
+                },
                 onRefreshPermissions = onRefreshPermissions
             )
         }

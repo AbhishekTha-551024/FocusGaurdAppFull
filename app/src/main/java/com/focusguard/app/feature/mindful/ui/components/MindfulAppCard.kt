@@ -16,12 +16,15 @@ import com.focusguard.app.R
 import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.model.AppInfo
+import com.focusguard.app.ui.challenge.PendingRequestedBadge
 import com.focusguard.app.ui.components.AppIconView
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MindfulAppCard(
     app: AppInfo,
     isMindful: Boolean,
+    isPendingRequest: Boolean = false,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -47,13 +50,22 @@ fun MindfulAppCard(
             ) {
                 AppIconView(packageName = app.packageName, size = sizes.iconLg + spacing.md)
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        app.appName,
-                        color = colors.textPrimary,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xxs)
+                    ) {
+                        Text(
+                            app.appName,
+                            color = colors.textPrimary,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        )
+                        if (isPendingRequest) {
+                            PendingRequestedBadge(onClick = onToggle)
+                        }
+                    }
                     Text(
                         text = if (isMindful) {
                             stringResource(R.string.mindful_paused_app_subtitle)

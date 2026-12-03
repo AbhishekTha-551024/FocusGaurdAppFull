@@ -11,49 +11,50 @@ class FeedPreferences @Inject constructor(
     private val core: PreferencesCore
 ) {
     private val dataStore = core.dataStore
+    private val unlockedData = core.unlockedData
     private val syncPrefs get() = core.syncPrefs
 
-    val isShortsReelsBlockEnabled: Flow<Boolean> = dataStore.data.map {
+    val isShortsReelsBlockEnabled: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.SHORTS_REELS_BLOCK_ENABLED] ?: false
     }
 
-    val isInstagramReelsBlockEnabled: Flow<Boolean> = dataStore.data.map {
+    val isInstagramReelsBlockEnabled: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.INSTAGRAM_REELS_BLOCK_ENABLED] ?: false
     }
 
-    val isFacebookReelsBlockEnabled: Flow<Boolean> = dataStore.data.map {
+    val isFacebookReelsBlockEnabled: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.FACEBOOK_REELS_BLOCK_ENABLED] ?: false
     }
 
-    val isYouTubeShortsBlockEnabled: Flow<Boolean> = dataStore.data.map {
+    val isYouTubeShortsBlockEnabled: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.YOUTUBE_SHORTS_BLOCK_ENABLED] ?: false
     }
 
-    val isAutoBlockNewAppsEnabled: Flow<Boolean> = dataStore.data.map {
+    val isAutoBlockNewAppsEnabled: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.AUTO_BLOCK_NEW_APPS] ?: false
     }
 
-    val autoBlockEnabledTimestamp: Flow<Long> = dataStore.data.map {
+    val autoBlockEnabledTimestamp: Flow<Long> = unlockedData.map {
         it[PreferenceKeys.AUTO_BLOCK_ENABLED_TIMESTAMP] ?: 0L
     }
 
-    val reviewedPackages: Flow<Set<String>> = dataStore.data.map {
+    val reviewedPackages: Flow<Set<String>> = unlockedData.map {
         it[PreferenceKeys.REVIEWED_PACKAGES] ?: emptySet()
     }
 
-    val isIncognitoBlockEnabled: Flow<Boolean> = dataStore.data.map {
+    val isIncognitoBlockEnabled: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.INCOGNITO_BLOCK_ENABLED] ?: false
     }
 
-    val isBlockUnsupportedBrowsersEnabled: Flow<Boolean> = dataStore.data.map {
+    val isBlockUnsupportedBrowsersEnabled: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.BLOCK_UNSUPPORTED_BROWSERS_ENABLED] ?: false
     }
 
-    val isAdultContentBlockEnabled: Flow<Boolean> = dataStore.data.map {
+    val isAdultContentBlockEnabled: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.ADULT_CONTENT_BLOCK_ENABLED] ?: false
     }
 
-    val showExactMatchedWord: Flow<Boolean> = dataStore.data.map {
+    val showExactMatchedWord: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.SHOW_EXACT_MATCHED_WORD] ?: false
     }
 

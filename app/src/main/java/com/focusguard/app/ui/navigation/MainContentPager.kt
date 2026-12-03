@@ -248,7 +248,7 @@ fun MainContentPager(
                         uiState = settingsState,
                         onOpenSubPage = onOpenSettingsSubPage,
                         onRequestChangeChallenge = { type, sentence, hours ->
-                            if (type == ChallengeType.PARTNER) {
+                            if (type == ChallengeType.PARTNER && !settingsState.isChangeChallengePending) {
                                 onRequireSignIn("Accountability Challenge") {
                                     settingsViewModel.requestChangeChallenge(type, sentence, hours)
                                 }
@@ -256,6 +256,7 @@ fun MainContentPager(
                                 settingsViewModel.requestChangeChallenge(type, sentence, hours)
                             }
                         },
+                        onRequestRemoveChallenge = { settingsViewModel.requestRemoveChallenge() },
                         onChallengeSuccess = { ctx -> settingsViewModel.onChallengeSuccess(ctx) },
                         onCancelChallenge = { settingsViewModel.onCancelChallenge() },
                         onRefreshPermissions = { settingsViewModel.refreshPermissions() },
