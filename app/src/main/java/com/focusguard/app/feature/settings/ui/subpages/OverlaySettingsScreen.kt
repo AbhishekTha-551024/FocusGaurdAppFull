@@ -3,42 +3,25 @@ package com.focusguard.app.feature.settings.ui.subpages
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
-import androidx.compose.ui.platform.LocalContext
-import com.focusguard.app.ui.challenge.AccountabilityChallengeDialog
-import com.focusguard.app.ui.challenge.PendingRequestedBadge
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,32 +32,37 @@ import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.domain.model.OverlayAppearance
 import com.focusguard.app.domain.model.QuoteCategory
+import com.focusguard.app.domain.policy.ProFeatureGatePolicy
 import com.focusguard.app.feature.settings.ui.SettingsUiState
-import com.focusguard.app.feature.settings.ui.components.OverlayCountdownDialog
-import com.focusguard.app.feature.settings.ui.components.OverlayCountdownIncreaseWarningDialog
 import com.focusguard.app.feature.settings.ui.components.SettingsGroupCard
 import com.focusguard.app.feature.settings.ui.components.SettingsGroupDivider
 import com.focusguard.app.feature.settings.ui.components.SettingsSectionHeader
 import com.focusguard.app.feature.settings.ui.components.SettingsToggleRow
+import com.focusguard.app.ui.challenge.AccountabilityChallengeDialog
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OverlaySettingsScreen(
     uiState: SettingsUiState,
+    isPro: Boolean,
     wallpaperBitmap: Bitmap?,
+    previewWallpaperBitmap: Bitmap?,
     wallpaperError: String?,
     onDismissWallpaperError: () -> Unit,
     onToggleShowMessage: (Boolean) -> Unit,
     onToggleShowDetails: (Boolean) -> Unit,
     onSaveCustomMessage: (String) -> Unit,
     onPickWallpaper: (Uri) -> Unit,
+    onPreviewWallpaper: (Uri) -> Unit,
+    onClearPreviewWallpaper: () -> Unit,
     onRemoveWallpaper: () -> Unit,
     onSelectPreset: (Int) -> Unit,
     onDimAlphaChange: (Float) -> Unit,
     onSetCountdown: (Int) -> Unit,
     onToggleDailyQuotes: (Boolean) -> Unit = {},
     onSelectQuoteCategory: (QuoteCategory) -> Unit = {},
-    onPreviewOverlay: () -> Unit,
+    onPreviewOverlay: (Int, Float, String) -> Unit,
+    onApplyProDraft: (Uri?, Boolean, Int, Float, Boolean, Boolean, String, Boolean, QuoteCategory) -> Unit,
+    onOpenPaywall: () -> Unit,
     onChallengeSuccess: (Context) -> Unit = {},
     onCancelChallenge: () -> Unit = {},
     onBack: () -> Unit
@@ -84,27 +72,63 @@ fun OverlaySettingsScreen(
     val r = FocusTheme.radii
     val sp = FocusTheme.spacing
 
-    var customMessageDraft by rememberSaveable(uiState.customBlockMessage) {
-        mutableStateOf(uiState.customBlockMessage)
-    }
-    var showCountdownDialog by rememberSaveable { mutableStateOf(false) }
-    var pendingCountdownIncrease by rememberSaveable { mutableStateOf<Int?>(null) }
+    var customMessageDraft by rememberSaveable(uiState.customBlockMessage) { mutableStateOf(uiState.customBlockMessage) }
+    var draftPresetId by rememberSaveable(uiState.overlayPresetId) { mutableIntStateOf(uiState.overlayPresetId) }
+    var draftDimAlpha by rememberSaveable(uiState.overlayDimAlpha) { mutableFloatStateOf(uiState.overlayDimAlpha) }
+    var draftQuotesEnabled by rememberSaveable(uiState.dailyQuotesEnabled) { mutableStateOf(uiState.dailyQuotesEnabled) }
+    var draftQuotesCategory by rememberSaveable(uiState.dailyQuotesCategory) { mutableStateOf(uiState.dailyQuotesCategory) }
+    var draftWallpaperUri by remember { mutableStateOf<Uri?>(null) }
+    var draftWallpaperRemoved by rememberSaveable { mutableStateOf(false) }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        if (uri != null) onPickWallpaper(uri)
+        if (uri != null) {
+            if (isPro) onPickWallpaper(uri)
+            else {
+                draftWallpaperUri = uri
+                draftWallpaperRemoved = false
+                onPreviewWallpaper(uri)
+            }
+        }
     }
+
+    val effectiveHasWallpaper = when {
+        isPro -> uiState.hasCustomWallpaper
+        draftWallpaperRemoved -> false
+        draftWallpaperUri != null -> true
+        else -> uiState.hasCustomWallpaper
+    }
+    val effectiveBitmap = when {
+        isPro -> wallpaperBitmap
+        draftWallpaperRemoved -> null
+        previewWallpaperBitmap != null -> previewWallpaperBitmap
+        else -> wallpaperBitmap
+    }
+    val effectivePresetId = if (isPro) uiState.overlayPresetId else draftPresetId
+    val effectiveDimAlpha = if (isPro) uiState.overlayDimAlpha else draftDimAlpha
+    val effectiveQuotesEnabled = if (isPro) uiState.dailyQuotesEnabled else draftQuotesEnabled
+    val effectiveQuotesCategory = if (isPro) uiState.dailyQuotesCategory else draftQuotesCategory
 
     val liveAppearance = OverlayAppearance(
         showMessage = uiState.showBlockMessage,
         showDetails = uiState.showBlockDetails,
         customMessage = customMessageDraft.takeIf { it.isNotBlank() },
-        wallpaperPath = uiState.overlayWallpaperPath.takeIf { it.isNotBlank() },
-        dimAlpha = uiState.overlayDimAlpha,
-        presetId = uiState.overlayPresetId,
-        dailyQuotesEnabled = uiState.dailyQuotesEnabled,
-        dailyQuotesCategory = uiState.dailyQuotesCategory
+        wallpaperPath = if (effectiveHasWallpaper) "preview" else null,
+        dimAlpha = effectiveDimAlpha,
+        presetId = effectivePresetId,
+        dailyQuotesEnabled = effectiveQuotesEnabled,
+        dailyQuotesCategory = effectiveQuotesCategory
+    )
+
+    val requiresProToSave = ProFeatureGatePolicy.requiresProToSaveOverlay(
+        isPro = isPro,
+        hasCustomWallpaper = effectiveHasWallpaper,
+        presetId = effectivePresetId,
+        dimAlpha = effectiveDimAlpha,
+        customMessage = customMessageDraft,
+        dailyQuotesEnabled = effectiveQuotesEnabled,
+        dailyQuotesCategory = effectiveQuotesCategory
     )
 
     SettingsSubPageScaffold(
@@ -121,35 +145,63 @@ fun OverlaySettingsScreen(
                 .padding(sp.lg),
             verticalArrangement = Arrangement.spacedBy(sp.lg)
         ) {
-            // (e) Live Preview at the top + "Preview on screen" button
+            if (!isPro) {
+                Surface(shape = RoundedCornerShape(r.tile), color = c.accentSoft, border = BorderStroke(1.dp, c.accentBorder), modifier = Modifier.fillMaxWidth()) {
+                    Text(text = stringResource(R.string.overlay_preview_mode_banner), color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(sp.sm)) {
-                OverlayLivePreview(
-                    appearance = liveAppearance,
-                    wallpaperBitmap = wallpaperBitmap,
-                    countdownSeconds = uiState.blockCountdownSeconds
-                )
-                Button(
-                    onClick = onPreviewOverlay,
-                    colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
-                    shape = RoundedCornerShape(r.tile),
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
-                ) {
-                    Icon(painter = painterResource(id = FgIcons.Visibility), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(text = stringResource(R.string.overlay_preview_on_screen_cta), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                OverlayLivePreview(appearance = liveAppearance, wallpaperBitmap = effectiveBitmap, countdownSeconds = uiState.blockCountdownSeconds)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(sp.sm)) {
+                    OutlinedButton(
+                        onClick = { onPreviewOverlay(effectivePresetId, effectiveDimAlpha, customMessageDraft) },
+                        shape = RoundedCornerShape(r.tile),
+                        border = BorderStroke(1.dp, c.borderStrong),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Icon(painter = painterResource(id = FgIcons.Visibility), contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(text = stringResource(R.string.overlay_preview_on_screen_cta), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
+                    Button(
+                        onClick = {
+                            if (requiresProToSave) onOpenPaywall() else {
+                                onApplyProDraft(draftWallpaperUri, draftWallpaperRemoved, effectivePresetId, effectiveDimAlpha, uiState.showBlockMessage, uiState.showBlockDetails, customMessageDraft, effectiveQuotesEnabled, effectiveQuotesCategory)
+                                draftWallpaperUri = null; draftWallpaperRemoved = false
+                                Toast.makeText(context, context.getString(R.string.overlay_saved_toast), Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
+                        shape = RoundedCornerShape(r.tile),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text(text = stringResource(if (requiresProToSave) R.string.overlay_save_apply_pro_cta else R.string.overlay_save_apply_cta), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
                 }
             }
 
-            // Daily Quotes & Affirmations
             OverlayDailyQuotesCard(
-                enabled = uiState.dailyQuotesEnabled,
-                selectedCategory = uiState.dailyQuotesCategory,
+                enabled = effectiveQuotesEnabled,
+                selectedCategory = effectiveQuotesCategory,
                 savedCount = uiState.savedQuoteIds.size,
-                onToggleEnabled = onToggleDailyQuotes,
-                onSelectCategory = onSelectQuoteCategory
+                isPro = isPro,
+                onToggleEnabled = { enabled ->
+                    if (isPro) onToggleDailyQuotes(enabled) else draftQuotesEnabled = enabled
+                },
+                onSelectCategory = { category ->
+                    if (isPro) {
+                        onSelectQuoteCategory(category)
+                    } else {
+                        draftQuotesCategory = category
+                        if (ProFeatureGatePolicy.requiresProForQuoteCategorySave(false, category, effectiveQuotesEnabled)) {
+                            onOpenPaywall()
+                        }
+                    }
+                }
             )
 
-            // (a) & (b) Message and Details toggles
             Column(modifier = Modifier.fillMaxWidth()) {
                 SettingsSectionHeader(title = stringResource(R.string.overlay_visibility_section))
                 SettingsGroupCard {
@@ -175,116 +227,46 @@ fun OverlaySettingsScreen(
                 }
             }
 
-            // (c) Custom Message Input
             OverlayMessageEditorCard(
                 draft = customMessageDraft,
                 savedMessage = uiState.customBlockMessage,
+                isPro = isPro,
                 onDraftChange = { customMessageDraft = it },
-                onSaveMessage = onSaveCustomMessage
+                onSaveMessage = { msg ->
+                    if (isPro || msg.isBlank()) onSaveCustomMessage(msg) else onOpenPaywall()
+                }
             )
 
-            // (d) Wallpaper Image + Presets + Dim Scrim
             OverlayWallpaperControlsCard(
-                hasCustomWallpaper = uiState.hasCustomWallpaper,
-                presetId = uiState.overlayPresetId,
-                dimAlpha = uiState.overlayDimAlpha,
+                hasCustomWallpaper = effectiveHasWallpaper,
+                presetId = effectivePresetId,
+                dimAlpha = effectiveDimAlpha,
                 wallpaperError = wallpaperError,
                 onDismissError = onDismissWallpaperError,
                 onPickImage = {
-                    galleryLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
+                    galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
-                onRemoveImage = onRemoveWallpaper,
-                onSelectPreset = onSelectPreset,
-                onDimAlphaChange = onDimAlphaChange
+                onRemoveImage = {
+                    if (isPro) onRemoveWallpaper()
+                    else {
+                        draftWallpaperUri = null
+                        draftWallpaperRemoved = true
+                        onClearPreviewWallpaper()
+                    }
+                },
+                onSelectPreset = { id -> if (isPro) onSelectPreset(id) else draftPresetId = id },
+                onDimAlphaChange = { alpha -> if (isPro) onDimAlphaChange(alpha) else draftDimAlpha = alpha }
             )
 
-            // Countdown Timing
-            Surface(
-                shape = RoundedCornerShape(r.card),
-                color = c.surface1,
-                border = BorderStroke(1.dp, c.borderSubtle),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        if (uiState.isLowerCountdownPending) {
-                            onSetCountdown((uiState.blockCountdownSeconds - 1).coerceAtLeast(1))
-                        } else {
-                            showCountdownDialog = true
-                        }
-                    }
-            ) {
-                Row(
-                    modifier = Modifier.padding(sp.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(sp.sm),
-                            verticalArrangement = Arrangement.spacedBy(sp.xxs)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.overlay_countdown_title),
-                                color = c.textPrimary,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.align(Alignment.CenterVertically)
-                            )
-                            if (uiState.isLowerCountdownPending) {
-                                PendingRequestedBadge(
-                                    onClick = { onSetCountdown((uiState.blockCountdownSeconds - 1).coerceAtLeast(1)) },
-                                    modifier = Modifier.align(Alignment.CenterVertically)
-                                )
-                            }
-                        }
-                        Text(
-                            text = stringResource(R.string.overlay_countdown_value, uiState.blockCountdownSeconds),
-                            color = c.textSecondary,
-                            fontSize = 12.5.sp
-                        )
-                    }
-                    Icon(
-                        painter = painterResource(id = FgIcons.ChevronRight),
-                        contentDescription = null,
-                        tint = c.textMuted,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            OverlayCountdownSection(
+                blockCountdownSeconds = uiState.blockCountdownSeconds,
+                isLowerCountdownPending = uiState.isLowerCountdownPending,
+                isChallengeActive = uiState.isChallengeActive,
+                onSetCountdown = onSetCountdown
+            )
 
             Spacer(Modifier.height(sp.lg))
         }
-    }
-
-    if (showCountdownDialog) {
-        OverlayCountdownDialog(
-            currentSeconds = uiState.blockCountdownSeconds,
-            onSelectCountdown = { sec ->
-                if (sec > uiState.blockCountdownSeconds) {
-                    pendingCountdownIncrease = sec
-                } else {
-                    onSetCountdown(sec)
-                    showCountdownDialog = false
-                }
-            },
-            onDismiss = { showCountdownDialog = false }
-        )
-    }
-
-    pendingCountdownIncrease?.let { targetSec ->
-        OverlayCountdownIncreaseWarningDialog(
-            currentSeconds = uiState.blockCountdownSeconds,
-            targetSeconds = targetSec,
-            isChallengeActive = uiState.isChallengeActive,
-            onConfirm = {
-                onSetCountdown(targetSec)
-                pendingCountdownIncrease = null
-                showCountdownDialog = false
-            },
-            onDismiss = { pendingCountdownIncrease = null }
-        )
     }
 
     uiState.activeChallenge?.let { challenge ->

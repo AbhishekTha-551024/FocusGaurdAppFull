@@ -5,9 +5,12 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import com.focusguard.app.BuildConfig
+import com.focusguard.app.core.common.constants.Timings
 import com.focusguard.app.core.database.entity.EventType
 import com.focusguard.app.core.datastore.DirectBootStorage
+import com.focusguard.app.domain.policy.AccessibilityDisablePolicy
 import com.focusguard.app.service.FocusGuardAccessibilityService
+import com.focusguard.app.service.utils.ClassNameMatchers
 import com.focusguard.app.service.utils.OemScanWindowPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -106,6 +109,12 @@ internal class AccessibilityServiceLifecycle(
             } catch (_: Throwable) {
                 null
             }
+        }
+        val isSettingsOrBlankFg = foregroundPackage.isNullOrBlank() ||
+            ClassNameMatchers.isSettingsOrA11yPackage(foregroundPackage)
+        if (AccessibilityDisablePolicy.shouldArmPostEnableSettle(isSettingsOrBlankFg, isUnexpectedRestart)) {
+            runtime.timestamps.enableSettleUntilElapsed = now + Timings.POST_ENABLE_SETTLE_WINDOW_MS
+            Log.i(TAG, "onServiceConnected: post-enable detail settle window armed (+${Timings.POST_ENABLE_SETTLE_WINDOW_MS}ms)")
         }
         if (OemScanWindowPolicy.shouldArmOnConnect(foregroundPackage, isUnexpectedRestart)) {
             val windowMs = com.focusguard.app.core.common.constants.Timings.POST_CONNECT_OEM_SCAN_WINDOW_MS

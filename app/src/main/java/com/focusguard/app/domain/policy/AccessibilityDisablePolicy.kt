@@ -24,15 +24,36 @@ object AccessibilityDisablePolicy {
         isFocusGuardAccessibilityEnabled: Boolean,
         isFocusGuardServiceDetailScreen: Boolean,
         isAuthorizedTeardown: Boolean,
-        isWithinOnboardingOrActivationGrace: Boolean
+        isWithinOnboardingOrActivationGrace: Boolean,
+        isWithinEnableSettleWindow: Boolean = false
     ): AccessibilityDisableDecision {
         // User must ALWAYS be able to open the detail screen when Accessibility is OFF (setup/re-enable).
         if (!isFocusGuardAccessibilityEnabled) return AccessibilityDisableDecision.Allow
         if (!isFocusGuardServiceDetailScreen) return AccessibilityDisableDecision.Allow
         if (isAuthorizedTeardown) return AccessibilityDisableDecision.Allow
         if (isWithinOnboardingOrActivationGrace) return AccessibilityDisableDecision.Allow
+        if (isWithinEnableSettleWindow) return AccessibilityDisableDecision.Allow
         if (!isProtectionEnabled || isTimedLockExpired) return AccessibilityDisableDecision.Allow
         return AccessibilityDisableDecision.Block(REASON_ACCESSIBILITY_PROTECTED)
+    }
+
+    /** True only on a fresh OFF->ON connect over Settings/blank foreground (never on OEM restart). */
+    fun shouldArmPostEnableSettle(
+        isSettingsOrBlankForeground: Boolean,
+        isUnexpectedRestart: Boolean
+    ): Boolean = !isUnexpectedRestart && isSettingsOrBlankForeground
+
+    /**
+     * Clears the post-enable settle window once navigation leaves Settings cleanly (ignoring
+     * SystemUI/Android transient overlays while the confirmation dialog dismisses).
+     */
+    fun shouldClearPostEnableSettleOnPackage(
+        packageName: String,
+        isSettingsOrA11yPackage: Boolean
+    ): Boolean {
+        if (isSettingsOrA11yPackage) return false
+        val lower = packageName.trim().lowercase()
+        return lower.isNotEmpty() && lower != "com.android.systemui" && lower != "android"
     }
 
     /** Prevents rapid duplicate interceptions while Settings transitions back to Home. */

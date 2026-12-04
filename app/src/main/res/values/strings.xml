@@ -567,4 +567,36 @@
     <string name="overlay_quote_saved">Saved</string>
     <string name="overlay_quote_preview_sample">Starve your distractions. Feed your focus.</string>
     <string name="cloud_restore_summary">Restored %1$d blocked apps and %2$d keywords from cloud backup</string>
+
+    <!-- FocusGuard Pro & Paywall -->
+    <string name="paywall_badge">FOCUSGUARD PRO</string>
+    <string name="paywall_title">Unlock Full Focus Control</string>
+    <string name="paywall_subtitle">Customize your block shield, save inspiring daily quotes, and reinforce your commitment.</string>
+    <string name="paywall_benefit_overlay_title">Custom Overlay Photo, Video &amp; Sound</string>
+    <string name="paywall_benefit_overlay_desc">Personalize your block screen with wallpapers, themes, calming sound, and custom messages.</string>
+    <string name="paywall_benefit_quotes_title">Daily Quotes &amp; Bookmarks</string>
+    <string name="paywall_benefit_quotes_desc">Unlock all quote categories and build your personal Saved affirmations collection.</string>
+    <string name="paywall_benefit_lock_title">Strict Uninstall Lock</string>
+    <string name="paywall_benefit_lock_desc">Reinforce tamper-proof timed locks that keep protections active across reboots.</string>
+    <string name="paywall_cta_continue">Continue</string>
+    <string name="paywall_cta_start_trial">Start Free Trial &amp; Continue</string>
+    <string name="paywall_restore_purchase">Restore Purchase</string>
+    <string name="paywall_legal_note">Cancel anytime in Google Play. Subscription renews automatically unless cancelled before renewal.</string>
+    <string name="paywall_pro_unlocked_title">FocusGuard Pro is Active</string>
+    <string name="paywall_pro_unlocked_cta">Done</string>
+    <string name="paywall_debug_section">QA Debug Override</string>
+    <string name="paywall_debug_sdk">SDK</string>
+    <string name="paywall_debug_free">Force Free</string>
+    <string name="paywall_debug_pro">Force Pro</string>
+
+    <!-- Settings Pro Banner & Try Before You Buy -->
+    <string name="settings_pro_banner_title">Upgrade to FocusGuard Pro</string>
+    <string name="settings_pro_banner_subtitle">Unlock custom overlays, all Daily Quotes &amp; Saved bookmarks</string>
+    <string name="settings_pro_active_title">FocusGuard Pro Active</string>
+    <string name="settings_pro_active_subtitle">All custom overlay themes, quotes, and protections unlocked</string>
+    <string name="settings_pro_badge">PRO</string>
+    <string name="overlay_preview_mode_banner">Preview Mode · Try any style here, unlock Pro to save &amp; apply</string>
+    <string name="overlay_save_apply_cta">Save &amp; Apply</string>
+    <string name="overlay_save_apply_pro_cta">Save &amp; Apply (Pro)</string>
+    <string name="overlay_saved_toast">Overlay settings saved</string>
 </resources>

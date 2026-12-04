@@ -5,12 +5,14 @@ param(
     [int]$SettingsTabX = 900,
     [int]$SettingsTabY = 2200,
     [int]$PickerX = 540,
-    [int]$PickerY = 700
+    [int]$PickerY = 700,
+    [string]$Package = ""
 )
 
 $ErrorActionPreference = "Continue"
-$packageName = "com.focusguard.app"
-$component = "$packageName/.ui.onboarding.OnboardingActivity"
+. (Join-Path $PSScriptRoot "Resolve-Package.ps1")
+$packageName = Resolve-FocusGuardPackage -Package $Package -DeviceId $DeviceId
+$component = "$packageName/com.focusguard.app.ui.onboarding.OnboardingActivity"
 $serviceName = "$packageName/com.focusguard.app.service.FocusGuardAccessibilityService"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $rows = [System.Collections.Generic.List[object]]::new()

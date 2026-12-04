@@ -1,5 +1,6 @@
 package com.focusguard.app.feature.settings.application
 
+import android.graphics.Bitmap
 import android.net.Uri
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.domain.model.BlockReason
@@ -7,6 +8,9 @@ import com.focusguard.app.domain.model.QuoteCategory
 import com.focusguard.app.overlay.manager.BlockOverlayManager
 import com.focusguard.app.overlay.manager.BlockOverlayRequest
 import com.focusguard.app.overlay.wallpaper.OverlayWallpaperManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,6 +22,42 @@ class SettingsOverlayUseCase @Inject constructor(
 ) {
     val wallpaperSnapshot = wallpaperManager.wallpaperSnapshot
     val wallpaperError = wallpaperManager.lastError
+    private val _previewWallpaper = MutableStateFlow<Bitmap?>(null)
+    val previewWallpaper: StateFlow<Bitmap?> = _previewWallpaper.asStateFlow()
+
+    suspend fun loadPreviewWallpaper(uri: Uri) {
+        _previewWallpaper.value = wallpaperManager.decodePreviewFromUri(uri)
+    }
+
+    fun clearPreviewWallpaper() {
+        _previewWallpaper.value = null
+    }
+
+    suspend fun applyOverlayDraft(
+        wallpaperUri: Uri?,
+        removeWallpaper: Boolean,
+        presetId: Int,
+        dimAlpha: Float,
+        showMessage: Boolean,
+        showDetails: Boolean,
+        customMessage: String,
+        dailyQuotesEnabled: Boolean,
+        dailyQuotesCategory: QuoteCategory
+    ) {
+        if (removeWallpaper) {
+            clearWallpaper()
+        } else if (wallpaperUri != null) {
+            saveWallpaper(wallpaperUri)
+        }
+        clearPreviewWallpaper()
+        setPreset(presetId)
+        setDimAlpha(dimAlpha)
+        setShowBlockMessage(showMessage)
+        setShowBlockDetails(showDetails)
+        setCustomBlockMessage(customMessage)
+        setDailyQuotesEnabled(dailyQuotesEnabled)
+        setDailyQuotesCategory(dailyQuotesCategory)
+    }
 
     fun clearWallpaperError() = wallpaperManager.clearError()
 

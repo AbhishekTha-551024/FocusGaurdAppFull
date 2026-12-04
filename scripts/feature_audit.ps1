@@ -2,11 +2,13 @@ param(
     [string]$DeviceId = "",
     [ValidateRange(1, 100)][int]$Runs = 5,
     [switch]$Full,
-    [string]$AppBlockPackage = "com.zupee.free"
+    [string]$AppBlockPackage = "com.zupee.free",
+    [string]$Package = ""
 )
 
 $ErrorActionPreference = "Continue"
-$packageName = "com.focusguard.app"
+. (Join-Path $PSScriptRoot "Resolve-Package.ps1")
+$packageName = Resolve-FocusGuardPackage -Package $Package -DeviceId $DeviceId
 $reelsRuns = if ($Full) { 20 } else { $Runs }
 $appBlockRuns = if ($Full) { 20 } else { $Runs }
 $supportedBrowsers = if ($Full) { @("com.android.chrome", "com.brave.browser") } else { @("com.android.chrome") }
@@ -49,7 +51,7 @@ function Go-Home {
 function Wait-OverlayClear {
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
         $overlay = Invoke-Adb @("shell", "dumpsys", "window", "windows") |
-            Select-String -Pattern "com\.focusguard\.app.*type=2032|FocusGuardOverlay"
+            Select-String -Pattern "$([regex]::Escape($packageName)).*type=2032|FocusGuardOverlay"
         if (-not $overlay) { return }
         Invoke-Adb @("shell", "input", "keyevent", "KEYCODE_BACK") | Out-Null
         Start-Sleep -Milliseconds 350

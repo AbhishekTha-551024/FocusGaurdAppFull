@@ -18,5 +18,6 @@ class GuardTimestamps {
     @JvmField var lastAdminTamperLogTimestamp: Long = 0L
     @JvmField var lastMultiWindowPeerScanTimestamp: Long = 0L
     @JvmField var lastSecurityTamperElapsed: Long = -1L
+    @JvmField var enableSettleUntilElapsed: Long = 0L
 }
 

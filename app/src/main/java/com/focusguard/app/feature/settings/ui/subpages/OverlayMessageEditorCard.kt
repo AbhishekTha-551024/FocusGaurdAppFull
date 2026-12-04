@@ -38,6 +38,7 @@ import com.focusguard.app.domain.policy.OverlayMessagePolicy
 fun OverlayMessageEditorCard(
     draft: String,
     savedMessage: String,
+    isPro: Boolean = true,
     onDraftChange: (String) -> Unit,
     onSaveMessage: (String) -> Unit
 ) {
@@ -149,7 +150,7 @@ fun OverlayMessageEditorCard(
                     SuggestionChip(
                         onClick = {
                             onDraftChange(chipText)
-                            onSaveMessage(chipText)
+                            if (isPro) onSaveMessage(chipText)
                         },
                         label = {
                             Text(
@@ -178,7 +179,10 @@ fun OverlayMessageEditorCard(
                         .height(48.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.overlay_save_message_cta),
+                        text = stringResource(
+                            if (!isPro && draft.isNotBlank()) R.string.overlay_save_apply_pro_cta
+                            else R.string.overlay_save_message_cta
+                        ),
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold
                     )

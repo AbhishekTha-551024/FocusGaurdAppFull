@@ -2,11 +2,13 @@ param(
     [string]$DeviceId = "",
     [ValidateRange(1, 100)][int]$Runs = 5,
     [switch]$Full,
-    [switch]$OnlyNeighbors
+    [switch]$OnlyNeighbors,
+    [string]$Package = ""
 )
 
 $ErrorActionPreference = "Continue"
-$packageName = "com.focusguard.app"
+. (Join-Path $PSScriptRoot "Resolve-Package.ps1")
+$packageName = Resolve-FocusGuardPackage -Package $Package -DeviceId $DeviceId
 $serviceName = "$packageName/com.focusguard.app.service.FocusGuardAccessibilityService"
 $launcherRuns = if ($Full) { 20 } else { $Runs }
 $neighborRuns = if ($OnlyNeighbors) { 5 } elseif ($Full) { 10 } else { [Math]::Min(3, $Runs) }
@@ -62,7 +64,7 @@ function Go-Page3 {
 function Wait-OverlayClear {
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
         $overlay = Invoke-Adb @("shell", "dumpsys", "window", "windows") |
-            Select-String -Pattern "com\.focusguard\.app.*type=2032|FocusGuardOverlay"
+            Select-String -Pattern "$([regex]::Escape($packageName)).*type=2032|FocusGuardOverlay"
         if (-not $overlay) { return }
         Invoke-Adb @("shell", "input", "keyevent", "KEYCODE_BACK") | Out-Null
         Start-Sleep -Milliseconds 350

@@ -16,7 +16,8 @@ class ShouldBlockAccessibilityDetailAccessUseCase @Inject constructor(
         isFocusGuardAccessibilityEnabled: Boolean,
         isFocusGuardServiceDetailScreen: Boolean,
         isAuthorizedTeardown: Boolean,
-        isWithinOnboardingOrActivationGrace: Boolean
+        isWithinOnboardingOrActivationGrace: Boolean,
+        isWithinEnableSettleWindow: Boolean = false
     ): AccessibilityDisableDecision {
         val snapshot = stateProvider.currentUninstallProtectionState()
         return AccessibilityDisablePolicy.evaluate(
@@ -25,7 +26,8 @@ class ShouldBlockAccessibilityDetailAccessUseCase @Inject constructor(
             isFocusGuardAccessibilityEnabled = isFocusGuardAccessibilityEnabled,
             isFocusGuardServiceDetailScreen = isFocusGuardServiceDetailScreen,
             isAuthorizedTeardown = isAuthorizedTeardown,
-            isWithinOnboardingOrActivationGrace = isWithinOnboardingOrActivationGrace
+            isWithinOnboardingOrActivationGrace = isWithinOnboardingOrActivationGrace,
+            isWithinEnableSettleWindow = isWithinEnableSettleWindow
         )
     }
 }

@@ -86,6 +86,9 @@ object Timings {
      */
     const val POST_CONNECT_OEM_SCAN_WINDOW_MS = 1_500L
 
+    /** Settle window after an OFF->ON Accessibility connect so the enable dialog closes cleanly. */
+    const val POST_ENABLE_SETTLE_WINDOW_MS = 6_000L
+
     /** Accessibility state observer health check cooldown — the window the observer arms. */
     const val A11Y_OBSERVER_COOLDOWN_MS = OEM_SCAN_SUPPRESS_WINDOW_MS
 

@@ -67,6 +67,7 @@ fun MainShellContent(
     onNavigateToFocus: () -> Unit,
     onNavigateToOemGuidance: () -> Unit,
     onNavigateToTab: (Int, Int) -> Unit,
+    onOpenPaywall: () -> Unit,
     onRequireSignIn: (String, () -> Unit) -> Unit
 ) {
     val reducedMotion = rememberReducedMotion()
@@ -104,6 +105,7 @@ fun MainShellContent(
                 subPage = subPage,
                 settingsViewModel = settingsViewModel,
                 appearanceViewModel = appearanceViewModel,
+                onOpenPaywall = onOpenPaywall,
                 onBack = { onSetActiveSettingsSubPage(null) }
             )
         } else {
@@ -147,6 +149,7 @@ fun MainShellContent(
                             coroutineScope.launch { mainPagerState.scrollToPage(MainTab.SETTINGS.ordinal) }
                         },
                         onOpenSettingsSubPage = { page -> onSetActiveSettingsSubPage(page) },
+                        onOpenPaywall = onOpenPaywall,
                         onRequireSignIn = onRequireSignIn
                     )
                 }

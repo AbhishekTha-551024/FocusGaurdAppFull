@@ -14,6 +14,32 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "FG:Installer"
+private const val PLAY_STORE_PACKAGE = "com.android.vending"
+
+internal object PlayStoreUninstallPromptPolicy {
+    private val CONFIRM_PHRASES = listOf(
+        "uninstall this app",
+        "do you want to uninstall",
+        "uninstall focusguard",
+        "are you sure you want to uninstall"
+    )
+
+    fun isFocusGuardUninstallPrompt(
+        screenText: String,
+        clickedText: String,
+        isClickEvent: Boolean
+    ): Boolean {
+        val lowerScreen = screenText.lowercase()
+        val lowerClicked = clickedText.lowercase()
+        val targetsFocusGuard = SafeNodeUtils.hasText(lowerScreen, "focusguard", "com.focusguard.app") ||
+            SafeNodeUtils.hasText(lowerClicked, "focusguard", "com.focusguard.app")
+        if (!targetsFocusGuard) return false
+
+        val hasConfirmPrompt = CONFIRM_PHRASES.any { lowerScreen.contains(it) }
+        val clickedUninstall = isClickEvent && lowerClicked.contains("uninstall")
+        return hasConfirmPrompt || clickedUninstall
+    }
+}
 
 /**
  * PackageInstallerHandler
@@ -76,6 +102,41 @@ class PackageInstallerHandler @Inject constructor(
         }
 
         return false
+    }
+
+    fun processPlayStoreEvent(
+        rootNode: AccessibilityNodeInfo?,
+        e: AccessibilityEvent,
+        pkg: String,
+        isDeviceAdminActive: Boolean,
+        onTamperTriggered: (reason: BlockReason, customToastMessage: String?) -> Unit
+    ): Boolean {
+        if (pkg != PLAY_STORE_PACKAGE) return false
+        val policyCheck = shouldBlockUninstallAttemptUseCase(
+            isDeviceAdminActive = isDeviceAdminActive,
+            isAppInfoOrUninstallScreen = true
+        )
+        if (policyCheck !is UninstallAttemptDecision.Block) return false
+
+        val screenText = SafeNodeUtils.extractScreenTextFast(rootNode)
+        val clickedText = buildString {
+            append(e.text.joinToString(" "))
+            append(' ')
+            append(e.contentDescription ?: "")
+        }
+        val isPrompt = PlayStoreUninstallPromptPolicy.isFocusGuardUninstallPrompt(
+            screenText = screenText,
+            clickedText = clickedText,
+            isClickEvent = e.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED
+        )
+        if (!isPrompt) return false
+
+        Log.w(TAG, "BLOCKING Play Store uninstall prompt targeting FocusGuard")
+        onTamperTriggered(
+            BlockReason.UninstallProtection.UninstallDialog(sourceApp = TriggerAppInfo(pkg, "Google Play Store")),
+            null
+        )
+        return true
     }
 
     /**

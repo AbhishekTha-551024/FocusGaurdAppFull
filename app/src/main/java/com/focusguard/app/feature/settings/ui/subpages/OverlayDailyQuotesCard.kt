@@ -38,6 +38,7 @@ import com.focusguard.app.R
 import com.focusguard.app.core.designsystem.icons.FgIcons
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.domain.model.QuoteCategory
+import com.focusguard.app.domain.policy.ProFeatureGatePolicy
 import com.focusguard.app.feature.settings.ui.components.SettingsGroupCard
 import com.focusguard.app.feature.settings.ui.components.SettingsGroupDivider
 import com.focusguard.app.feature.settings.ui.components.SettingsSectionHeader
@@ -49,6 +50,7 @@ fun OverlayDailyQuotesCard(
     enabled: Boolean,
     selectedCategory: QuoteCategory,
     savedCount: Int,
+    isPro: Boolean = true,
     onToggleEnabled: (Boolean) -> Unit,
     onSelectCategory: (QuoteCategory) -> Unit
 ) {
@@ -172,8 +174,23 @@ fun OverlayDailyQuotesCard(
                                             fontSize = 13.5.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
                                         )
+                                        if (!isPro && ProFeatureGatePolicy.isQuoteCategoryPro(category)) {
+                                            Surface(
+                                                shape = RoundedCornerShape(r.pill),
+                                                color = if (isSelected) c.onAccent.copy(alpha = 0.2f) else c.accentSoft
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.settings_pro_badge),
+                                                    color = if (isSelected) c.onAccent else c.accent,
+                                                    fontSize = 9.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }

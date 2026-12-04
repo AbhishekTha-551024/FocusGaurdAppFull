@@ -115,6 +115,7 @@ internal class ActiveWindowSweep(
         val isOnboardingDone = runtime.deps.rulesSnapshotHolder.current.isOnboardingComplete ||
             runtime.deps.repository.isFastOnboardingComplete()
         var tampered = false
+        val nowRealtime = SystemClock.elapsedRealtime()
         runtime.deps.settingsEventHandler.processSettingsEvent(
             service = service,
             rootNode = root,
@@ -123,13 +124,15 @@ internal class ActiveWindowSweep(
             className = className,
             protectionWanted = protectionWanted,
             isDeviceAdminCurrentlyActive = isDeviceAdminActive,
-            nowRealtime = SystemClock.elapsedRealtime(),
+            nowRealtime = nowRealtime,
             getCachedAppLabel = { service.cachedAppLabel(it) },
             onHandleSecurityTamper = { reason, toastMsg ->
                 tampered = true
                 service.handleSecurityTamper(reason, toastMsg)
             },
-            isOnboardingComplete = isOnboardingDone
+            isOnboardingComplete = isOnboardingDone,
+            isWithinEnableSettleWindow = nowRealtime < runtime.timestamps.enableSettleUntilElapsed,
+            onClearEnableSettleWindow = { runtime.timestamps.enableSettleUntilElapsed = 0L }
         )
         return tampered
     }

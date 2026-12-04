@@ -327,11 +327,35 @@ object OemCompatibility {
         val deviceBadge = deviceLabel.uppercase()
         val specialOem = hasResolvableOemScreen || hasInstalledOemPowerManager
 
-        val autostartSteps = listOf(
-            "1. Open Background / App Settings below.",
-            "2. Set Battery usage to 'Unrestricted' (or disable battery optimization).",
-            "3. Allow background activity or autostart if your device shows that option."
-        )
+        val autostartSteps = when (family) {
+            OemFamily.VIVO -> listOf(
+                "1. Open iManager -> App Management -> Autostart -> Turn ON for FocusGuard.",
+                "2. Set Battery -> Unrestricted (enable High background power consumption).",
+                "3. Open App Info -> 3-dot menu (top-right) -> Allow restricted settings (if shown)."
+            )
+            OemFamily.XIAOMI -> listOf(
+                "1. Open Autostart / Security -> Turn Autostart ON for FocusGuard.",
+                "2. Set Battery Saver -> No restrictions."
+            )
+            OemFamily.OPPO_REALME,
+            OemFamily.ONEPLUS -> listOf(
+                "1. Enable Auto-launch -> ON for FocusGuard.",
+                "2. Enable Allow background activity in Battery usage."
+            )
+            OemFamily.SAMSUNG -> listOf(
+                "1. Set Battery -> Unrestricted for FocusGuard.",
+                "2. Add FocusGuard to Never sleeping apps (Device Care -> Battery -> Background usage limits)."
+            )
+            OemFamily.HUAWEI_HONOR -> listOf(
+                "1. Open App Launch / Startup Manager -> Manage manually.",
+                "2. Enable Auto-launch, Secondary launch, and Run in background."
+            )
+            OemFamily.GENERIC -> listOf(
+                "1. Open Background / App Settings below.",
+                "2. Set Battery usage to 'Unrestricted' (or disable battery optimization).",
+                "3. Allow background activity or autostart if your device shows that option."
+            )
+        }
 
         return OemGuidanceProfile(
             family = family,

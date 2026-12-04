@@ -167,4 +167,52 @@ class AccessibilityServiceScreenMatcherTest {
         )
         assertFalse(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
     }
+
+    @Test
+    fun explicitNonDetailExit_ignoresAllowDialogAndTransientFrames_butDetectsListAndAppInfo() {
+        val allowDialogClosing = AccessibilityScreenSnapshot(
+            packageName = "com.android.settings",
+            className = "android.app.Dialog",
+            headerTexts = emptyList(),
+            switchNodes = emptyList(),
+            fullScreenText = "focusguard screen protection is requesting to monitor and control device allow uninstall disable"
+        )
+        assertFalse(AccessibilityServiceScreenMatcher.isExplicitNonDetailSettingsScreen(allowDialogClosing))
+
+        val blankTransitionFrame = AccessibilityScreenSnapshot(
+            packageName = "com.android.settings",
+            className = "android.widget.FrameLayout",
+            headerTexts = emptyList(),
+            switchNodes = emptyList(),
+            fullScreenText = ""
+        )
+        assertFalse(AccessibilityServiceScreenMatcher.isExplicitNonDetailSettingsScreen(blankTransitionFrame))
+
+        val detailScreen = AccessibilityScreenSnapshot(
+            packageName = "com.android.settings",
+            className = "com.android.settings.SubSettings",
+            headerTexts = listOf("FocusGuard Screen Protection"),
+            switchNodes = listOf(AccessibilitySwitchSnapshot(title = "FocusGuard Screen Protection", checked = true)),
+            fullScreenText = "focusguard screen protection use focusguard screen protection shortcut"
+        )
+        assertFalse(AccessibilityServiceScreenMatcher.isExplicitNonDetailSettingsScreen(detailScreen))
+
+        val listScreen = AccessibilityScreenSnapshot(
+            packageName = "com.android.settings",
+            className = "com.android.settings.Settings\$AccessibilitySettingsActivity",
+            headerTexts = listOf("Accessibility"),
+            switchNodes = emptyList(),
+            fullScreenText = "accessibility downloaded apps focusguard screen protection on"
+        )
+        assertTrue(AccessibilityServiceScreenMatcher.isExplicitNonDetailSettingsScreen(listScreen))
+
+        val appInfoScreen = AccessibilityScreenSnapshot(
+            packageName = "com.android.settings",
+            className = "com.android.settings.applications.InstalledAppDetailsTop",
+            headerTexts = listOf("App info", "FocusGuard"),
+            switchNodes = emptyList(),
+            fullScreenText = "app info focusguard open uninstall force stop storage battery usage"
+        )
+        assertTrue(AccessibilityServiceScreenMatcher.isExplicitNonDetailSettingsScreen(appInfoScreen))
+    }
 }

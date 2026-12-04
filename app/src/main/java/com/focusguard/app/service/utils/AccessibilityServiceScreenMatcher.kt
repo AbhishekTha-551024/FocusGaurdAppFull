@@ -121,6 +121,21 @@ object AccessibilityServiceScreenMatcher {
         "aktifkan"
     )
 
+    fun isExplicitNonDetailSettingsScreen(
+        snapshot: AccessibilityScreenSnapshot,
+        serviceLabels: List<String> = DEFAULT_SERVICE_LABELS
+    ): Boolean {
+        if (!PackageClassifier.isSettingsPackage(snapshot.packageName.lowercase())) return false
+        if (isFocusGuardServiceDetailScreen(snapshot, serviceLabels)) return false
+        if (snapshot.isSearchScreen) return true
+        val cls = snapshot.className
+        val hasDetailClassHint = DETAIL_CLASS_HINTS.any { cls.contains(it, ignoreCase = true) }
+        val lowerFull = snapshot.fullScreenText.lowercase()
+        if (isListOrAppInfoScreen(cls, lowerFull, hasDetailClassHint)) return true
+        val normalizedLabels = serviceLabels.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        return !hasDetailClassHint && countOtherAppSwitches(snapshot, normalizedLabels) >= 2
+    }
+
     fun isFocusGuardServiceDetailScreen(
         snapshot: AccessibilityScreenSnapshot,
         serviceLabels: List<String> = DEFAULT_SERVICE_LABELS
@@ -129,39 +144,17 @@ object AccessibilityServiceScreenMatcher {
         if (snapshot.isSearchScreen) return false
 
         val cls = snapshot.className
-        // Explicit list activity class check (unless it is a ToggleAccessibility* detail fragment)
         val hasDetailClassHint = DETAIL_CLASS_HINTS.any { cls.contains(it, ignoreCase = true) }
-        if (!hasDetailClassHint && LIST_CLASS_INDICATORS.any { cls.equals(it, ignoreCase = true) || cls.endsWith(".$it", ignoreCase = true) }) {
-            return false
-        }
-
         val lowerFull = snapshot.fullScreenText.lowercase()
         val combinedHeaders = snapshot.headerTexts.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
 
         // Never hijack App Info (Guard 4.3 owns App Info destructive buttons).
-        // Checking the primary/first header allows an "App info" shortcut row at the bottom of
-        // an Accessibility service detail page (as seen on Vivo FuntouchOS/OriginOS) to pass.
-        if (APP_INFO_EXCLUSIONS.any { lowerFull.contains(it) }) return false
         val primaryHeader = combinedHeaders.firstOrNull()
         if (primaryHeader == "app info" || primaryHeader == "ऐप जानकारी") return false
-
-        // Never match the Accessibility list page (even if FocusGuard is one of the rows).
-        if (LIST_PAGE_EXCLUSIONS.any { lowerFull.contains(it) }) return false
+        if (isListOrAppInfoScreen(cls, lowerFull, hasDetailClassHint)) return false
 
         val normalizedLabels = serviceLabels.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
-
-        // Multi-app settings lists (e.g., OEM Device Admin, Notification Access, Special App Access)
-        // contain toggle rows for multiple unrelated apps; an Accessibility detail screen never has
-        // 2+ unrelated named app switches.
-        val otherAppSwitches = snapshot.switchNodes.count { sw ->
-            val t = sw.title.trim().lowercase()
-            t.isNotEmpty() &&
-                normalizedLabels.none { label -> t.contains(label) } &&
-                !t.contains("use service") &&
-                !t.contains("shortcut") &&
-                t !in setOf("on", "off", "enable", "enabled")
-        }
-        if (!hasDetailClassHint && otherAppSwitches >= 2) return false
+        if (!hasDetailClassHint && countOtherAppSwitches(snapshot, normalizedLabels) >= 2) return false
 
         // Page must explicitly identify FocusGuard (header/toolbar, switch row title, or "Use <FocusGuard>" text).
         val headerMatchesFocusGuard = combinedHeaders.any { header ->
@@ -187,5 +180,32 @@ object AccessibilityServiceScreenMatcher {
         return (hasToggleSwitch && (headerMatchesFocusGuard || hasDetailContext || hasDetailClassHint)) ||
             (headerMatchesFocusGuard && hasDetailContext) ||
             (hasDetailClassHint && usePhraseMatchesFocusGuard)
+    }
+
+    private fun isListOrAppInfoScreen(
+        cls: String,
+        lowerFull: String,
+        hasDetailClassHint: Boolean
+    ): Boolean {
+        if (!hasDetailClassHint && LIST_CLASS_INDICATORS.any {
+                cls.equals(it, ignoreCase = true) || cls.endsWith(".$it", ignoreCase = true)
+            }
+        ) {
+            return true
+        }
+        return APP_INFO_EXCLUSIONS.any { lowerFull.contains(it) } ||
+            LIST_PAGE_EXCLUSIONS.any { lowerFull.contains(it) }
+    }
+
+    private fun countOtherAppSwitches(
+        snapshot: AccessibilityScreenSnapshot,
+        normalizedLabels: List<String>
+    ): Int = snapshot.switchNodes.count { sw ->
+        val t = sw.title.trim().lowercase()
+        t.isNotEmpty() &&
+            normalizedLabels.none { label -> t.contains(label) } &&
+            !t.contains("use service") &&
+            !t.contains("shortcut") &&
+            t !in setOf("on", "off", "enable", "enabled")
     }
 }

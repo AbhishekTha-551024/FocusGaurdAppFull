@@ -26,6 +26,10 @@
 # DataStore
 -keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { *; }
 
+# Credential Manager & Google Identity (prevent R8 stripping in release builds)
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+
 # Release logging: strip verbose, debug, and info logs
 -assumenosideeffects class android.util.Log {
     public static int v(...);

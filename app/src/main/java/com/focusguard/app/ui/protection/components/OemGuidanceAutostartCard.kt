@@ -59,7 +59,7 @@ fun OemGuidanceAutostartCard(
                 }
                 Text(
                     text = if (profile.hasResolvableOemScreen) {
-                        "Step 2: Enable Autostart / Auto-Launch"
+                        "Step 2: ${profile.shortName} Autostart & Battery"
                     } else {
                         "Step 2: Configure Background Settings"
                     },
@@ -68,6 +68,13 @@ fun OemGuidanceAutostartCard(
                     fontWeight = FontWeight.SemiBold
                 )
             }
+
+            Text(
+                text = "Detected: ${profile.displayName}",
+                color = c.textSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 profile.autostartInstructions.forEach { step ->
@@ -95,9 +102,33 @@ fun OemGuidanceAutostartCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (profile.hasResolvableOemScreen) "Open Autostart Settings" else "Open App Settings",
+                    text = if (profile.hasResolvableOemScreen) "Open ${profile.shortName} Autostart / Battery" else "Open App Settings",
                     fontWeight = FontWeight.Bold
                 )
+            }
+
+            if (profile.hasResolvableOemScreen) {
+                OutlinedButton(
+                    onClick = { OemCompatibility.openAppDetailsSettings(context) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, c.warning.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textPrimary)
+                ) {
+                    Icon(
+                        painter = painterResource(id = FgIcons.Launch),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Open App Info (Battery / Restricted Settings)",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    )
+                }
             }
         }
     }
