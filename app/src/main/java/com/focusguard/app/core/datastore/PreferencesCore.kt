@@ -91,6 +91,8 @@ object PreferenceKeys {
     val LAST_PARACHUTE_REGEN_DATE = stringPreferencesKey("last_parachute_regen_date")
     val TOTAL_FOCUS_SESSIONS_COMPLETED = intPreferencesKey("total_focus_sessions_completed")
     val TOTAL_FOCUS_MINUTES_COMPLETED = longPreferencesKey("total_focus_minutes_completed")
+    val IS_PRO_ACTIVE = booleanPreferencesKey("is_pro_active")
+    val DEBUG_PRO_OVERRIDE = stringPreferencesKey("debug_pro_override")
 }
 
 typealias SettingsSnapshot = FocusGuardPreferences.SettingsSnapshot
@@ -175,6 +177,7 @@ class PreferencesCore @Inject constructor(
                 prefs[PreferenceKeys.UNINSTALL_PROTECTION_DAYS]?.let { deEditor.putInt("uninstall_protection_days", it) }
                 prefs[PreferenceKeys.DAILY_QUOTES_ENABLED]?.let { deEditor.putBoolean("daily_quotes_enabled", it) }
                 prefs[PreferenceKeys.DAILY_QUOTES_CATEGORY]?.let { deEditor.putString("daily_quotes_category", it) }
+                prefs[PreferenceKeys.IS_PRO_ACTIVE]?.let { deEditor.putBoolean("is_pro_active", it) }
                 deEditor.apply()
             } catch (e: Exception) {
                 android.util.Log.d("PreferencesCore", "Failed to update DE cache: ${e.message}")
@@ -216,6 +219,8 @@ class PreferencesCore @Inject constructor(
         prefs[PreferenceKeys.LAST_PARACHUTE_REGEN_DATE]?.let { editor.putString("last_parachute_regen_date", it) }
         prefs[PreferenceKeys.TOTAL_FOCUS_SESSIONS_COMPLETED]?.let { editor.putInt("total_focus_sessions_completed", it) }
         prefs[PreferenceKeys.TOTAL_FOCUS_MINUTES_COMPLETED]?.let { editor.putLong("total_focus_minutes_completed", it) }
+        prefs[PreferenceKeys.IS_PRO_ACTIVE]?.let { editor.putBoolean("is_pro_active", it) }
+        prefs[PreferenceKeys.DEBUG_PRO_OVERRIDE]?.let { editor.putString("debug_pro_override", it) }
         editor.apply()
     }
 

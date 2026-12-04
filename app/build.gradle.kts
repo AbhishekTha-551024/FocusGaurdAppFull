@@ -39,6 +39,11 @@ val supportMasterSecret: String = resolveConfigValue(
     envVar = "FOCUSGUARD_SUPPORT_SECRET",
     localKey = "support.master.secret"
 )
+val revenueCatApiKey: String = resolveConfigValue(
+    gradleProp = "revenuecat.api.key",
+    envVar = "REVENUECAT_API_KEY",
+    localKey = "revenuecat.api.key"
+)
 
 val releaseStoreFilePath = resolveConfigValue("release.storeFile", "RELEASE_STORE_FILE", "release.storeFile")
 val releaseStorePassword = resolveConfigValue("release.storePassword", "RELEASE_STORE_PASSWORD", "release.storePassword")
@@ -61,6 +66,10 @@ require(!supportMasterSecret.contains('"') && !supportMasterSecret.contains('\\'
     "support.master.secret must not contain a double quote or a backslash: it is embedded into a " +
         "BuildConfig String literal and would break the generated source."
 }
+require(!revenueCatApiKey.contains('"') && !revenueCatApiKey.contains('\\')) {
+    "revenuecat.api.key must not contain a double quote or a backslash: it is embedded into a " +
+        "BuildConfig String literal and would break the generated source."
+}
 
 android {
     namespace = "com.focusguard.app"
@@ -70,10 +79,11 @@ android {
         applicationId = "com.focusguard.digitalwellbeing"
         minSdk = 26              // API 26 (Android 8): covers >95% of active devices
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
 
         buildConfigField("String", "SUPPORT_MASTER_SECRET", "\"$supportMasterSecret\"")
+        buildConfigField("String", "REVENUECAT_API_KEY", "\"$revenueCatApiKey\"")
     }
 
     signingConfigs {
@@ -189,6 +199,9 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+
+    // RevenueCat
+    implementation(libs.revenuecat.purchases)
 
     // Unit Testing
     testImplementation(libs.junit)

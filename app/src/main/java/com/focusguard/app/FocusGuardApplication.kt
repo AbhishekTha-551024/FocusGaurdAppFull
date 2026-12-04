@@ -64,12 +64,16 @@ class FocusGuardApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var ceStorageGate: dagger.Lazy<com.focusguard.app.core.startup.CeStorageGate>
 
+    @Inject
+    lateinit var billingRepository: dagger.Lazy<com.focusguard.app.feature.subscription.data.BillingRepository>
+
     /** Process-level Settings toggle detector (outlives the AccessibilityService). */
     private var accessibilityObserver: AccessibilityStateObserver? = null
     private val unlockedStartupRan = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private fun runPostUnlockStartup() {
         if (!unlockedStartupRan.compareAndSet(false, true)) return
+        billingRepository.get().configureIfReady()
         startCommitmentRestore()
         cloudSyncEngine.get().startSync()
         registerProcessLevelAccessibilityObserver()

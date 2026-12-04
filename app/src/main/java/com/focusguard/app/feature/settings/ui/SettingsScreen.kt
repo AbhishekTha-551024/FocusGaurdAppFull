@@ -24,6 +24,7 @@ import com.focusguard.app.domain.model.ThemeMode
 import com.focusguard.app.feature.settings.domain.NoticeUnreadPolicy
 import com.focusguard.app.feature.settings.ui.components.*
 import com.focusguard.app.feature.settings.ui.subpages.SettingsSubPage
+import com.focusguard.app.feature.subscription.ui.SettingsProBannerCard
 import com.focusguard.app.security.SupportVerificationResult
 import com.focusguard.app.ui.challenge.ChangeChallengeTypeDialog
 
@@ -31,6 +32,7 @@ import com.focusguard.app.ui.challenge.ChangeChallengeTypeDialog
 fun SettingsScreen(
     uiState: SettingsUiState,
     onOpenSubPage: (SettingsSubPage) -> Unit,
+    onOpenPaywall: () -> Unit,
     onRequestChangeChallenge: (ChallengeType, String, Int) -> Unit,
     onRequestRemoveChallenge: () -> Unit = {},
     onChallengeSuccess: (Context) -> Unit,
@@ -67,6 +69,7 @@ fun SettingsScreen(
     val soundsEnabled by appearanceViewModel.dialSoundEnabled.collectAsStateWithLifecycle()
     val themeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
     val lastReadNoticeVersion by appearanceViewModel.lastReadNoticeVersion.collectAsStateWithLifecycle()
+    val isPro by appearanceViewModel.isPro.collectAsStateWithLifecycle()
 
     val themeLabel = when (themeMode) {
         ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
@@ -88,6 +91,11 @@ fun SettingsScreen(
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = sp.sm)
+        )
+
+        SettingsProBannerCard(
+            isPro = isPro,
+            onClick = onOpenPaywall
         )
 
         Column(modifier = Modifier.fillMaxWidth()) {

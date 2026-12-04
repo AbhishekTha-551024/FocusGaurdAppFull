@@ -52,6 +52,28 @@ class OverlayWallpaperManager @Inject constructor(
 
     private val wallpaperFile: File get() = File(context.filesDir, WALLPAPER_FILENAME)
 
+    suspend fun decodePreviewFromUri(uri: Uri): Bitmap? = withContext(ioDispatcher) {
+        val tempFile = File(context.cacheDir, "${TEMP_IMPORT_FILENAME}_preview")
+        try {
+            val stream = context.contentResolver.openInputStream(uri) ?: run {
+                _lastError.value = "Cannot open selected photo stream"
+                return@withContext null
+            }
+            if (!WallpaperStreamStager.stageToFile(stream, tempFile)) {
+                _lastError.value = "Unable to process selected photo format"
+                return@withContext null
+            }
+            _lastError.value = null
+            decodeNormalizedBitmap(tempFile)
+        } catch (e: Exception) {
+            _lastError.value = e.localizedMessage ?: "Failed to import photo"
+            Log.e(TAG, "Exception decoding preview wallpaper", e)
+            null
+        } finally {
+            if (tempFile.exists()) tempFile.delete()
+        }
+    }
+
     /**
      * Copies the picked gallery URI to app-private storage, downsamples,
      * corrects EXIF rotation, and saves as normalized JPEG.
@@ -104,6 +126,20 @@ class OverlayWallpaperManager @Inject constructor(
      * Downsamples, rotates according to EXIF, and compresses to internal storage.
      */
     private fun processAndPersistFile(sourceFile: File): String? {
+        val finalBitmap = decodeNormalizedBitmap(sourceFile) ?: return null
+        val destFile = wallpaperFile
+        val pendingFile = File(context.filesDir, "$WALLPAPER_FILENAME.pending")
+        FileOutputStream(pendingFile).use { out ->
+            check(finalBitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out))
+        }
+        check(pendingFile.renameTo(destFile)) { "Unable to commit imported wallpaper" }
+
+        wallpaperRevision.update { it + 1 }
+        Log.i(TAG, "Wallpaper successfully saved to private storage: ${destFile.absolutePath}")
+        return destFile.absolutePath
+    }
+
+    private fun decodeNormalizedBitmap(sourceFile: File): Bitmap? {
         if (!sourceFile.exists() || sourceFile.length() == 0L) return null
 
         val orientation = try {
@@ -137,7 +173,7 @@ class OverlayWallpaperManager @Inject constructor(
 
         val rotationDegrees = WallpaperGeometryPolicy.rotationDegreesForExifOrientation(orientation)
 
-        val finalBitmap = if (rotationDegrees != 0f) {
+        return if (rotationDegrees != 0f) {
             val matrix = Matrix().apply { postRotate(rotationDegrees) }
             val rotated = Bitmap.createBitmap(
                 rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true
@@ -147,17 +183,6 @@ class OverlayWallpaperManager @Inject constructor(
         } else {
             rawBitmap
         }
-
-        val destFile = wallpaperFile
-        val pendingFile = File(context.filesDir, "$WALLPAPER_FILENAME.pending")
-        FileOutputStream(pendingFile).use { out ->
-            check(finalBitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out))
-        }
-        check(pendingFile.renameTo(destFile)) { "Unable to commit imported wallpaper" }
-
-        wallpaperRevision.update { it + 1 }
-        Log.i(TAG, "Wallpaper successfully saved to private storage: ${destFile.absolutePath}")
-        return destFile.absolutePath
     }
 
     /**

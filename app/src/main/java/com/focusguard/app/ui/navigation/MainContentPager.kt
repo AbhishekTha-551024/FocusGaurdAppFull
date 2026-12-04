@@ -52,6 +52,7 @@ fun MainContentPager(
     onNavigateToTab: (Int, Int) -> Unit,
     onNavigateToSettings: () -> Unit,
     onOpenSettingsSubPage: (SettingsSubPage) -> Unit,
+    onOpenPaywall: () -> Unit,
     onRequireSignIn: (String, () -> Unit) -> Unit
 ) {
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
@@ -247,6 +248,7 @@ fun MainContentPager(
                     SettingsScreen(
                         uiState = settingsState,
                         onOpenSubPage = onOpenSettingsSubPage,
+                        onOpenPaywall = onOpenPaywall,
                         onRequestChangeChallenge = { type, sentence, hours ->
                             if (type == ChallengeType.PARTNER && !settingsState.isChangeChallengePending) {
                                 onRequireSignIn("Accountability Challenge") {

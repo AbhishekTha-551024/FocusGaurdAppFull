@@ -11,9 +11,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,6 +49,8 @@ import com.focusguard.app.feature.session.ui.SessionViewModel
 import com.focusguard.app.feature.settings.ui.SettingsAppearanceViewModel
 import com.focusguard.app.feature.settings.ui.SettingsViewModel
 import com.focusguard.app.feature.settings.ui.subpages.SettingsSubPage
+import com.focusguard.app.feature.subscription.ui.PaywallScreen
+import com.focusguard.app.feature.subscription.ui.PaywallViewModel
 import com.focusguard.app.feature.timelimits.ui.TimeLimitViewModel
 import com.focusguard.app.sync.CloudSyncEngine
 import com.focusguard.app.sync.CloudSyncStartupGate
@@ -69,6 +77,7 @@ class OnboardingActivity : ComponentActivity() {
     private val authViewModel: AuthViewModel by viewModels()
     private val mindfulAppsViewModel: MindfulAppsViewModel by viewModels()
     private val sessionViewModel: SessionViewModel by viewModels()
+    private val paywallViewModel: PaywallViewModel by viewModels()
 
     @Inject lateinit var sessionBlockManager: SessionBlockManager
     @Inject lateinit var cloudSyncEngine: CloudSyncEngine
@@ -105,6 +114,7 @@ class OnboardingActivity : ComponentActivity() {
                     var blockSubTab by rememberSaveable { mutableIntStateOf(0) }
                     var limitsSubTab by rememberSaveable { mutableIntStateOf(0) }
                     var activeSettingsSubPage by rememberSaveable { mutableStateOf<SettingsSubPage?>(null) }
+                    var isPaywallOpen by rememberSaveable { mutableStateOf(false) }
                     var isOemGuidanceOpen by rememberSaveable { mutableStateOf(false) }
                     var isDeepFocusOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -156,6 +166,7 @@ class OnboardingActivity : ComponentActivity() {
                     LaunchedEffect(authDecision) {
                         if (authDecision is AuthGateDecision.Login) {
                             activeSettingsSubPage = null
+                            isPaywallOpen = false
                             isDeepFocusOpen = false
                             isOemGuidanceOpen = false
                             if (mainPagerState.currentPage != 0) {
@@ -168,9 +179,10 @@ class OnboardingActivity : ComponentActivity() {
                         enabled = !isRestoreGating &&
                             authState.isAuthResolved &&
                             authDecision is AuthGateDecision.Main &&
-                            (activeSettingsSubPage != null || isDeepFocusOpen || isOemGuidanceOpen || mainPagerState.currentPage != 0)
+                            (isPaywallOpen || activeSettingsSubPage != null || isDeepFocusOpen || isOemGuidanceOpen || mainPagerState.currentPage != 0)
                     ) {
                         when {
+                            isPaywallOpen -> isPaywallOpen = false
                             activeSettingsSubPage != null -> activeSettingsSubPage = null
                             isDeepFocusOpen -> isDeepFocusOpen = false
                             isOemGuidanceOpen -> isOemGuidanceOpen = false
@@ -178,6 +190,7 @@ class OnboardingActivity : ComponentActivity() {
                         }
                     }
 
+                    Box(modifier = Modifier.fillMaxSize()) {
                     if (isRestoreGating) {
                         CommitmentRestoreGate(status = restoreStatus)
                     } else if (!authState.isAuthResolved) {
@@ -262,19 +275,17 @@ class OnboardingActivity : ComponentActivity() {
                             onNavigateToFocus = { isDeepFocusOpen = true },
                             onNavigateToOemGuidance = { isOemGuidanceOpen = true },
                             onNavigateToTab = { tabIdx, subTabIdx ->
-                                when (tabIdx) {
-                                    1 -> {
-                                        blockSubTab = subTabIdx
-                                        coroutineScope.launch { mainPagerState.scrollToPage(MainTab.BLOCK.ordinal) }
-                                    }
-                                    2 -> {
-                                        limitsSubTab = subTabIdx
-                                        coroutineScope.launch { mainPagerState.scrollToPage(MainTab.LIMITS.ordinal) }
-                                    }
-                                }
+                                val targetTab = if (tabIdx == 1) MainTab.BLOCK else MainTab.LIMITS
+                                if (tabIdx == 1) blockSubTab = subTabIdx else if (tabIdx == 2) limitsSubTab = subTabIdx
+                                if (tabIdx == 1 || tabIdx == 2) coroutineScope.launch { mainPagerState.scrollToPage(targetTab.ordinal) }
                             },
+                            onOpenPaywall = { isPaywallOpen = true },
                             onRequireSignIn = { _, action -> if (authState.user != null) action() }
                         )
+                    }
+                    AnimatedVisibility(visible = isPaywallOpen, enter = fadeIn(), exit = fadeOut()) {
+                        PaywallScreen(viewModel = paywallViewModel, onClose = { isPaywallOpen = false })
+                    }
                     }
                 }
             }
