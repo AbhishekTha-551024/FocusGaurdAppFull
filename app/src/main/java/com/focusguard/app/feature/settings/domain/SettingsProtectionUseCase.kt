@@ -6,6 +6,8 @@ import com.focusguard.app.core.model.ChangeType
 import com.focusguard.app.core.model.ActiveChallengeState
 import com.focusguard.app.data.repository.FocusGuardRepository
 import com.focusguard.app.data.repository.PartnershipRepository
+import com.focusguard.app.domain.policy.ProFeatureGatePolicy
+import com.focusguard.app.domain.repository.ProEntitlementProvider
 import com.focusguard.app.domain.usecase.AuthorizedUninstallFlow
 import com.focusguard.app.receiver.FocusGuardDeviceAdminReceiver
 import com.focusguard.app.security.SupportVerificationResult
@@ -27,14 +29,22 @@ private const val PARTNER_REVOKE_RETRY_HINT =
 @Singleton
 class SettingsProtectionUseCase @Inject constructor(
     private val repository: FocusGuardRepository,
-    private val partnershipRepository: PartnershipRepository
+    private val partnershipRepository: PartnershipRepository,
+    private val proEntitlement: ProEntitlementProvider
 ) {
-    suspend fun startTimedProtection(days: Int) {
+    /** True when switching from [current] to [requested] must open the Pro flow (grandfathering kept). */
+    fun isChallengeLockedByPro(requested: ChallengeType, current: ChallengeType): Boolean =
+        ProFeatureGatePolicy.requiresProForChallenge(proEntitlement.isProActive, requested, current)
+
+    /** Arms the timed lock. Returns false (nothing changes) when [days] needs Pro and the user is free. */
+    suspend fun startTimedProtection(days: Int): Boolean {
+        if (ProFeatureGatePolicy.requiresProForUninstallDays(proEntitlement.isProActive, days)) return false
         val durationDays = when (val validation = com.focusguard.app.core.common.validator.InputValidator.validateUninstallDays(days)) {
             is com.focusguard.app.core.common.validator.ValidationResult.Invalid -> throw IllegalArgumentException(validation.error.message)
             com.focusguard.app.core.common.validator.ValidationResult.Valid -> days
         }
         repository.startTimedUninstallProtection(durationDays)
+        return true
     }
 
     suspend fun disableProtection() {

@@ -114,7 +114,7 @@ class LauncherRealFixtureTest {
         val fgSlot = LauncherBounds(539, 161, 792, 442)
         val transient = withExtraNode(
             settled,
-            LauncherNodeSnapshot(text = "FocusGuard", contentDescription = "FocusGuard", bounds = fgSlot)
+            LauncherNodeSnapshot(text = "BlockAll", contentDescription = "BlockAll", bounds = fgSlot)
         )
 
         assertTrue(evaluateHoldAttempt(transient, fgSlot, launcherPkg = vivoPkg) is UninstallAttemptDecision.Block)
@@ -173,7 +173,7 @@ class LauncherRealFixtureTest {
 
     @Test
     fun `different pages with stale or different-column FocusGuard slot do not false trigger`() {
-        val page3QuoteHold = stripNodeByText(parseFixture("q_hold_popup.xml"), "FocusGuard")
+        val page3QuoteHold = stripNodeByText(parseFixture("q_hold_popup.xml"), "BlockAll")
         val page1Col1Row2Slot = LauncherBounds(33, 439, 286, 720)
 
         assertEquals(
@@ -254,7 +254,7 @@ class LauncherRealFixtureTest {
                     bounds = LauncherBounds(33, 161, 286, 442)
                 ),
                 LauncherNodeSnapshot(
-                    text = "FocusGuard",
+                    text = "BlockAll",
                     bounds = fgSlot
                 ),
                 LauncherNodeSnapshot(
@@ -279,7 +279,7 @@ class LauncherRealFixtureTest {
             children = listOf(
                 LauncherNodeSnapshot(
                     text = "",
-                    contentDescription = "FocusGuard",
+                    contentDescription = "BlockAll",
                     bounds = dockSlot
                 )
             )

@@ -19,7 +19,7 @@ googleid = "1.1.1"
 google-services = "4.4.2"
 firebase-bom = "33.7.0"
 splashscreen = "1.0.1"
-revenuecat = "10.15.1"
+billing = "8.3.0"
 
 [libraries]
 # AndroidX core
@@ -75,8 +75,8 @@ firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.r
 firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
 
-# RevenueCat
-revenuecat-purchases = { group = "com.revenuecat.purchases", name = "purchases", version.ref = "revenuecat" }
+# Google Play Billing
+play-billing = { group = "com.android.billingclient", name = "billing", version.ref = "billing" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

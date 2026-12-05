@@ -92,7 +92,6 @@ object PreferenceKeys {
     val TOTAL_FOCUS_SESSIONS_COMPLETED = intPreferencesKey("total_focus_sessions_completed")
     val TOTAL_FOCUS_MINUTES_COMPLETED = longPreferencesKey("total_focus_minutes_completed")
     val IS_PRO_ACTIVE = booleanPreferencesKey("is_pro_active")
-    val DEBUG_PRO_OVERRIDE = stringPreferencesKey("debug_pro_override")
 }
 
 typealias SettingsSnapshot = FocusGuardPreferences.SettingsSnapshot
@@ -220,7 +219,6 @@ class PreferencesCore @Inject constructor(
         prefs[PreferenceKeys.TOTAL_FOCUS_SESSIONS_COMPLETED]?.let { editor.putInt("total_focus_sessions_completed", it) }
         prefs[PreferenceKeys.TOTAL_FOCUS_MINUTES_COMPLETED]?.let { editor.putLong("total_focus_minutes_completed", it) }
         prefs[PreferenceKeys.IS_PRO_ACTIVE]?.let { editor.putBoolean("is_pro_active", it) }
-        prefs[PreferenceKeys.DEBUG_PRO_OVERRIDE]?.let { editor.putString("debug_pro_override", it) }
         editor.apply()
     }
 

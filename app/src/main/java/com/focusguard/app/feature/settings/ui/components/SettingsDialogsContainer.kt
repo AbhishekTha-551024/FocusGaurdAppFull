@@ -183,7 +183,7 @@ fun SettingsDialogsContainer(
                         modifier = Modifier.size(24.dp)
                     )
                     Text(
-                        text = "Uninstall FocusGuard?",
+                        text = "Uninstall BlockAll?",
                         color = c.textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp

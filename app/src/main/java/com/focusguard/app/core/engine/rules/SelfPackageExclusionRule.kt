@@ -1,5 +1,6 @@
 package com.focusguard.app.core.engine.rules
 
+import com.focusguard.app.BuildConfig
 import com.focusguard.app.core.engine.BlockerRule
 import com.focusguard.app.core.model.BlockDecision
 import com.focusguard.app.core.model.EventContext
@@ -18,11 +19,7 @@ class SelfPackageExclusionRule @Inject constructor() : BlockerRule {
 
     override fun evaluate(context: EventContext, snapshot: RulesSnapshot): BlockDecision? {
         val pkg = context.packageName
-        if (pkg == "com.focusguard.digitalwellbeing" ||
-            pkg.startsWith("com.focusguard.digitalwellbeing.") ||
-            pkg == "com.focusguard.app" ||
-            pkg.startsWith("com.focusguard.app.")
-        ) {
+        if (pkg == BuildConfig.APPLICATION_ID || pkg.startsWith("${BuildConfig.APPLICATION_ID}.")) {
             return BlockDecision.Allow
         }
         return null

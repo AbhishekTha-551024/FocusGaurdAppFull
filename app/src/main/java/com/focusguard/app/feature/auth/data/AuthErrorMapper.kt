@@ -22,6 +22,7 @@ object AuthErrorMapper {
 
     private const val MAX_CAUSE_DEPTH = 4
     private val playServicesConfigCodeRegex = Regex("""(?:^|[\s\[])10(?::(?!\d)|\])""")
+    private val playServicesReauthCodeRegex = Regex("""(?:^|[\s\[])16(?::(?!\d)|\])""")
     private val playServicesNetworkCodeRegex = Regex("""(?:^|[\s\[])7(?::(?!\d)|\])""")
 
     private val revokedFirebaseErrorCodes = setOf(
@@ -54,6 +55,13 @@ object AuthErrorMapper {
 
         when (throwable) {
             is GetCredentialCancellationException -> {
+                if (isMaskedConfigError(throwable.message)) {
+                    return AppError.AuthError(
+                        errorCode = AuthErrorCodes.CONFIG_ERROR,
+                        errorMessage = "Google Sign-In configuration error",
+                        throwable = throwable
+                    )
+                }
                 return AppError.AuthError(
                     errorCode = AuthErrorCodes.CANCELLED,
                     errorMessage = "Google sign-in was cancelled",
@@ -167,6 +175,18 @@ object AuthErrorMapper {
                 throwable = exception
             )
         }
+    }
+
+    /**
+     * Play services reports an unregistered package/SHA-1 or a foreign Web client ID as a
+     * "cancellation" (`[16] Account reauth failed`, or `[10]` developer error). Those are not user cancels.
+     */
+    private fun isMaskedConfigError(message: String?): Boolean {
+        val lower = message?.lowercase() ?: return false
+        return lower.contains("reauth") ||
+            lower.contains("developer_error") ||
+            playServicesReauthCodeRegex.containsMatchIn(lower) ||
+            playServicesConfigCodeRegex.containsMatchIn(lower)
     }
 
     private fun isNetworkMessage(lowerMessage: String): Boolean =

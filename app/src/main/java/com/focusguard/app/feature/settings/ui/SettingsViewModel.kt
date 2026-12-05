@@ -220,14 +220,14 @@ class SettingsViewModel @Inject constructor(
     }
     fun requestRemoveChallenge() = requestDisableChallenge()
     fun requestChangeChallenge(type: ChallengeType, sentence: String, delayHours: Int) {
+        if (protectionUseCase.isChallengeLockedByPro(type, uiState.value.challengeType)) return
         if (uiState.value.isChangeChallengePending) {
             _activeChallenge.value = SettingsChallengeHandler.createPendingChangeChallengeState()
         } else if (uiState.value.isChallengeActive) {
             _activeChallenge.value = SettingsChallengeHandler.createChangeChallengeState(type, sentence, delayHours)
         } else {
             viewModelScope.launch {
-                repository.setChallengeType(type); repository.setCommitmentSentence(sentence)
-                repository.setTimeDelayHours(delayHours); repository.setChallengeActive(true)
+                protectionUseCase.activateChallenge(type, sentence, delayHours)
                 triggerPendingFeatureAfterChallenge()
             }
         }
@@ -254,9 +254,7 @@ class SettingsViewModel @Inject constructor(
     fun saveWallpaperFromUri(uri: Uri) = viewModelScope.launch { overlayUseCase.saveWallpaper(uri) }
     fun clearWallpaper() = viewModelScope.launch { overlayUseCase.clearWallpaper() }
     fun setOverlayPreset(presetId: Int) = viewModelScope.launch { overlayUseCase.setPreset(presetId) }
-    fun setPreset(id: Int) = setOverlayPreset(id)
     fun setOverlayDimAlpha(dimAlpha: Float) = viewModelScope.launch { overlayUseCase.setDimAlpha(dimAlpha) }
-    fun setDimAlpha(alpha: Float) = setOverlayDimAlpha(alpha)
     fun setCustomBlockMessage(message: String) = viewModelScope.launch { overlayUseCase.setCustomBlockMessage(message) }
     fun setBlockCountdownSeconds(seconds: Int) {
         val currentSeconds = uiState.value.blockCountdownSeconds
@@ -274,6 +272,7 @@ class SettingsViewModel @Inject constructor(
     fun verifySupportCode(code: String): SupportVerificationResult = protectionUseCase.verifySupportCode(code)
     suspend fun applySupportAction(verified: SupportVerificationResult.Success): Boolean = protectionUseCase.executeSupportAction(verified)
     fun sendPartnerInvite(email: String) {
+        if (protectionUseCase.isChallengeLockedByPro(ChallengeType.PARTNER, uiState.value.challengeType)) return
         viewModelScope.launch {
             _isPartnerInviteLoading.value = true; _partnerInviteError.value = null
             try { partnerUseCase.sendInvite(email).onFailure { _partnerInviteError.value = it.localizedMessage } }

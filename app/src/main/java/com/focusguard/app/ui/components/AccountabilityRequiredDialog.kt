@@ -31,7 +31,7 @@ fun AccountabilityRequiredDialog(
     onDismiss: () -> Unit
 ) {
     val c = FocusTheme.colors
-    val bodyText = message ?: "To unblock or modify $featureName, FocusGuard requires an active Accountability Challenge (Sentence Typing).\n\nThis prevents impulsive unblocking and ensures you stick to your focus commitments."
+    val bodyText = message ?: "To unblock or modify $featureName, BlockAll requires an active Accountability Challenge (Sentence Typing).\n\nThis prevents impulsive unblocking and ensures you stick to your focus commitments."
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)

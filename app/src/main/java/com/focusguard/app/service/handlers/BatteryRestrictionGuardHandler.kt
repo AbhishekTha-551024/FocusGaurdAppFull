@@ -58,7 +58,7 @@ class BatteryRestrictionGuardHandler @Inject constructor(
 
         if (BatteryRestrictionPolicy.isBlockDue(lastBatteryRestrictBlockTimestamp, nowRealtime, Timings.TRANSITION_DEBOUNCE_MS)) {
             lastBatteryRestrictBlockTimestamp = nowRealtime
-            Log.w(TAG, "BLOCKING FocusGuard battery restriction click (cls: $className)")
+            Log.w(TAG, "BLOCKING BlockAll battery restriction click (cls: $className)")
             onHandleSecurityTamper(
                 BlockReason.SettingsTamper.BatteryRestrictionBlocked(
                     sourceApp = TriggerAppInfo(pkg, getCachedAppLabel(pkg))

@@ -86,7 +86,7 @@ class PlayStoreSearchRegressionTest {
             SafeNodeUtils.matchesUninstallDialog(
                 findNodesByViewId = { id ->
                     if (id == "com.google.android.packageinstaller:id/app_name") {
-                        listOf("FocusGuard" to null)
+                        listOf("BlockAll" to null)
                     } else {
                         emptyList()
                     }

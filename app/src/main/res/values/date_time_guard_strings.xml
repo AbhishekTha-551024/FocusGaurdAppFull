@@ -4,5 +4,5 @@
     <string name="block_summary_date_time_settings">Blocked opening Date &amp; time settings in %1$s while protection is active.</string>
     <string name="block_trigger_date_time_settings">%1$s · Date &amp; time Settings</string>
     <string name="block_rule_date_time_settings">Date &amp; Time Guard</string>
-    <string name="toast_date_time_protected">Date &amp; time settings are protected while FocusGuard protection is active.</string>
+    <string name="toast_date_time_protected">Date &amp; time settings are protected while BlockAll protection is active.</string>
 </resources>

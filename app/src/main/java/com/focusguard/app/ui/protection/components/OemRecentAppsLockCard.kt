@@ -63,7 +63,7 @@ fun OemRecentAppsLockCard(modifier: Modifier = Modifier) {
 
             AnimatedVisibility(visible = showRecentAppsGuide) {
                 Text(
-                    text = "Open Recent Apps, tap or long-press the FocusGuard card, and select Lock/Pin so tapping 'Clear All' keeps FocusGuard running.",
+                    text = "Open Recent Apps, tap or long-press the BlockAll card, and select Lock/Pin so tapping 'Clear All' keeps BlockAll running.",
                     color = c.textSecondary,
                     fontSize = 11.5.sp,
                     lineHeight = 16.sp

@@ -11,12 +11,12 @@ class AccessibilityServiceScreenMatcherTest {
         val snapshot = AccessibilityScreenSnapshot(
             packageName = "com.android.settings",
             className = "com.android.settings.SubSettings",
-            headerTexts = listOf("FocusGuard Screen Protection"),
+            headerTexts = listOf("BlockAll Screen Protection"),
             switchNodes = listOf(
-                AccessibilitySwitchSnapshot(title = "Use FocusGuard Screen Protection", checked = true),
-                AccessibilitySwitchSnapshot(title = "FocusGuard Screen Protection shortcut", checked = false)
+                AccessibilitySwitchSnapshot(title = "Use BlockAll Screen Protection", checked = true),
+                AccessibilitySwitchSnapshot(title = "BlockAll Screen Protection shortcut", checked = false)
             ),
-            fullScreenText = "focusguard screen protection use focusguard screen protection focusguard screen protection shortcut settings"
+            fullScreenText = "blockall screen protection use blockall screen protection blockall screen protection shortcut settings"
         )
         assertTrue(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
     }
@@ -26,9 +26,9 @@ class AccessibilityServiceScreenMatcherTest {
         val snapshot = AccessibilityScreenSnapshot(
             packageName = "com.samsung.android.settings",
             className = "androidx.appcompat.app.AppCompatActivity",
-            headerTexts = listOf("FocusGuard Screen Protection"),
+            headerTexts = listOf("BlockAll Screen Protection"),
             switchNodes = listOf(AccessibilitySwitchSnapshot(title = "On", checked = true)),
-            fullScreenText = "focusguard screen protection on focusguard screen protection shortcut settings"
+            fullScreenText = "blockall screen protection on blockall screen protection shortcut settings"
         )
         assertTrue(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
     }
@@ -38,9 +38,9 @@ class AccessibilityServiceScreenMatcherTest {
         val snapshot = AccessibilityScreenSnapshot(
             packageName = "com.miui.settings",
             className = "com.android.settings.accessibility.ToggleAccessibilityServicePreferenceFragment",
-            headerTexts = listOf("FocusGuard Screen Protection"),
+            headerTexts = listOf("BlockAll Screen Protection"),
             switchNodes = listOf(AccessibilitySwitchSnapshot(title = "Use service", checked = true)),
-            fullScreenText = "focusguard screen protection use service shortcut"
+            fullScreenText = "blockall screen protection use service shortcut"
         )
         assertTrue(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
     }
@@ -50,9 +50,9 @@ class AccessibilityServiceScreenMatcherTest {
         val snapshot = AccessibilityScreenSnapshot(
             packageName = "com.android.settings",
             className = "com.android.settings.SubSettings",
-            headerTexts = listOf("FocusGuard Screen Protection", "Options", "App info"),
-            switchNodes = listOf(AccessibilitySwitchSnapshot(title = "FocusGuard Screen Protection", checked = true)),
-            fullScreenText = "focusguard screen protection options focusguard screen protection shortcut more focusguard screen protection settings app info"
+            headerTexts = listOf("BlockAll Screen Protection", "Options", "App info"),
+            switchNodes = listOf(AccessibilitySwitchSnapshot(title = "BlockAll Screen Protection", checked = true)),
+            fullScreenText = "blockall screen protection options blockall screen protection shortcut more blockall screen protection settings app info"
         )
         assertTrue(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
     }
@@ -62,14 +62,14 @@ class AccessibilityServiceScreenMatcherTest {
         val snapshot = AccessibilityScreenSnapshot(
             packageName = "com.android.settings",
             className = "android.widget.FrameLayout",
-            headerTexts = listOf("फोकसगार्ड"),
+            headerTexts = listOf("BlockAll"),
             switchNodes = emptyList(),
-            fullScreenText = "फोकसगार्ड इस सेवा का इस्तेमाल करें शॉर्टकट"
+            fullScreenText = "BlockAll इस सेवा का इस्तेमाल करें शॉर्टकट"
         )
         assertTrue(
             AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(
                 snapshot = snapshot,
-                serviceLabels = listOf("फोकसगार्ड", "FocusGuard")
+                serviceLabels = listOf("BlockAll")
             )
         )
     }
@@ -79,12 +79,12 @@ class AccessibilityServiceScreenMatcherTest {
         val snapshot = AccessibilityScreenSnapshot(
             packageName = "com.android.settings",
             className = "com.android.settings.Settings\$AccessibilitySettingsActivity",
-            headerTexts = listOf("Accessibility", "FocusGuard Screen Protection", "TalkBack"),
+            headerTexts = listOf("Accessibility", "BlockAll Screen Protection", "TalkBack"),
             switchNodes = listOf(
                 AccessibilitySwitchSnapshot(title = "Increase contrast", checked = false),
                 AccessibilitySwitchSnapshot(title = "Mono audio", checked = false)
             ),
-            fullScreenText = "accessibility downloaded services talkback select to speak focusguard screen protection on alarmy off increase contrast mono audio"
+            fullScreenText = "accessibility downloaded services talkback select to speak blockall screen protection on alarmy off increase contrast mono audio"
         )
         assertFalse(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
     }
@@ -106,9 +106,9 @@ class AccessibilityServiceScreenMatcherTest {
         val snapshot = AccessibilityScreenSnapshot(
             packageName = "com.android.settings",
             className = "com.android.settings.applications.InstalledAppDetailsTop",
-            headerTexts = listOf("App info", "FocusGuard"),
+            headerTexts = listOf("App info", "BlockAll"),
             switchNodes = listOf(AccessibilitySwitchSnapshot(title = "Pause app activity if unused", checked = false)),
-            fullScreenText = "app info focusguard open uninstall force stop storage battery usage permissions pause app activity if unused"
+            fullScreenText = "app info blockall open uninstall force stop storage battery usage permissions pause app activity if unused"
         )
         assertFalse(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
     }
@@ -121,9 +121,9 @@ class AccessibilityServiceScreenMatcherTest {
             headerTexts = listOf("Device admin apps"),
             switchNodes = listOf(
                 AccessibilitySwitchSnapshot(title = "Alarmy", checked = false),
-                AccessibilitySwitchSnapshot(title = "FocusGuard", checked = true)
+                AccessibilitySwitchSnapshot(title = "BlockAll", checked = true)
             ),
-            fullScreenText = "device admin apps alarmy focusguard active device admin"
+            fullScreenText = "device admin apps alarmy blockall active device admin"
         )
         assertFalse(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
     }
@@ -137,9 +137,9 @@ class AccessibilityServiceScreenMatcherTest {
             switchNodes = listOf(
                 AccessibilitySwitchSnapshot(title = "Alarmy", checked = true),
                 AccessibilitySwitchSnapshot(title = "AnyDesk", checked = false),
-                AccessibilitySwitchSnapshot(title = "FocusGuard", checked = true)
+                AccessibilitySwitchSnapshot(title = "BlockAll", checked = true)
             ),
-            fullScreenText = "device admin app alarmy anydesk focusguard link to windows"
+            fullScreenText = "device admin app alarmy anydesk blockall link to windows"
         )
         assertFalse(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
     }
@@ -149,9 +149,9 @@ class AccessibilityServiceScreenMatcherTest {
         val snapshot = AccessibilityScreenSnapshot(
             packageName = "com.android.settings",
             className = "com.android.settings.SubSettings",
-            headerTexts = listOf("FocusGuard Screen Protection"),
-            switchNodes = listOf(AccessibilitySwitchSnapshot(title = "FocusGuard Screen Protection", checked = true)),
-            fullScreenText = "focusguard screen protection use service shortcut if you turn on uninstall protection, it also detects when someone opens focusguard's uninstall or device admin screens."
+            headerTexts = listOf("BlockAll Screen Protection"),
+            switchNodes = listOf(AccessibilitySwitchSnapshot(title = "BlockAll Screen Protection", checked = true)),
+            fullScreenText = "blockall screen protection use service shortcut if you turn on uninstall protection, it also detects when someone opens blockall's uninstall or device admin screens."
         )
         assertTrue(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
     }
@@ -161,9 +161,9 @@ class AccessibilityServiceScreenMatcherTest {
         val snapshot = AccessibilityScreenSnapshot(
             packageName = "com.android.settings",
             className = "android.view.ViewGroup",
-            headerTexts = listOf("FocusGuard", "App info"),
+            headerTexts = listOf("BlockAll", "App info"),
             switchNodes = listOf(AccessibilitySwitchSnapshot(title = "Pause app activity if unused", checked = false)),
-            fullScreenText = "app info focusguard storage battery usage data usage notifications permissions pause app activity if unused"
+            fullScreenText = "app info blockall storage battery usage data usage notifications permissions pause app activity if unused"
         )
         assertFalse(AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(snapshot))
     }
@@ -175,7 +175,7 @@ class AccessibilityServiceScreenMatcherTest {
             className = "android.app.Dialog",
             headerTexts = emptyList(),
             switchNodes = emptyList(),
-            fullScreenText = "focusguard screen protection is requesting to monitor and control device allow uninstall disable"
+            fullScreenText = "blockall screen protection is requesting to monitor and control device allow uninstall disable"
         )
         assertFalse(AccessibilityServiceScreenMatcher.isExplicitNonDetailSettingsScreen(allowDialogClosing))
 
@@ -191,9 +191,9 @@ class AccessibilityServiceScreenMatcherTest {
         val detailScreen = AccessibilityScreenSnapshot(
             packageName = "com.android.settings",
             className = "com.android.settings.SubSettings",
-            headerTexts = listOf("FocusGuard Screen Protection"),
-            switchNodes = listOf(AccessibilitySwitchSnapshot(title = "FocusGuard Screen Protection", checked = true)),
-            fullScreenText = "focusguard screen protection use focusguard screen protection shortcut"
+            headerTexts = listOf("BlockAll Screen Protection"),
+            switchNodes = listOf(AccessibilitySwitchSnapshot(title = "BlockAll Screen Protection", checked = true)),
+            fullScreenText = "blockall screen protection use blockall screen protection shortcut"
         )
         assertFalse(AccessibilityServiceScreenMatcher.isExplicitNonDetailSettingsScreen(detailScreen))
 
@@ -202,16 +202,16 @@ class AccessibilityServiceScreenMatcherTest {
             className = "com.android.settings.Settings\$AccessibilitySettingsActivity",
             headerTexts = listOf("Accessibility"),
             switchNodes = emptyList(),
-            fullScreenText = "accessibility downloaded apps focusguard screen protection on"
+            fullScreenText = "accessibility downloaded apps blockall screen protection on"
         )
         assertTrue(AccessibilityServiceScreenMatcher.isExplicitNonDetailSettingsScreen(listScreen))
 
         val appInfoScreen = AccessibilityScreenSnapshot(
             packageName = "com.android.settings",
             className = "com.android.settings.applications.InstalledAppDetailsTop",
-            headerTexts = listOf("App info", "FocusGuard"),
+            headerTexts = listOf("App info", "BlockAll"),
             switchNodes = emptyList(),
-            fullScreenText = "app info focusguard open uninstall force stop storage battery usage"
+            fullScreenText = "app info blockall open uninstall force stop storage battery usage"
         )
         assertTrue(AccessibilityServiceScreenMatcher.isExplicitNonDetailSettingsScreen(appInfoScreen))
     }

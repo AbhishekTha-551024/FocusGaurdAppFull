@@ -1,20 +1,20 @@
 package com.focusguard.app.feature.subscription.ui
 
-import android.app.Activity
-import com.focusguard.app.core.datastore.SubscriptionStore
-import com.focusguard.app.feature.subscription.data.BillingRepository
-import com.focusguard.app.feature.subscription.data.BillingSdkClient
-import com.focusguard.app.feature.subscription.data.SdkPurchaseOutcome
+import com.focusguard.app.feature.subscription.data.BillingError
+import com.focusguard.app.feature.subscription.data.FakeBillingSdkClient
+import com.focusguard.app.feature.subscription.data.FakeSubscriptionStore
+import com.focusguard.app.feature.subscription.data.PurchaseRecordState
+import com.focusguard.app.feature.subscription.data.PurchaseUpdate
 import com.focusguard.app.feature.subscription.data.SdkResult
+import com.focusguard.app.feature.subscription.data.liveCatalog
+import com.focusguard.app.feature.subscription.data.newRepository
+import com.focusguard.app.feature.subscription.data.purchase
+import com.focusguard.app.feature.subscription.domain.PurchaseStatus
 import com.focusguard.app.feature.subscription.domain.SubscriptionPlan
-import com.revenuecat.purchases.Offerings
-import com.revenuecat.purchases.Package
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -22,8 +22,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -31,93 +29,82 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PaywallViewModelTest {
 
-    private val testDispatcher = UnconfinedTestDispatcher()
+    private val dispatcher = UnconfinedTestDispatcher()
 
     @Before
-    fun setUp() {
-        Dispatchers.setMain(testDispatcher)
-    }
+    fun setUp() = Dispatchers.setMain(dispatcher)
 
     @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
+    fun tearDown() = Dispatchers.resetMain()
 
-    private fun createViewModel(
-        apiKeyPresent: Boolean = false,
-        restoreResult: SdkResult<Boolean> = SdkResult.Success(false)
-    ): PaywallViewModel {
-        val store = object : SubscriptionStore {
-            private val flow = MutableStateFlow(false)
-            override val isProActiveFlow: Flow<Boolean> = flow
-            override val syncIsProActive: Boolean = false
-            override val syncDebugOverride: Boolean? = null
-            override suspend fun setProActive(active: Boolean) { flow.value = active }
-            override suspend fun setDebugOverride(override: Boolean?) = Unit
-        }
-        val sdk = object : BillingSdkClient {
-            override val isConfigured: Boolean = apiKeyPresent
-            override fun configure(apiKey: String, onCustomerInfoUpdated: (Boolean) -> Unit): Boolean = true
-            override fun fetchOfferings(onComplete: (SdkResult<Offerings?>) -> Unit) = onComplete(SdkResult.Success(null))
-            override fun refreshCustomerInfo(onComplete: (SdkResult<Boolean>) -> Unit) = onComplete(SdkResult.Success(false))
-            override fun purchase(activity: Activity, packageToPurchase: Package, onComplete: (SdkPurchaseOutcome) -> Unit) = Unit
-            override fun restorePurchases(onComplete: (SdkResult<Boolean>) -> Unit) = onComplete(restoreResult)
-        }
-        val repo = BillingRepository(
-            sdkClient = sdk,
-            store = store,
-            isUserUnlockedProbe = { true },
-            apiKeyProvider = { if (apiKeyPresent) "goog_test" else "" },
-            isDebugBuild = true,
-            ioDispatcher = testDispatcher,
-            logInfo = {}
-        )
-        return PaywallViewModel(repo, apiKeyPresent = apiKeyPresent, isDebugBuild = true)
+    private fun TestScope.createViewModel(sdk: FakeBillingSdkClient): PaywallViewModel {
+        val vm = PaywallViewModel(newRepository(sdk, FakeSubscriptionStore(), dispatcher))
+        backgroundScope.launch { vm.uiState.collect {} }
+        return vm
     }
 
     @Test
-    fun `initial state selects Yearly plan with free trial badge and Monthly fallback`() = runTest {
-        val vm = createViewModel()
-        val collector = launch(testDispatcher) { vm.uiState.collect() }
+    fun `defaults to Yearly once live plans load`() = runTest(dispatcher) {
+        val sdk = FakeBillingSdkClient().apply { productsResult = SdkResult.Success(liveCatalog()) }
+        val vm = createViewModel(sdk)
 
-        val state = vm.uiState.value
-        assertEquals(SubscriptionPlan.YEARLY, state.selectedPlan)
-        assertEquals(2, state.plans.size)
-        assertTrue(state.hasSelectedFreeTrial)
-        assertFalse(state.isPro)
+        vm.onCheckoutShown()
+
+        assertEquals(SubscriptionPlan.YEARLY, vm.uiState.value.selectedPlan)
+        assertTrue(vm.uiState.value.canPurchase)
+    }
+
+    @Test
+    fun `selecting a plan updates the selection`() = runTest(dispatcher) {
+        val sdk = FakeBillingSdkClient().apply { productsResult = SdkResult.Success(liveCatalog()) }
+        val vm = createViewModel(sdk)
+        vm.onCheckoutShown()
 
         vm.selectPlan(SubscriptionPlan.MONTHLY)
+
         assertEquals(SubscriptionPlan.MONTHLY, vm.uiState.value.selectedPlan)
-        assertFalse(vm.uiState.value.hasSelectedFreeTrial)
-        collector.cancel()
+        assertEquals("tok-monthly", vm.uiState.value.selectedOption?.offerToken)
     }
 
     @Test
-    fun `purchase without configured billing key surfaces clear error and dismisses cleanly`() = runTest {
-        val vm = createViewModel(apiKeyPresent = false)
-        val collector = launch(testDispatcher) { vm.uiState.collect() }
+    fun `without Play offers purchase is blocked and an error with retry is shown`() = runTest(dispatcher) {
+        val sdk = FakeBillingSdkClient().apply { productsResult = SdkResult.Error(BillingError.NETWORK) }
+        val vm = createViewModel(sdk)
+        vm.onCheckoutShown()
 
-        vm.purchaseSelectedPlan(null)
-        assertNotNull(vm.uiState.value.errorMessage)
+        vm.purchaseSelectedPlan(activity = null)
 
-        vm.dismissError()
-        assertNull(vm.uiState.value.errorMessage)
-        collector.cancel()
+        assertFalse(vm.uiState.value.canPurchase)
+        assertTrue(vm.uiState.value.showPlansError)
+        assertTrue(vm.uiState.value.plans.isEmpty())
+        assertEquals(0, sdk.launchCalls)
     }
 
     @Test
-    fun `restorePurchases and debug toggle update PaywallUiState isPro`() = runTest {
-        val vm = createViewModel(restoreResult = SdkResult.Success(true))
-        val collector = launch(testDispatcher) { vm.uiState.collect() }
+    fun `retry reloads plans after a failure`() = runTest(dispatcher) {
+        val sdk = FakeBillingSdkClient().apply { productsResult = SdkResult.Error(BillingError.NETWORK) }
+        val vm = createViewModel(sdk)
+        vm.onCheckoutShown()
 
-        vm.restorePurchases()
-        assertTrue(vm.uiState.value.isPro)
+        sdk.productsResult = SdkResult.Success(liveCatalog())
+        vm.retry()
 
-        vm.setDebugProOverride(false)
+        assertEquals(3, vm.uiState.value.plans.size)
+        assertFalse(vm.uiState.value.showPlansError)
+    }
+
+    @Test
+    fun `pending purchase is surfaced and blocks another purchase`() = runTest(dispatcher) {
+        val sdk = FakeBillingSdkClient().apply { productsResult = SdkResult.Success(liveCatalog()) }
+        val vm = createViewModel(sdk)
+        vm.onCheckoutShown()
+
+        sdk.listener!!.onPurchaseUpdate(
+            PurchaseUpdate.Purchases(listOf(purchase("t1", PurchaseRecordState.PENDING, acknowledged = false)))
+        )
+
+        assertEquals(PurchaseStatus.PENDING, vm.uiState.value.purchaseStatus)
         assertFalse(vm.uiState.value.isPro)
-
-        vm.setDebugProOverride(true)
-        assertTrue(vm.uiState.value.isPro)
-        collector.cancel()
+        assertFalse(vm.uiState.value.canPurchase)
     }
 }

@@ -31,7 +31,7 @@ internal class AccessibilityEventRouter(
 ) {
 
     private fun isSelfPackage(pkg: String): Boolean =
-        pkg == service.packageName || pkg.startsWith(BuildConfig.APPLICATION_ID) || pkg.startsWith("com.focusguard.app")
+        pkg == service.packageName || pkg.startsWith(BuildConfig.APPLICATION_ID)
 
     fun process(event: AccessibilityEvent?) {
         val e = event ?: return

@@ -84,7 +84,7 @@ class GetInstalledAppsUseCase @Inject constructor(
                     // Exclude FocusGuard itself and apps without a launcher intent (system daemons)
                     if (pkg == context.packageName ||
                         pkg.startsWith(BuildConfig.APPLICATION_ID) ||
-                        pkg.startsWith("com.focusguard.app")
+                        pkg.startsWith("com.blockall.blocker")
                     ) continue
                     if (!launcherPackages.contains(pkg)) continue
 

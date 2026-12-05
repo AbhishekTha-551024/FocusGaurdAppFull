@@ -22,7 +22,7 @@ class SettingsInfoPolicyTest {
         val sample = listOf(
             FaqEntry("1", "permissions", "Why Accessibility is needed?", "Inspects foreground app locally."),
             FaqEntry("2", "deep_focus", "Can I allow calls in Deep Focus?", "Dialer and emergency apps stay reachable."),
-            FaqEntry("3", "privacy", "Does FocusGuard upload my searches?", "All text matching stays on-device.")
+            FaqEntry("3", "privacy", "Does BlockAll upload my searches?", "All text matching stays on-device.")
         )
 
         assertEquals(3, FaqSearchPolicy.filter(sample, "", FaqSearchPolicy.CATEGORY_ALL).size)

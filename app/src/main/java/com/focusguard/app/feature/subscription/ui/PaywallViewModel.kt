@@ -3,10 +3,12 @@ package com.focusguard.app.feature.subscription.ui
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.focusguard.app.BuildConfig
+import com.focusguard.app.feature.subscription.data.BillingError
 import com.focusguard.app.feature.subscription.data.BillingRepository
+import com.focusguard.app.feature.subscription.data.PlansStatus
 import com.focusguard.app.feature.subscription.data.SubscriptionState
 import com.focusguard.app.feature.subscription.domain.PlanOption
+import com.focusguard.app.feature.subscription.domain.PurchaseStatus
 import com.focusguard.app.feature.subscription.domain.SubscriptionPlan
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,111 +18,88 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/**
- * Single immutable UI state for [PaywallScreen].
- */
+/** Single immutable UI state for the Pro checkout ([PaywallScreen]). */
 data class PaywallUiState(
     val isPro: Boolean = false,
-    val selectedPlan: SubscriptionPlan = SubscriptionPlan.YEARLY,
     val plans: List<PlanOption> = emptyList(),
-    val isLoading: Boolean = false,
-    val errorMessage: String? = null,
-    val debugProOverride: Boolean? = null,
-    val isDebugBuild: Boolean = false
+    val plansStatus: PlansStatus = PlansStatus.IDLE,
+    val selectedPlan: SubscriptionPlan? = null,
+    val purchaseStatus: PurchaseStatus = PurchaseStatus.IDLE,
+    val error: BillingError? = null
 ) {
-    val selectedPlanOption: PlanOption?
+    val selectedOption: PlanOption?
         get() = plans.firstOrNull { it.plan == selectedPlan }
 
-    val hasSelectedFreeTrial: Boolean
-        get() = !selectedPlanOption?.freeTrialLabel.isNullOrBlank()
+    /** A purchase may only start from a live Play offer with a non-blank offerToken. */
+    val canPurchase: Boolean
+        get() = !isPro && purchaseStatus == PurchaseStatus.IDLE && selectedOption?.offerToken?.isNotBlank() == true
+
+    val isLoadingPlans: Boolean
+        get() = plans.isEmpty() && (plansStatus == PlansStatus.LOADING || plansStatus == PlansStatus.IDLE)
+
+    val showPlansError: Boolean
+        get() = plans.isEmpty() && plansStatus == PlansStatus.ERROR
 }
 
 @HiltViewModel
-class PaywallViewModel internal constructor(
-    private val billingRepository: BillingRepository,
-    private val apiKeyPresent: Boolean,
-    private val isDebugBuild: Boolean
+class PaywallViewModel @Inject constructor(
+    private val billingRepository: BillingRepository
 ) : ViewModel() {
 
-    @Inject
-    constructor(billingRepository: BillingRepository) : this(
-        billingRepository = billingRepository,
-        apiKeyPresent = BuildConfig.REVENUECAT_API_KEY.isNotBlank(),
-        isDebugBuild = BuildConfig.DEBUG
-    )
+    private val userSelection = MutableStateFlow<SubscriptionPlan?>(null)
 
-    private val _selectedPlan = MutableStateFlow(SubscriptionPlan.YEARLY)
-    private val _localError = MutableStateFlow<String?>(null)
-
-    val uiState: StateFlow<PaywallUiState> = combine(
-        billingRepository.state,
-        _selectedPlan,
-        _localError
-    ) { subState: SubscriptionState, selectedPlan: SubscriptionPlan, localErr: String? ->
-        PaywallUiState(
-            isPro = subState.isPro,
-            selectedPlan = selectedPlan,
-            plans = billingRepository.buildPlanOptions(),
-            isLoading = subState.isLoading,
-            errorMessage = localErr ?: subState.error,
-            debugProOverride = subState.debugProOverride,
-            isDebugBuild = isDebugBuild
-        )
+    val uiState: StateFlow<PaywallUiState> = combine(billingRepository.state, userSelection) { sub, selection ->
+        toUiState(sub, selection)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = PaywallUiState(
-            isPro = billingRepository.state.value.isPro,
-            selectedPlan = SubscriptionPlan.YEARLY,
-            plans = billingRepository.buildPlanOptions(),
-            isLoading = billingRepository.state.value.isLoading,
-            errorMessage = billingRepository.state.value.error,
-            debugProOverride = billingRepository.state.value.debugProOverride,
-            isDebugBuild = isDebugBuild
-        )
+        initialValue = toUiState(billingRepository.state.value, null)
     )
 
+    /** Called when the checkout becomes visible: loads live Play plans if needed and re-checks purchases. */
+    fun onCheckoutShown() {
+        if (billingRepository.state.value.plansStatus != PlansStatus.READY) billingRepository.refreshProducts()
+        billingRepository.refreshEntitlement(force = true)
+    }
+
     fun selectPlan(plan: SubscriptionPlan) {
-        _localError.value = null
         billingRepository.clearError()
-        _selectedPlan.value = plan
+        userSelection.value = plan
     }
 
     fun purchaseSelectedPlan(activity: Activity?) {
-        _localError.value = null
+        val state = uiState.value
+        val option = state.selectedOption
+        if (option == null || !state.canPurchase) {
+            if (option == null) billingRepository.refreshProducts()
+            return
+        }
+        billingRepository.purchase(activity, option.plan)
+    }
+
+    fun retry() {
         billingRepository.clearError()
-        val pkg = billingRepository.packageFor(_selectedPlan.value)
-        if (pkg == null) {
-            if (!apiKeyPresent) {
-                _localError.value =
-                    "Play Billing is not configured yet (add revenuecat.api.key in local.properties)."
-            } else {
-                billingRepository.refreshOfferings()
-                _localError.value =
-                    "Loading Google Play subscription plans. Please check your connection and try again."
-            }
-            return
-        }
-        if (activity == null) {
-            _localError.value = "Unable to launch Google Play Billing from this screen."
-            return
-        }
-        billingRepository.purchase(activity, pkg)
+        billingRepository.refreshProducts()
     }
 
     fun restorePurchases() {
-        _localError.value = null
         billingRepository.clearError()
         billingRepository.restorePurchases()
     }
 
-    fun dismissError() {
-        _localError.value = null
-        billingRepository.clearError()
-    }
+    fun dismissError() = billingRepository.clearError()
 
-    fun setDebugProOverride(override: Boolean?) {
-        _localError.value = null
-        billingRepository.setDebugProOverride(override)
+    private fun toUiState(sub: SubscriptionState, selection: SubscriptionPlan?): PaywallUiState {
+        val effective = selection?.takeIf { sel -> sub.plans.any { it.plan == sel } }
+            ?: sub.plans.firstOrNull { it.plan == SubscriptionPlan.YEARLY }?.plan
+            ?: sub.plans.firstOrNull()?.plan
+        return PaywallUiState(
+            isPro = sub.isPro,
+            plans = sub.plans,
+            plansStatus = sub.plansStatus,
+            selectedPlan = effective,
+            purchaseStatus = sub.purchaseStatus,
+            error = sub.error
+        )
     }
 }

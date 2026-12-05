@@ -14,7 +14,7 @@ sealed interface DeviceAdminDeactivationDecision {
  */
 object DeviceAdminDeactivationPolicy {
 
-    const val REASON_DEVICE_ADMIN_PROTECTED = "FocusGuard Device Admin deactivation screen blocked"
+    const val REASON_DEVICE_ADMIN_PROTECTED = "BlockAll Device Admin deactivation screen blocked"
 
     fun evaluate(
         isUninstallProtectionEnabled: Boolean,

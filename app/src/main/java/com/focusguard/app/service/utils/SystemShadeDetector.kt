@@ -43,7 +43,7 @@ internal object SystemShadeDetector {
             if (windowPkg != null &&
                 (windowPkg == ownPkg ||
                     windowPkg.startsWith(BuildConfig.APPLICATION_ID) ||
-                    windowPkg.startsWith("com.focusguard.app"))
+                    windowPkg.startsWith("com.blockall.blocker"))
             ) continue
             if (windowPkg == null || windowPkg in SHADE_PACKAGES || windowPkg == "android") {
                 return true

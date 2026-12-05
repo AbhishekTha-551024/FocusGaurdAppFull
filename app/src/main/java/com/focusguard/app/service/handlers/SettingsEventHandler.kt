@@ -101,9 +101,8 @@ class SettingsEventHandler @Inject constructor(
         )
         val serviceLabels = listOf(
             service.getString(R.string.accessibility_service_label),
-            "FocusGuard Screen Protection",
-            "FocusGuard",
-            "फोकसगार्ड",
+            "BlockAll Screen Protection",
+            "BlockAll",
             SafeNodeUtils.FOCUSGUARD_PACKAGE_ID
         )
         val isFocusGuardA11yDetail = AccessibilityServiceScreenMatcher.isFocusGuardServiceDetailScreen(
@@ -128,7 +127,7 @@ class SettingsEventHandler @Inject constructor(
         if (earlyA11yDecision is AccessibilityDisableDecision.Block) {
             if (AccessibilityDisablePolicy.isDetailBlockDue(lastEarlyA11yDetailBlockTimestamp, nowRealtime)) {
                 lastEarlyA11yDetailBlockTimestamp = nowRealtime
-                Log.w(TAG, "BLOCKING FocusGuard Accessibility detail screen early! (cls: $className, event: $eventType)")
+                Log.w(TAG, "BLOCKING BlockAll Accessibility detail screen early! (cls: $className, event: $eventType)")
                 onHandleSecurityTamper(
                     BlockReason.AccessibilityDisableAttempt(
                         sourceApp = TriggerAppInfo(pkg, getCachedAppLabel(pkg)),
@@ -151,7 +150,7 @@ class SettingsEventHandler @Inject constructor(
                     action = clickedAction
                 )
             ) {
-                Log.w(TAG, "BLOCKING FocusGuard Accessibility disable action (cls: $className)")
+                Log.w(TAG, "BLOCKING BlockAll Accessibility disable action (cls: $className)")
                 contestSelfA11yTamper(
                     nowRealtime = nowRealtime,
                     pkg = pkg,
@@ -182,7 +181,7 @@ class SettingsEventHandler @Inject constructor(
         if (adminDecision is DeviceAdminDeactivationDecision.Block) {
             if (nowRealtime - lastDeviceAdminBlockTimestamp >= Timings.TRANSITION_DEBOUNCE_MS) {
                 lastDeviceAdminBlockTimestamp = nowRealtime
-                Log.w(TAG, "BLOCKING FocusGuard Device Admin detail screen! (cls: $className, event: $eventType)")
+                Log.w(TAG, "BLOCKING BlockAll Device Admin detail screen! (cls: $className, event: $eventType)")
                 onHandleSecurityTamper(
                     BlockReason.DeviceAdminDeactivation(
                         sourceApp = TriggerAppInfo(pkg, getCachedAppLabel(pkg)),
@@ -208,7 +207,7 @@ class SettingsEventHandler @Inject constructor(
             ) {
                 if (nowRealtime - lastAppInfoBlockTimestamp >= Timings.TRANSITION_DEBOUNCE_MS) {
                     lastAppInfoBlockTimestamp = nowRealtime
-                    Log.w(TAG, "BLOCKING destructive action ($clickedAction) on FocusGuard App Info page")
+                    Log.w(TAG, "BLOCKING destructive action ($clickedAction) on BlockAll App Info page")
                     val appInfo = TriggerAppInfo(pkg, getCachedAppLabel(pkg))
                     val blockReason = when (clickedAction) {
                         SettingsDestructiveAction.FORCE_STOP -> BlockReason.UninstallProtection.SettingsForceStopOrClearData(appInfo, ForceStopOrClearAction.FORCE_STOP)

@@ -1,6 +1,7 @@
 package com.focusguard.app.domain.policy
 
-import com.focusguard.app.domain.model.QuoteCategory
+import com.focusguard.app.core.model.ChallengeType
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,94 +9,46 @@ import org.junit.Test
 class ProFeatureGatePolicyTest {
 
     @Test
-    fun `only Productivity quote category is free while Saved and extra categories require Pro`() {
-        assertFalse(ProFeatureGatePolicy.isQuoteCategoryPro(QuoteCategory.PRODUCTIVITY))
-        assertTrue(ProFeatureGatePolicy.isQuoteCategoryPro(QuoteCategory.SAVED))
-        assertTrue(ProFeatureGatePolicy.isQuoteCategoryPro(QuoteCategory.ALL))
-        assertTrue(ProFeatureGatePolicy.isQuoteCategoryPro(QuoteCategory.INNER_PEACE))
-        assertTrue(ProFeatureGatePolicy.isQuoteCategoryPro(QuoteCategory.HARD_TIMES))
+    fun `one-day uninstall protection is free`() {
+        assertFalse(ProFeatureGatePolicy.requiresProForUninstallDays(isPro = false, days = 1))
     }
 
     @Test
-    fun `free user with unmodified overlay settings does not require Pro to save`() {
-        val requiresPro = ProFeatureGatePolicy.requiresProToSaveOverlay(
-            isPro = false,
-            hasCustomWallpaper = false,
-            presetId = 0,
-            dimAlpha = 0.55f,
-            customMessage = "",
-            dailyQuotesEnabled = false,
-            dailyQuotesCategory = QuoteCategory.PRODUCTIVITY
-        )
-        assertFalse(requiresPro)
+    fun `multi-day uninstall protection requires Pro`() {
+        assertTrue(ProFeatureGatePolicy.requiresProForUninstallDays(isPro = false, days = 2))
+        assertTrue(ProFeatureGatePolicy.requiresProForUninstallDays(isPro = false, days = 30))
+        assertFalse(ProFeatureGatePolicy.requiresProForUninstallDays(isPro = true, days = 30))
     }
 
     @Test
-    fun `free user customizing wallpaper preset dim message or quotes requires Pro to save`() {
-        assertTrue(
-            ProFeatureGatePolicy.requiresProToSaveOverlay(
-                isPro = false, hasCustomWallpaper = true, presetId = 0,
-                dimAlpha = 0.55f, customMessage = "", dailyQuotesEnabled = false,
-                dailyQuotesCategory = QuoteCategory.PRODUCTIVITY
-            )
-        )
-        assertTrue(
-            ProFeatureGatePolicy.requiresProToSaveOverlay(
-                isPro = false, hasCustomWallpaper = false, presetId = 2,
-                dimAlpha = 0.55f, customMessage = "", dailyQuotesEnabled = false,
-                dailyQuotesCategory = QuoteCategory.PRODUCTIVITY
-            )
-        )
-        assertTrue(
-            ProFeatureGatePolicy.requiresProToSaveOverlay(
-                isPro = false, hasCustomWallpaper = false, presetId = 0,
-                dimAlpha = 0.75f, customMessage = "", dailyQuotesEnabled = false,
-                dailyQuotesCategory = QuoteCategory.PRODUCTIVITY
-            )
-        )
-        assertTrue(
-            ProFeatureGatePolicy.requiresProToSaveOverlay(
-                isPro = false, hasCustomWallpaper = false, presetId = 0,
-                dimAlpha = 0.55f, customMessage = "Stay locked in", dailyQuotesEnabled = false,
-                dailyQuotesCategory = QuoteCategory.PRODUCTIVITY
-            )
-        )
-        assertTrue(
-            ProFeatureGatePolicy.requiresProToSaveOverlay(
-                isPro = false, hasCustomWallpaper = false, presetId = 0,
-                dimAlpha = 0.55f, customMessage = "", dailyQuotesEnabled = true,
-                dailyQuotesCategory = QuoteCategory.PRODUCTIVITY
-            )
-        )
+    fun `the 24-hour wait challenge is free and is the free default`() {
+        assertEquals(ChallengeType.DELAY, ProFeatureGatePolicy.FREE_CHALLENGE_TYPE)
+        assertFalse(ProFeatureGatePolicy.requiresProForChallenge(false, ChallengeType.DELAY, ChallengeType.TYPING))
     }
 
     @Test
-    fun `pro user never hits paywall gate when saving overlay or quote categories`() {
-        assertFalse(
-            ProFeatureGatePolicy.requiresProToSaveOverlay(
-                isPro = true, hasCustomWallpaper = true, presetId = 4,
-                dimAlpha = 0.85f, customMessage = "Focus", dailyQuotesEnabled = true,
-                dailyQuotesCategory = QuoteCategory.SAVED
-            )
-        )
-        assertFalse(
-            ProFeatureGatePolicy.requiresProForQuoteCategorySave(
-                isPro = true, category = QuoteCategory.SAVED, dailyQuotesEnabled = true
-            )
-        )
+    fun `switching to Typing Pledge or Accountability Partner requires Pro`() {
+        assertTrue(ProFeatureGatePolicy.requiresProForChallenge(false, ChallengeType.TYPING, ChallengeType.DELAY))
+        assertTrue(ProFeatureGatePolicy.requiresProForChallenge(false, ChallengeType.PARTNER, ChallengeType.DELAY))
     }
 
     @Test
-    fun `free user saving Saved or extra quote category triggers Pro gate`() {
-        assertTrue(
-            ProFeatureGatePolicy.requiresProForQuoteCategorySave(
-                isPro = false, category = QuoteCategory.SAVED, dailyQuotesEnabled = true
-            )
-        )
-        assertTrue(
-            ProFeatureGatePolicy.requiresProForQuoteCategorySave(
-                isPro = false, category = QuoteCategory.INNER_PEACE, dailyQuotesEnabled = false
-            )
-        )
+    fun `Pro users can pick any challenge`() {
+        ChallengeType.entries.forEach { type ->
+            assertFalse(ProFeatureGatePolicy.requiresProForChallenge(true, type, ChallengeType.DELAY))
+        }
+    }
+
+    @Test
+    fun `grandfathered users keep the Pro challenge they already have after downgrading`() {
+        assertFalse(ProFeatureGatePolicy.requiresProForChallenge(false, ChallengeType.TYPING, ChallengeType.TYPING))
+        assertFalse(ProFeatureGatePolicy.requiresProForChallenge(false, ChallengeType.PARTNER, ChallengeType.PARTNER))
+    }
+
+    @Test
+    fun `only the documented Pro challenge types are gated`() {
+        assertTrue(ProFeatureGatePolicy.isChallengeTypePro(ChallengeType.TYPING))
+        assertTrue(ProFeatureGatePolicy.isChallengeTypePro(ChallengeType.PARTNER))
+        assertFalse(ProFeatureGatePolicy.isChallengeTypePro(ChallengeType.DELAY))
     }
 }

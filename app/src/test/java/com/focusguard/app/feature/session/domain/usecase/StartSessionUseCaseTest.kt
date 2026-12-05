@@ -43,7 +43,7 @@ class StartSessionUseCaseTest {
             durationMinutes = 45,
             suitcasePackages = setOf("com.whatsapp", "com.uninstalled.pkg", "com.android.settings"),
             installedUserPackages = setOf("com.whatsapp", "com.android.settings"),
-            essentialPackages = setOf("com.focusguard.app")
+            essentialPackages = setOf("com.blockall.blocker")
         )
 
         assertTrue(res is AppResult.Success)

@@ -69,7 +69,7 @@ class BatteryHealthWorker(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "FocusGuard Battery Alerts",
+                "BlockAll Battery Alerts",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Alerts when battery optimization may pause background protection"
@@ -88,7 +88,7 @@ class BatteryHealthWorker(
         )
 
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
-            .setContentTitle("FocusGuard Battery Optimization Warning")
+            .setContentTitle("BlockAll Battery Optimization Warning")
             .setContentText("Battery exemption was revoked. Background protection may be paused by OS.")
             .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(pendingIntent)

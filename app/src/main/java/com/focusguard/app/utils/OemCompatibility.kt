@@ -329,22 +329,22 @@ object OemCompatibility {
 
         val autostartSteps = when (family) {
             OemFamily.VIVO -> listOf(
-                "1. Open iManager -> App Management -> Autostart -> Turn ON for FocusGuard.",
+                "1. Open iManager -> App Management -> Autostart -> Turn ON for BlockAll.",
                 "2. Set Battery -> Unrestricted (enable High background power consumption).",
                 "3. Open App Info -> 3-dot menu (top-right) -> Allow restricted settings (if shown)."
             )
             OemFamily.XIAOMI -> listOf(
-                "1. Open Autostart / Security -> Turn Autostart ON for FocusGuard.",
+                "1. Open Autostart / Security -> Turn Autostart ON for BlockAll.",
                 "2. Set Battery Saver -> No restrictions."
             )
             OemFamily.OPPO_REALME,
             OemFamily.ONEPLUS -> listOf(
-                "1. Enable Auto-launch -> ON for FocusGuard.",
+                "1. Enable Auto-launch -> ON for BlockAll.",
                 "2. Enable Allow background activity in Battery usage."
             )
             OemFamily.SAMSUNG -> listOf(
-                "1. Set Battery -> Unrestricted for FocusGuard.",
-                "2. Add FocusGuard to Never sleeping apps (Device Care -> Battery -> Background usage limits)."
+                "1. Set Battery -> Unrestricted for BlockAll.",
+                "2. Add BlockAll to Never sleeping apps (Device Care -> Battery -> Background usage limits)."
             )
             OemFamily.HUAWEI_HONOR -> listOf(
                 "1. Open App Launch / Startup Manager -> Manage manually.",
@@ -367,12 +367,12 @@ object OemCompatibility {
             requiresSpecialBackgroundConfig = specialOem,
             dialogHeadline = "Background Battery Permission",
             protectionTitle = "Background Battery Permission",
-            whyNeeded = "Allowing unrestricted battery usage prevents Android from pausing or stopping FocusGuard in the background.",
+            whyNeeded = "Allowing unrestricted battery usage prevents Android from pausing or stopping BlockAll in the background.",
             actionSummary = "Allow unrestricted background battery usage so protection stays active",
-            shortToast = "Set FocusGuard battery usage to 'Unrestricted'",
+            shortToast = "Set BlockAll battery usage to 'Unrestricted'",
             autostartInstructions = autostartSteps,
             batteryCardTitle = "Step 1: Unrestricted Battery Usage",
-            batteryCardDescription = "Prevent Android battery optimization from pausing FocusGuard while running in the background."
+            batteryCardDescription = "Prevent Android battery optimization from pausing BlockAll while running in the background."
         )
     }
 

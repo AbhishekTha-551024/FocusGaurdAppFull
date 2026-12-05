@@ -49,7 +49,7 @@ import com.focusguard.app.feature.session.ui.SessionViewModel
 import com.focusguard.app.feature.settings.ui.SettingsAppearanceViewModel
 import com.focusguard.app.feature.settings.ui.SettingsViewModel
 import com.focusguard.app.feature.settings.ui.subpages.SettingsSubPage
-import com.focusguard.app.feature.subscription.ui.PaywallScreen
+import com.focusguard.app.feature.subscription.ui.ProUpgradeFlow
 import com.focusguard.app.feature.subscription.ui.PaywallViewModel
 import com.focusguard.app.feature.timelimits.ui.TimeLimitViewModel
 import com.focusguard.app.sync.CloudSyncEngine
@@ -284,7 +284,7 @@ class OnboardingActivity : ComponentActivity() {
                         )
                     }
                     AnimatedVisibility(visible = isPaywallOpen, enter = fadeIn(), exit = fadeOut()) {
-                        PaywallScreen(viewModel = paywallViewModel, onClose = { isPaywallOpen = false })
+                        ProUpgradeFlow(viewModel = paywallViewModel, onClose = { isPaywallOpen = false })
                     }
                     }
                 }

@@ -12,7 +12,7 @@ class BatteryRestrictionScreenMatcherTest {
             packageName = "com.android.settings",
             className = "com.android.settings.fuelgauge.AdvancedPowerUsageDetail",
             headerTexts = listOf("App battery usage"),
-            fullScreenText = "app battery usage focusguard allow background usage unrestricted optimized restricted"
+            fullScreenText = "app battery usage blockall allow background usage unrestricted optimized restricted"
         )
         assertTrue(BatteryRestrictionScreenMatcher.isFocusGuardBatteryScreen(aospFocusGuardBattery))
         assertTrue(BatteryRestrictionScreenMatcher.isRestrictActionClick("Restricted"))
@@ -22,7 +22,7 @@ class BatteryRestrictionScreenMatcherTest {
             packageName = "com.android.settings",
             className = "com.android.settings.SubSettings",
             headerTexts = listOf("बैटरी उपयोग"),
-            fullScreenText = "फोकसगार्ड ऐप बैटरी उपयोग अप्रतिबंधित अनुकूलित प्रतिबंधित"
+            fullScreenText = "BlockAll ऐप बैटरी उपयोग अप्रतिबंधित अनुकूलित प्रतिबंधित"
         )
         assertTrue(BatteryRestrictionScreenMatcher.isFocusGuardBatteryScreen(hindiFocusGuardBattery))
         assertTrue(BatteryRestrictionScreenMatcher.isRestrictActionClick("प्रतिबंधित"))
@@ -34,7 +34,7 @@ class BatteryRestrictionScreenMatcherTest {
             packageName = "com.android.settings",
             className = "com.android.settings.SubSettings",
             headerTexts = listOf("Background power consumption management"),
-            fullScreenText = "focusguard allow background usage unrestricted optimized restricted"
+            fullScreenText = "blockall allow background usage unrestricted optimized restricted"
         )
         assertTrue(BatteryRestrictionScreenMatcher.isFocusGuardBatteryScreen(focusGuardBattery))
         assertFalse(BatteryRestrictionScreenMatcher.isRestrictActionClick("Unrestricted"))
@@ -77,7 +77,7 @@ class BatteryRestrictionScreenMatcherTest {
             packageName = "com.iqoo.powersaving",
             className = "com.iqoo.powersaving.fuelgauge.PowerUsageSummaryActivity",
             headerTexts = listOf("Battery usage details"),
-            fullScreenText = "battery usage details focusguard background power control foreground usage"
+            fullScreenText = "battery usage details blockall background power control foreground usage"
         )
         assertTrue(BatteryRestrictionScreenMatcher.isFocusGuardBatteryScreen(vivoBatteryUsage))
         assertTrue(BatteryRestrictionScreenMatcher.isRestrictActionClick("Restrict background power usage"))

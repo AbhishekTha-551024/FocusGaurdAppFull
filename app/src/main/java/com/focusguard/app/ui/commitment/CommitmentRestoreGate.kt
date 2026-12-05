@@ -69,7 +69,7 @@ fun CommitmentRestoreGate(
         )
         Text(
             text = if (isRetrying) {
-                "FocusGuard cannot reach the device record yet. The app stays locked until this check finishes."
+                "BlockAll cannot reach the device record yet. The app stays locked until this check finishes."
             } else {
                 "Checking whether this device still owes an active lock, so an uninstall and reinstall " +
                     "cannot erase a commitment that has not finished."

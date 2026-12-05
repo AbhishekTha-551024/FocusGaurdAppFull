@@ -60,7 +60,7 @@ internal object LauncherPopupConstants {
         "desinstalar", "désinstaller", "deinstallieren"
     )
 
-    val FOCUSGUARD_TOKENS: List<String> = listOf("focusguard", BuildConfig.APPLICATION_ID, "com.focusguard.app", "फोकसगार्ड")
+    val FOCUSGUARD_TOKENS: List<String> = listOf("blockall", BuildConfig.APPLICATION_ID)
 
     val DROP_TARGET_VIEW_IDS: List<String> = listOf(
         ":id/delete_target_text",

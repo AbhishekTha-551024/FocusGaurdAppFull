@@ -11,13 +11,10 @@ fun SettingsSubPageHost(
     subPage: SettingsSubPage,
     settingsViewModel: SettingsViewModel,
     appearanceViewModel: SettingsAppearanceViewModel,
-    onOpenPaywall: () -> Unit,
     onBack: () -> Unit
 ) {
     val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val wallpaperBitmap by settingsViewModel.wallpaperBitmap.collectAsStateWithLifecycle()
-    val previewWallpaperBitmap by appearanceViewModel.previewWallpaper.collectAsStateWithLifecycle()
-    val isPro by appearanceViewModel.isPro.collectAsStateWithLifecycle()
     val wallpaperError by settingsViewModel.wallpaperError.collectAsStateWithLifecycle()
     val themeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
     val soundsEnabled by appearanceViewModel.dialSoundEnabled.collectAsStateWithLifecycle()
@@ -38,17 +35,13 @@ fun SettingsSubPageHost(
         )
         SettingsSubPage.OVERLAY -> OverlaySettingsScreen(
             uiState = settingsUiState,
-            isPro = isPro,
             wallpaperBitmap = wallpaperBitmap,
-            previewWallpaperBitmap = previewWallpaperBitmap,
             wallpaperError = wallpaperError,
             onDismissWallpaperError = settingsViewModel::clearWallpaperError,
             onToggleShowMessage = settingsViewModel::setShowBlockMessage,
             onToggleShowDetails = settingsViewModel::setShowBlockDetails,
             onSaveCustomMessage = settingsViewModel::setCustomBlockMessage,
             onPickWallpaper = settingsViewModel::saveWallpaperFromUri,
-            onPreviewWallpaper = appearanceViewModel::loadPreviewWallpaper,
-            onClearPreviewWallpaper = appearanceViewModel::clearPreviewWallpaper,
             onRemoveWallpaper = settingsViewModel::clearWallpaper,
             onSelectPreset = settingsViewModel::setOverlayPreset,
             onDimAlphaChange = settingsViewModel::setOverlayDimAlpha,
@@ -63,10 +56,10 @@ fun SettingsSubPageHost(
                     customMessage = customMessage
                 )
             },
-            onApplyProDraft = { uri, remove, preset, dim, showMsg, showDet, msg, quotesEnabled, quotesCat ->
+            onApplyOverlay = { preset, dim, showMsg, showDet, msg, quotesEnabled, quotesCat ->
                 appearanceViewModel.applyOverlayDraft(
-                    wallpaperUri = uri,
-                    removeWallpaper = remove,
+                    wallpaperUri = null,
+                    removeWallpaper = false,
                     presetId = preset,
                     dimAlpha = dim,
                     showMessage = showMsg,
@@ -76,13 +69,9 @@ fun SettingsSubPageHost(
                     dailyQuotesCategory = quotesCat
                 )
             },
-            onOpenPaywall = onOpenPaywall,
             onChallengeSuccess = settingsViewModel::onChallengeSuccess,
             onCancelChallenge = settingsViewModel::onCancelChallenge,
-            onBack = {
-                appearanceViewModel.clearPreviewWallpaper()
-                onBack()
-            }
+            onBack = onBack
         )
         SettingsSubPage.NOTICE -> NoticeScreen(onBack = onBack)
         SettingsSubPage.FAQ -> FaqScreen(onBack = onBack)

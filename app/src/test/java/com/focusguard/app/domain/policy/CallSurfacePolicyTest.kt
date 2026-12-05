@@ -69,7 +69,7 @@ class CallSurfacePolicyTest {
         assertFalse(
             CallSurfacePolicy.isAlwaysAllowedDuringSession(
                 packageName = "com.instagram.android",
-                selfPackage = "com.focusguard.app",
+                selfPackage = "com.blockall.blocker",
                 defaultDialerPackage = null,
                 defaultSmsPackage = null,
                 voipCallInProgress = true

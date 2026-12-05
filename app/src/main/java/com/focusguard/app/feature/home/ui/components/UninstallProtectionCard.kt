@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusguard.app.core.designsystem.theme.*
 import com.focusguard.app.ui.challenge.PendingRequestedBadge
+import com.focusguard.app.core.designsystem.components.ProCrownBadge
+import com.focusguard.app.ui.pro.LocalProAccess
 
 /**
  * =========================================================================================
@@ -142,6 +144,10 @@ fun UninstallProtectionCard(
                             fontSize = 13.sp,
                             modifier = Modifier.align(Alignment.CenterVertically)
                         )
+                        val pro = LocalProAccess.current
+                        if (!pro.isPro) {
+                            ProCrownBadge(size = 16.dp, onClick = pro.openUpgrade, modifier = Modifier.align(Alignment.CenterVertically))
+                        }
                         if (isLocked && expiry > 0L) {
                             Surface(
                                 shape = RoundedCornerShape(6.dp),

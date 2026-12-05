@@ -130,13 +130,13 @@ class CapabilityStateResolver @Inject constructor(
                 state = currentState,
                 title = "App Blocking Protection",
                 featureName = "App Blocker & Focus Sessions",
-                whyNeeded = "FocusGuard uses Android Accessibility Service to detect when a blocked app is opened and display your focus block screen immediately.",
+                whyNeeded = "BlockAll uses Android Accessibility Service to detect when a blocked app is opened and display your focus block screen immediately.",
                 benefits = listOf(
                     "Instantly blocks distracting apps (social media, games, shorts)",
                     "Enforces daily schedules and Mindful Pause countdowns",
                     "Enforces Deep Focus lockdown sessions"
                 ),
-                privacyPromise = "100% on-device. FocusGuard never reads passwords, private messages, bank details, or personal content.",
+                privacyPromise = "100% on-device. BlockAll never reads passwords, private messages, bank details, or personal content.",
                 actionButtonText = "Enable App Blocking"
             )
 
@@ -145,7 +145,7 @@ class CapabilityStateResolver @Inject constructor(
                 state = currentState,
                 title = "Screen Time & Daily Limits",
                 featureName = "App Time Limits",
-                whyNeeded = "To measure your daily app usage time and enforce limits, FocusGuard needs Usage Access from Android settings.",
+                whyNeeded = "To measure your daily app usage time and enforce limits, BlockAll needs Usage Access from Android settings.",
                 benefits = listOf(
                     "Track exact minutes spent on addictive apps",
                     "Automatically block apps when your daily cap is reached",
@@ -160,7 +160,7 @@ class CapabilityStateResolver @Inject constructor(
                 state = currentState,
                 title = "Block Screen Overlay",
                 featureName = "Display Over Other Apps",
-                whyNeeded = "Allows FocusGuard to render the friction timer screen on top of restricted applications smoothly.",
+                whyNeeded = "Allows BlockAll to render the friction timer screen on top of restricted applications smoothly.",
                 benefits = listOf(
                     "Smooth fullscreen block overlay",
                     "Shows custom motivational wallpapers and quotes",
@@ -175,7 +175,7 @@ class CapabilityStateResolver @Inject constructor(
                 state = currentState,
                 title = "Tamper & Uninstall Protection",
                 featureName = "Uninstall Protection",
-                whyNeeded = "Device Admin privileges ensure you cannot impulsively uninstall FocusGuard or deactivate rules during moments of weakness.",
+                whyNeeded = "Device Admin privileges ensure you cannot impulsively uninstall BlockAll or deactivate rules during moments of weakness.",
                 benefits = listOf(
                     "Prevents impulsive uninstallation without commitment challenge",
                     "Protects device admin settings and auto-block shields",
@@ -190,7 +190,7 @@ class CapabilityStateResolver @Inject constructor(
                 state = currentState,
                 title = "Focus Reminders & Alerts",
                 featureName = "Notifications",
-                whyNeeded = "FocusGuard needs notification permission to alert you when daily limits are nearing, or when focus sessions finish.",
+                whyNeeded = "BlockAll needs notification permission to alert you when daily limits are nearing, or when focus sessions finish.",
                 benefits = listOf(
                     "5-minute warning before daily limit expires",
                     "Deep Focus session completion bells",
@@ -205,13 +205,13 @@ class CapabilityStateResolver @Inject constructor(
                 state = currentState,
                 title = "Background Reliability",
                 featureName = "Battery Exemption",
-                whyNeeded = "Prevents Android OS from putting FocusGuard to sleep in the background, ensuring 24/7 protection reliability.",
+                whyNeeded = "Prevents Android OS from putting BlockAll to sleep in the background, ensuring 24/7 protection reliability.",
                 benefits = listOf(
                     "Blocks apps reliably even after hours of inactivity",
                     "Prevents OS task-killer from stopping the blocking service",
                     "Ensures timely schedule transitions"
                 ),
-                privacyPromise = "FocusGuard uses lightweight event-driven hooks with minimal (< 1%) battery consumption.",
+                privacyPromise = "BlockAll uses lightweight event-driven hooks with minimal (< 1%) battery consumption.",
                 actionButtonText = "Allow Background Running"
             )
 

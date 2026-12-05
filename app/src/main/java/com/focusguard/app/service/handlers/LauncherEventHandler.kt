@@ -229,7 +229,7 @@ class LauncherEventHandler @Inject constructor(
             if (isFgPopup && shouldBlockUninstallAttemptUseCase(isDeviceAdminActive, isLauncherPopupForFocusGuard = true) is UninstallAttemptDecision.Block) {
                 focusGuardLatchUntil = 0L
                 popupDetector.clearPopupSeed()
-                if (BuildConfig.DEBUG) Log.d(TAG, "Blocked FocusGuard launcher popup (pkg=$pkg)")
+                if (BuildConfig.DEBUG) Log.d(TAG, "Blocked BlockAll launcher popup (pkg=$pkg)")
                 attemptCoordinator.handle(
                     service, pkg,
                     BlockReason.UninstallProtection.LauncherLongPressPopup(launcherAppInfo(service, pkg), LauncherPopupAction.LONG_PRESS_MENU),
@@ -244,7 +244,7 @@ class LauncherEventHandler @Inject constructor(
             shouldBlockUninstallAttemptUseCase(isDeviceAdminActive, isLauncherPopupForFocusGuard = true) is UninstallAttemptDecision.Block
         ) {
             focusGuardLatchUntil = 0L
-            if (BuildConfig.DEBUG) Log.d(TAG, "Blocked drag-to-uninstall FocusGuard (pkg=$pkg)")
+            if (BuildConfig.DEBUG) Log.d(TAG, "Blocked drag-to-uninstall BlockAll (pkg=$pkg)")
             attemptCoordinator.handle(
                 service, pkg,
                 BlockReason.UninstallProtection.LauncherDragUninstall(launcherAppInfo(service, pkg)),

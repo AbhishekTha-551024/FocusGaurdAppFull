@@ -83,7 +83,7 @@ fun AccessibilityDisclosureDialog(
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "How FocusGuard protects your focus",
+                            text = "How BlockAll protects your focus",
                             color = c.success,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
@@ -111,7 +111,7 @@ fun AccessibilityDisclosureDialog(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "What is read: FocusGuard inspects the foreground app, browser address bars, search text and YouTube video titles only to enforce your app blocks, schedules, adult-content filters and keyword rules.",
+                                    text = "What is read: BlockAll inspects the foreground app, browser address bars, search text and YouTube video titles only to enforce your app blocks, schedules, adult-content filters and keyword rules.",
                                     color = c.textPrimary,
                                     fontSize = 12.sp,
                                     lineHeight = 17.sp

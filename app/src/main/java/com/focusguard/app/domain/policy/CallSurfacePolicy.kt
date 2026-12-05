@@ -2,8 +2,7 @@ package com.focusguard.app.domain.policy
 
 object CallSurfacePolicy {
     private val focusGuardPackagePrefixes = setOf(
-        "com.focusguard.digitalwellbeing",
-        "com.focusguard.app"
+        "com.blockall.blocker"
     )
     private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
 

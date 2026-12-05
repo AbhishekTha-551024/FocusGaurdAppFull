@@ -145,7 +145,7 @@ class CapabilityManager @Inject constructor(
                     putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
                     putExtra(
                         DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                        "Activate FocusGuard Device Admin to prevent impulsive uninstallation."
+                        "Activate BlockAll Device Admin to prevent impulsive uninstallation."
                     )
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }

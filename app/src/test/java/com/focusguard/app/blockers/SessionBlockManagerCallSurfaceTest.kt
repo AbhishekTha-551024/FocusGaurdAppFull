@@ -44,7 +44,7 @@ class SessionBlockManagerCallSurfaceTest {
 
     @Test
     fun testSelfAndSystemUiAreExempt() {
-        assertTrue(SessionBlockManager.isCallSurfaceName("com.focusguard.app"))
+        assertTrue(SessionBlockManager.isCallSurfaceName("com.blockall.blocker"))
         assertTrue(SessionBlockManager.isCallSurfaceName("com.android.systemui"))
     }
 
@@ -53,7 +53,7 @@ class SessionBlockManagerCallSurfaceTest {
         assertFalse(
             SessionAllowlist.isAlwaysAllowedPackage(
                 pkg = "com.instagram.android",
-                selfPackage = "com.focusguard.app",
+                selfPackage = "com.blockall.blocker",
                 defaultDialerPackage = null,
                 defaultSmsPackage = null,
                 voipCallInProgress = true
@@ -62,7 +62,7 @@ class SessionBlockManagerCallSurfaceTest {
         assertTrue(
             SessionAllowlist.isAlwaysAllowedPackage(
                 pkg = "com.whatsapp",
-                selfPackage = "com.focusguard.app",
+                selfPackage = "com.blockall.blocker",
                 defaultDialerPackage = null,
                 defaultSmsPackage = null,
                 voipCallInProgress = true
@@ -75,7 +75,7 @@ class SessionBlockManagerCallSurfaceTest {
         assertTrue(
             SessionAllowlist.isAlwaysAllowedPackage(
                 pkg = "com.google.android.inputmethod.latin",
-                selfPackage = "com.focusguard.app",
+                selfPackage = "com.blockall.blocker",
                 defaultDialerPackage = null,
                 defaultSmsPackage = null,
                 voipCallInProgress = false,
@@ -85,7 +85,7 @@ class SessionBlockManagerCallSurfaceTest {
         assertFalse(
             SessionAllowlist.isAlwaysAllowedPackage(
                 pkg = "com.instagram.android",
-                selfPackage = "com.focusguard.app",
+                selfPackage = "com.blockall.blocker",
                 defaultDialerPackage = null,
                 defaultSmsPackage = null,
                 voipCallInProgress = false,

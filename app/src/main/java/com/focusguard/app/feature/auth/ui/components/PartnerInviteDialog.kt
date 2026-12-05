@@ -69,7 +69,7 @@ fun PartnerInviteDialog(
                 )
 
                 Text(
-                    text = "$ownerEmail wants you to be their Accountability Partner on FocusGuard.",
+                    text = "$ownerEmail wants you to be their Accountability Partner on BlockAll.",
                     color = c.textPrimary,
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center

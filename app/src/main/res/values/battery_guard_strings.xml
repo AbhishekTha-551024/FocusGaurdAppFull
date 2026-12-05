@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="block_title_battery_restriction">Background Restriction Blocked</string>
-    <string name="block_summary_battery_restriction">Blocked restricting FocusGuard battery usage in %1$s while protection is active.</string>
+    <string name="block_summary_battery_restriction">Blocked restricting BlockAll battery usage in %1$s while protection is active.</string>
     <string name="block_trigger_battery_restriction">%1$s · Battery Usage (Restricted)</string>
     <string name="block_rule_battery_restriction">Background Battery Guard</string>
-    <string name="toast_battery_restriction_protected">Keep FocusGuard battery usage unrestricted while protection is active.</string>
+    <string name="toast_battery_restriction_protected">Keep BlockAll battery usage unrestricted while protection is active.</string>
 
     <string name="home_attention_battery_title">Allow background activity</string>
     <string name="home_attention_battery_subtitle">Allow unrestricted background battery so blocking stays active</string>

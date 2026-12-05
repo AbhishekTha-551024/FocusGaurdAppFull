@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.focusguard.app.core.designsystem.components.ProCrownBadge
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 
 @Composable
@@ -25,6 +26,7 @@ internal fun ChallengeModeOptionCard(
     accentSoftColor: Color,
     badgeTextColor: Color = accentColor,
     badgeBackgroundColor: Color = accentSoftColor,
+    proLocked: Boolean = false,
     onClick: () -> Unit
 ) {
     val c = FocusTheme.colors
@@ -70,6 +72,7 @@ internal fun ChallengeModeOptionCard(
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                         )
                     }
+                    if (proLocked) ProCrownBadge(size = 16.dp)
                 }
             }
             Text(

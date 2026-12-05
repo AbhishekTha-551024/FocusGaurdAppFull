@@ -23,7 +23,7 @@ class AntiClonerRule @Inject constructor() : BlockerRule {
             return BlockDecision.Block(
                 reason = BlockReason.CLONER_OR_DUAL_APP,
                 targetPackage = context.packageName,
-                customMessage = "Dual Apps and Cloners are permanently prohibited by FocusGuard Shield."
+                customMessage = "Dual Apps and Cloners are permanently prohibited by BlockAll Shield."
             )
         }
         return null

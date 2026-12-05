@@ -235,7 +235,7 @@ fun HomeDialogsContainer(
                 state = CapabilityState.NEEDS_ACCESS,
                 title = cap.name,
                 featureName = cap.name,
-                whyNeeded = "FocusGuard needs this access to power this feature.",
+                whyNeeded = "BlockAll needs this access to power this feature.",
                 benefits = emptyList(),
                 privacyPromise = "100% on-device. No personal data collected.",
                 actionButtonText = "Enable"

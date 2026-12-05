@@ -1,26 +1,26 @@
 <resources>
-    <string name="app_name">FocusGuard</string>
-    <string name="accessibility_service_label">FocusGuard Screen Protection</string>
-    <string name="accessibility_service_description">FocusGuard uses Accessibility to help you stay focused. It detects which app is in the foreground to block the apps you chose and enforce your schedules and time limits. It reads on-screen text such as browser address bars, search boxes and YouTube titles only to match your blocked keywords, Shorts/Reels and adult-content filters. This text is processed on your device and is not uploaded. It can press Back or Home and show a full-screen overlay to close blocked content. If you turn on uninstall protection, it also detects when someone opens FocusGuard\'s uninstall or Device Admin screens.</string>
+    <string name="app_name">BlockAll</string>
+    <string name="accessibility_service_label">BlockAll Screen Protection</string>
+    <string name="accessibility_service_description">BlockAll uses Accessibility to help you stay focused. It detects which app is in the foreground to block the apps you chose and enforce your schedules and time limits. It reads on-screen text such as browser address bars, search boxes and YouTube titles only to match your blocked keywords, Shorts/Reels and adult-content filters. This text is processed on your device and is not uploaded. It can press Back or Home and show a full-screen overlay to close blocked content. If you turn on uninstall protection, it also detects when someone opens BlockAll\'s uninstall or Device Admin screens.</string>
     <string name="uninstall_protection_overlay_title">Uninstall Protection is ON</string>
-    <string name="uninstall_protection_overlay_target">FocusGuard Protection</string>
-    <string name="uninstall_protection_overlay_description">Uninstall protection is ON, so FocusGuard cannot be uninstalled or modified right now.</string>
+    <string name="uninstall_protection_overlay_target">BlockAll Protection</string>
+    <string name="uninstall_protection_overlay_description">Uninstall protection is ON, so BlockAll cannot be uninstalled or modified right now.</string>
     <string name="launcher_hide_apps_reason">Hide Apps Access Blocked in Launcher</string>
     <string name="launcher_hide_apps_target">Hide Apps Protection</string>
-    <string name="launcher_hide_apps_description">Hiding FocusGuard is restricted while uninstall protection is active.</string>
+    <string name="launcher_hide_apps_description">Hiding BlockAll is restricted while uninstall protection is active.</string>
     <string name="device_admin_protection_overlay_title">Device protection is ON</string>
     <string name="device_admin_protection_overlay_target">Device Administrator</string>
-    <string name="device_admin_protection_overlay_description">Device protection is ON, so FocusGuard Device Admin cannot be deactivated right now.</string>
-    <string name="device_admin_protection_toast">Device protection is ON. Turn off Uninstall Protection in FocusGuard first.</string>
-    <string name="device_admin_disable_warning_protected">Device protection is ON. Removing Device Admin will weaken your FocusGuard protection.</string>
-    <string name="device_admin_disable_warning_unprotected">FocusGuard uses administrator access to protect against unauthorized removal.</string>
+    <string name="device_admin_protection_overlay_description">Device protection is ON, so BlockAll Device Admin cannot be deactivated right now.</string>
+    <string name="device_admin_protection_toast">Device protection is ON. Turn off Uninstall Protection in BlockAll first.</string>
+    <string name="device_admin_disable_warning_protected">Device protection is ON. Removing Device Admin will weaken your BlockAll protection.</string>
+    <string name="device_admin_disable_warning_unprotected">BlockAll uses administrator access to protect against unauthorized removal.</string>
     <string name="accessibility_protection_overlay_title">Accessibility protection is ON</string>
-    <string name="accessibility_protection_overlay_description">Accessibility protection is ON, so FocusGuard accessibility settings cannot be turned off right now.</string>
-    <string name="accessibility_protection_toast">Accessibility protection is ON. Turn off Uninstall Protection in FocusGuard first.</string>
+    <string name="accessibility_protection_overlay_description">Accessibility protection is ON, so BlockAll accessibility settings cannot be turned off right now.</string>
+    <string name="accessibility_protection_toast">Accessibility protection is ON. Turn off Uninstall Protection in BlockAll first.</string>
     <string name="jit_gate_title">Permission Needed for %1$s</string>
-    <string name="jit_gate_subtitle">FocusGuard only asks for permissions when you turn on a feature that needs them.</string>
+    <string name="jit_gate_subtitle">BlockAll only asks for permissions when you turn on a feature that needs them.</string>
     <string name="jit_a11y_disclosure_title">Accessibility Service Disclosure</string>
-    <string name="jit_a11y_disclosure_body">FocusGuard uses the Accessibility Service strictly on-device to detect blocked apps, short-video tabs, and browser URLs so it can show your focus overlay. Password, PIN, OTP, and banking fields are excluded, and no screen text or browsing data ever leaves your phone.</string>
+    <string name="jit_a11y_disclosure_body">BlockAll uses the Accessibility Service strictly on-device to detect blocked apps, short-video tabs, and browser URLs so it can show your focus overlay. Password, PIN, OTP, and banking fields are excluded, and no screen text or browsing data ever leaves your phone.</string>
     <string name="jit_restricted_settings_title">Sideloaded build on Android 13+</string>
     <string name="jit_restricted_settings_body">If Accessibility is greyed out as restricted, open App Info, tap the top-right 3-dot menu, choose Allow restricted settings, then return here.</string>
     <string name="jit_open_app_info">Open App Info</string>
@@ -38,7 +38,7 @@
     <string name="jit_cap_notifications_title">Notifications</string>
     <string name="jit_cap_notifications_desc">Delivers focus session milestones and time-limit warnings.</string>
     <string name="jit_cap_battery_title">Unrestricted Background Power</string>
-    <string name="jit_cap_battery_desc">Keeps FocusGuard running reliably when the screen locks.</string>
+    <string name="jit_cap_battery_desc">Keeps BlockAll running reliably when the screen locks.</string>
 
     <!-- Block Overlay: Categories -->
     <string name="block_category_uninstall_protection">UNINSTALL PROTECTION</string>
@@ -64,13 +64,13 @@
     <string name="block_title_uninstall_launcher_shortcut">Uninstall Shortcut Blocked</string>
     <string name="block_title_uninstall_clone_shortcut">App Clone Action Blocked</string>
     <string name="block_title_uninstall_launcher_drag">Drag-to-Uninstall Blocked</string>
-    <string name="block_title_uninstall_app_info">FocusGuard Removal Blocked</string>
-    <string name="block_summary_uninstall_app_info">Blocked attempting to uninstall FocusGuard from %1$s.</string>
-    <string name="block_title_disable_app_info">Disabling FocusGuard Blocked</string>
-    <string name="block_summary_disable_app_info">Blocked attempting to disable FocusGuard from %1$s.</string>
+    <string name="block_title_uninstall_app_info">BlockAll Removal Blocked</string>
+    <string name="block_summary_uninstall_app_info">Blocked attempting to uninstall BlockAll from %1$s.</string>
+    <string name="block_title_disable_app_info">Disabling BlockAll Blocked</string>
+    <string name="block_summary_disable_app_info">Blocked attempting to disable BlockAll from %1$s.</string>
     <string name="block_trigger_app_info_uninstall">%1$s · App Info (Uninstall)</string>
     <string name="block_trigger_app_info_disable">%1$s · App Info (Disable)</string>
-    <string name="block_title_uninstall_dialog">FocusGuard Uninstall Blocked</string>
+    <string name="block_title_uninstall_dialog">BlockAll Uninstall Blocked</string>
     <string name="block_title_settings_force_stop">Force Stop Blocked</string>
     <string name="block_title_settings_clear_data">Clear App Data Blocked</string>
     <string name="block_title_device_admin">Device Admin Deactivation Blocked</string>
@@ -98,19 +98,19 @@
     <string name="block_title_preview">Overlay Preview</string>
 
     <!-- Block Overlay: Summaries -->
-    <string name="block_summary_uninstall_launcher_hold">Blocked holding the FocusGuard icon in %1$s because Uninstall Protection is active.</string>
-    <string name="block_summary_uninstall_launcher_shortcut">Blocked the Uninstall shortcut for FocusGuard in %1$s.</string>
-    <string name="block_summary_uninstall_clone_shortcut">Blocked creating an app clone of FocusGuard from %1$s.</string>
-    <string name="block_summary_uninstall_launcher_drag">Blocked dragging FocusGuard to the uninstall drop target in %1$s.</string>
-    <string name="block_summary_uninstall_installer">Blocked the system uninstaller dialog targeting FocusGuard in %1$s.</string>
-    <string name="block_summary_settings_force_stop">Blocked Force Stop on FocusGuard in %1$s so active protections keep running.</string>
-    <string name="block_summary_settings_clear_data">Blocked clearing FocusGuard storage or app data in %1$s.</string>
-    <string name="block_summary_device_admin_screen">Blocked opening FocusGuard Device Admin deactivation in %1$s while Device Protection is active.</string>
-    <string name="block_summary_device_admin_clicked">Blocked deactivating FocusGuard Device Admin in %1$s.</string>
-    <string name="block_summary_a11y_detail">Blocked FocusGuard Accessibility settings in %1$s so Screen Protection stays enabled.</string>
-    <string name="block_summary_a11y_toggle">Blocked turning off FocusGuard Screen Protection in %1$s.</string>
-    <string name="block_summary_hide_apps_settings">Blocked Hide Apps / Private Space settings in %1$s so FocusGuard remains protected.</string>
-    <string name="block_summary_hide_apps_launcher">Blocked hiding FocusGuard in %1$s while Uninstall Protection is active.</string>
+    <string name="block_summary_uninstall_launcher_hold">Blocked holding the BlockAll icon in %1$s because Uninstall Protection is active.</string>
+    <string name="block_summary_uninstall_launcher_shortcut">Blocked the Uninstall shortcut for BlockAll in %1$s.</string>
+    <string name="block_summary_uninstall_clone_shortcut">Blocked creating an app clone of BlockAll from %1$s.</string>
+    <string name="block_summary_uninstall_launcher_drag">Blocked dragging BlockAll to the uninstall drop target in %1$s.</string>
+    <string name="block_summary_uninstall_installer">Blocked the system uninstaller dialog targeting BlockAll in %1$s.</string>
+    <string name="block_summary_settings_force_stop">Blocked Force Stop on BlockAll in %1$s so active protections keep running.</string>
+    <string name="block_summary_settings_clear_data">Blocked clearing BlockAll storage or app data in %1$s.</string>
+    <string name="block_summary_device_admin_screen">Blocked opening BlockAll Device Admin deactivation in %1$s while Device Protection is active.</string>
+    <string name="block_summary_device_admin_clicked">Blocked deactivating BlockAll Device Admin in %1$s.</string>
+    <string name="block_summary_a11y_detail">Blocked BlockAll Accessibility settings in %1$s so Screen Protection stays enabled.</string>
+    <string name="block_summary_a11y_toggle">Blocked turning off BlockAll Screen Protection in %1$s.</string>
+    <string name="block_summary_hide_apps_settings">Blocked Hide Apps / Private Space settings in %1$s so BlockAll remains protected.</string>
+    <string name="block_summary_hide_apps_launcher">Blocked hiding BlockAll in %1$s while Uninstall Protection is active.</string>
     <string name="block_summary_clock_tamper">Detected a manual system clock jump in %1$s while protection or Deep Focus is active.</string>
     <string name="block_summary_keyword_user">Matched your blocked keyword “%1$s” in %2$s.</string>
     <string name="block_summary_adult_keyword_with_term">Filtered restricted adult content in %1$s matching “%2$s”.</string>
@@ -161,7 +161,7 @@
     <string name="block_trigger_app_and_surface">%1$s</string>
     <string name="block_trigger_incognito_tab">%1$s · Private / Incognito Tab</string>
     <string name="block_trigger_split_screen">%1$s · Split-Screen / Pop-up</string>
-    <string name="block_trigger_preview">FocusGuard · Overlay Style Preview</string>
+    <string name="block_trigger_preview">BlockAll · Overlay Style Preview</string>
     <string name="block_action_word_uninstall">Uninstall</string>
     <string name="block_action_word_disable">Disable</string>
 
@@ -213,23 +213,23 @@
     <string name="block_rule_anti_cloner">Anti-Cloning Shield</string>
     <string name="block_rule_new_app">Auto-Block Newly Installed Apps</string>
     <string name="block_rule_preview">Overlay Preview</string>
-    <string name="block_setting_uninstall_protection">FocusGuard › Home › Uninstall Protection</string>
-    <string name="block_setting_keyword_blocker">FocusGuard › Block › Keywords</string>
-    <string name="block_setting_adult_shield">FocusGuard › Distraction Control › Adult Shield</string>
-    <string name="block_setting_unsupported_browsers">FocusGuard › Distraction Control › Unsupported Browsers</string>
-    <string name="block_setting_incognito">FocusGuard › Distraction Control › Incognito Mode</string>
-    <string name="block_setting_shorts_reels">FocusGuard › Distraction Control › Shorts &amp; Reels</string>
-    <string name="block_setting_instagram_reels">FocusGuard › Distraction Control › Instagram Reels</string>
-    <string name="block_setting_facebook_reels">FocusGuard › Distraction Control › Facebook Reels</string>
-    <string name="block_setting_youtube_shorts">FocusGuard › Distraction Control › YouTube Shorts</string>
-    <string name="block_setting_app_blocker">FocusGuard › Block › Apps</string>
-    <string name="block_setting_time_limits">FocusGuard › Limits › Time Limits</string>
-    <string name="block_setting_schedules">FocusGuard › Limits › Schedules</string>
-    <string name="block_setting_deep_focus">FocusGuard › Deep Focus</string>
-    <string name="block_setting_mindful_apps">FocusGuard › Block › Mindful Apps</string>
-    <string name="block_setting_anti_cloner">FocusGuard › Uninstall Protection / Anti-Cloning</string>
-    <string name="block_setting_new_app">FocusGuard › Distraction Control › Auto-Block New Apps</string>
-    <string name="block_setting_overlay_style">FocusGuard › Settings › Overlay</string>
+    <string name="block_setting_uninstall_protection">BlockAll › Home › Uninstall Protection</string>
+    <string name="block_setting_keyword_blocker">BlockAll › Block › Keywords</string>
+    <string name="block_setting_adult_shield">BlockAll › Distraction Control › Adult Shield</string>
+    <string name="block_setting_unsupported_browsers">BlockAll › Distraction Control › Unsupported Browsers</string>
+    <string name="block_setting_incognito">BlockAll › Distraction Control › Incognito Mode</string>
+    <string name="block_setting_shorts_reels">BlockAll › Distraction Control › Shorts &amp; Reels</string>
+    <string name="block_setting_instagram_reels">BlockAll › Distraction Control › Instagram Reels</string>
+    <string name="block_setting_facebook_reels">BlockAll › Distraction Control › Facebook Reels</string>
+    <string name="block_setting_youtube_shorts">BlockAll › Distraction Control › YouTube Shorts</string>
+    <string name="block_setting_app_blocker">BlockAll › Block › Apps</string>
+    <string name="block_setting_time_limits">BlockAll › Limits › Time Limits</string>
+    <string name="block_setting_schedules">BlockAll › Limits › Schedules</string>
+    <string name="block_setting_deep_focus">BlockAll › Deep Focus</string>
+    <string name="block_setting_mindful_apps">BlockAll › Block › Mindful Apps</string>
+    <string name="block_setting_anti_cloner">BlockAll › Uninstall Protection / Anti-Cloning</string>
+    <string name="block_setting_new_app">BlockAll › Distraction Control › Auto-Block New Apps</string>
+    <string name="block_setting_overlay_style">BlockAll › Settings › Overlay</string>
 
     <!-- Actions -->
     <string name="block_action_leave_app">Leave this app</string>
@@ -248,11 +248,11 @@
     <string name="show_exact_matched_word_info_body">Off by default for privacy. When enabled, built-in adult filter overlays show the exact matched term instead of a masked initial (a***). Matched words are never saved, logged, or traced.</string>
 
     <!-- Guard HUD Toasts (localized) -->
-    <string name="toast_a11y_protected">FocusGuard accessibility protection is ON. Turn it off inside FocusGuard first.</string>
-    <string name="toast_uninstall_protected">Uninstalling FocusGuard is protected. Complete the challenge in FocusGuard first.</string>
-    <string name="toast_app_info_protected">Modifying FocusGuard storage or stopping protection is locked by Uninstall Protection.</string>
-    <string name="toast_hide_apps_protected">Hiding apps is restricted while FocusGuard protection is active.</string>
-    <string name="toast_cloner_protected">App cloning and dual apps are restricted while FocusGuard protection is active.</string>
+    <string name="toast_a11y_protected">BlockAll accessibility protection is ON. Turn it off inside BlockAll first.</string>
+    <string name="toast_uninstall_protected">Uninstalling BlockAll is protected. Complete the challenge in BlockAll first.</string>
+    <string name="toast_app_info_protected">Modifying BlockAll storage or stopping protection is locked by Uninstall Protection.</string>
+    <string name="toast_hide_apps_protected">Hiding apps is restricted while BlockAll protection is active.</string>
+    <string name="toast_cloner_protected">App cloning and dual apps are restricted while BlockAll protection is active.</string>
 
     <!-- Focus Dial & Deep Focus -->
     <string name="focus_dial_a11y_label">Focus session duration %1$s</string>
@@ -284,7 +284,7 @@
     <string name="allowed_apps_preset_essentials">Essentials only</string>
     <string name="allowed_apps_preset_study">Study</string>
     <string name="allowed_apps_preset_work">Work</string>
-    <string name="allowed_apps_empty_banner">No extra apps selected. Only essential apps (Phone, Alarms, Keyboard, FocusGuard) will be accessible during this session.</string>
+    <string name="allowed_apps_empty_banner">No extra apps selected. Only essential apps (Phone, Alarms, Keyboard, BlockAll) will be accessible during this session.</string>
     <string name="allowed_apps_no_search_results">No installed apps match your search.</string>
     <string name="allowed_apps_done">Done (%1$d)</string>
     <string name="allowed_apps_locked_session_badge">Locked for session</string>
@@ -322,8 +322,8 @@
     <string name="settings_section_about">About &amp; Privacy</string>
     <string name="settings_privacy_title">Privacy &amp; On-Device Execution</string>
     <string name="settings_privacy_summary">Local Accessibility screening only · Zero VPN or uploaded browsing text</string>
-    <string name="settings_privacy_body">Core app blocking and Adult Content URL, wrapper, search, and page-text screening run strictly locally on your device via Accessibility without any VPN or traffic proxy. Password, PIN, OTP, messaging, and banking inputs are excluded, and FocusGuard never stores or uploads typed searches, URLs, or page text. Only if you sign in with Google or link an Accountability Partner do rule names, schedules, and lock status sync with Firebase.</string>
-    <string name="settings_version_label">FocusGuard · Version %1$s</string>
+    <string name="settings_privacy_body">Core app blocking and Adult Content URL, wrapper, search, and page-text screening run strictly locally on your device via Accessibility without any VPN or traffic proxy. Password, PIN, OTP, messaging, and banking inputs are excluded, and BlockAll never stores or uploads typed searches, URLs, or page text. Only if you sign in with Google or link an Accountability Partner do rule names, schedules, and lock status sync with Firebase.</string>
+    <string name="settings_version_label">BlockAll · Version %1$s</string>
     <string name="settings_theme_title">Appearance</string>
     <string name="settings_theme_subtitle">Applies to screens, focus kiosk &amp; block overlays</string>
     <string name="settings_theme_system">System</string>
@@ -350,7 +350,7 @@
     <string name="notice_dialog_title">Notices &amp; Changelog</string>
     <string name="notice_dialog_subtitle">Bundled on-device release updates · No server tracking</string>
     <string name="notice_1_6_2_title">Adaptive Light &amp; True Black Themes + Original Iconography</string>
-    <string name="notice_1_6_2_body">Added System, Light, and True Black (Dark) theme modes applied consistently across all screens, Deep Focus kiosk, and guard overlays, alongside FocusGuard\'s custom vector icon set and new Support &amp; About pages.</string>
+    <string name="notice_1_6_2_body">Added System, Light, and True Black (Dark) theme modes applied consistently across all screens, Deep Focus kiosk, and guard overlays, alongside BlockAll\'s custom vector icon set and new Support &amp; About pages.</string>
     <string name="notice_1_6_1_title">Precision Focus Dial &amp; Per-Session Allowed Apps</string>
     <string name="notice_1_6_1_body">Expanded the Focus Dial with continuous interpolated pointer tracking, velocity fling, detent sound &amp; haptics, and editable Allowed Apps before every Deep Focus session with essential Safety chips always active.</string>
     <string name="notice_1_6_0_title">Local-First Protection &amp; Tactile Settings</string>
@@ -369,22 +369,22 @@
     <string name="faq_cat_privacy">Privacy</string>
     <string name="faq_cat_troubleshooting">Troubleshooting</string>
 
-    <string name="faq_q1">Why does FocusGuard need Accessibility and Display over other apps?</string>
-    <string name="faq_a1">Accessibility lets FocusGuard detect which app or browser URL is currently in the foreground so rules enforce instantaneously without polling. Display over other apps lets FocusGuard show the blocking curtain or Mindful pause screen on top of restricted apps.</string>
+    <string name="faq_q1">Why does BlockAll need Accessibility and Display over other apps?</string>
+    <string name="faq_a1">Accessibility lets BlockAll detect which app or browser URL is currently in the foreground so rules enforce instantaneously without polling. Display over other apps lets BlockAll show the blocking curtain or Mindful pause screen on top of restricted apps.</string>
     <string name="faq_q2">How does Uninstall &amp; Settings protection prevent impulsive bypasses?</string>
-    <string name="faq_a2">When enabled, Device Admin and foreground tamper checks guard FocusGuard\'s own App Info, Accessibility toggle, and Admin deactivation screens, requiring your selected accountability challenge or delay before protection can be removed.</string>
+    <string name="faq_a2">When enabled, Device Admin and foreground tamper checks guard BlockAll\'s own App Info, Accessibility toggle, and Admin deactivation screens, requiring your selected accountability challenge or delay before protection can be removed.</string>
     <string name="faq_q3">Which apps remain reachable during a Deep Focus session?</string>
-    <string name="faq_a3">Your chosen Allowed Apps plus essential system utilities—default phone/emergency dialer, clock/alarm, your active keyboard/IME, and FocusGuard itself—stay reachable so you never lose urgent calls or alarms.</string>
+    <string name="faq_a3">Your chosen Allowed Apps plus essential system utilities—default phone/emergency dialer, clock/alarm, your active keyboard/IME, and BlockAll itself—stay reachable so you never lose urgent calls or alarms.</string>
     <string name="faq_q4">Why can I change Allowed Apps before a session, but not mid-lock?</string>
     <string name="faq_a4">Before starting a session, tap Edit on Allowed Apps to pick or reuse your last whitelist. Once a session is locked in, adding new apps is paused until the timer finishes or your configured emergency exit rule is satisfied.</string>
     <string name="faq_q5">How do Schedules and Daily Time Limits work together?</string>
     <string name="faq_a5">Schedules block chosen apps during fixed recurring time windows (for example, study evenings or sleep hours). Daily Time Limits track active foreground usage across the day and lock an app once your chosen minute budget reaches zero.</string>
     <string name="faq_q6">What data leaves my phone, and how is privacy protected?</string>
-    <string name="faq_a6">All app foreground detection, URL inspection, and keyword matching execute locally in memory on your device—FocusGuard never runs a local VPN or uploads browsing text. Password, OTP, banking, and private chat fields are skipped. Cloud data only syncs if you sign in for Partner Accountability or recovery backup.</string>
-    <string name="faq_q7">What if FocusGuard stops blocking after clearing Recent Apps?</string>
-    <string name="faq_a7">Open your phone\'s App Info for FocusGuard, set Battery usage to Unrestricted, enable Autostart / Background Launch if your phone brand offers it, and lock/pin the FocusGuard card in Recent Apps. The Background Protection Guide in Settings links directly to those screens.</string>
+    <string name="faq_a6">All app foreground detection, URL inspection, and keyword matching execute locally in memory on your device—BlockAll never runs a local VPN or uploads browsing text. Password, OTP, banking, and private chat fields are skipped. Cloud data only syncs if you sign in for Partner Accountability or recovery backup.</string>
+    <string name="faq_q7">What if BlockAll stops blocking after clearing Recent Apps?</string>
+    <string name="faq_a7">Open your phone\'s App Info for BlockAll, set Battery usage to Unrestricted, enable Autostart / Background Launch if your phone brand offers it, and lock/pin the BlockAll card in Recent Apps. The Background Protection Guide in Settings links directly to those screens.</string>
     <string name="faq_q8">Why did Android require Accessibility re-authorization after an OS update or reboot?</string>
-    <string name="faq_a8">Some Android builds restrict background accessibility services after battery saver activation or major updates. Re-enabling FocusGuard in Accessibility settings restores immediate enforcement without losing any saved blocks or schedules.</string>
+    <string name="faq_a8">Some Android builds restrict background accessibility services after battery saver activation or major updates. Re-enabling BlockAll in Accessibility settings restores immediate enforcement without losing any saved blocks or schedules.</string>
 
     <!-- Send Feedback Dialog -->
     <string name="feedback_dialog_title">Send Feedback</string>
@@ -414,9 +414,9 @@
     <string name="copyright_process_body">[PLACEHOLDER: Specify intake acknowledgment window, takedown SLA, and counter-notification workflow for erroneous claims.]</string>
 
     <!-- About & OSS Licenses Dialog -->
-    <string name="about_dialog_title">About FocusGuard</string>
+    <string name="about_dialog_title">About BlockAll</string>
     <string name="about_app_version_format">Version %1$s (Build %2$d)</string>
-    <string name="about_mission_body">FocusGuard is an on-device digital wellbeing tool designed to protect intentional focus without dark patterns, guilt, or invasive cloud tracking.</string>
+    <string name="about_mission_body">BlockAll is an on-device digital wellbeing tool designed to protect intentional focus without dark patterns, guilt, or invasive cloud tracking.</string>
     <string name="about_legal_section_title">Legal Documents (Pre-Release Placeholders)</string>
     <string name="about_privacy_policy_label">Privacy Policy</string>
     <string name="about_privacy_policy_value">[PLACEHOLDER: Hosted Privacy Policy URL &amp; effective date]</string>
@@ -425,7 +425,7 @@
     <string name="about_oss_button">Open-Source Licenses</string>
     <string name="about_oss_title">Open-Source Licenses</string>
     <string name="about_credits_label">Design &amp; Typography Credits</string>
-    <string name="about_credits_body">Original FocusGuard vector iconography &amp; obsidian/daylight token system. Typography bundled under SIL Open Font License 1.1 (Inter &amp; JetBrains Mono).</string>
+    <string name="about_credits_body">Original BlockAll vector iconography &amp; obsidian/daylight token system. Typography bundled under SIL Open Font License 1.1 (Inter &amp; JetBrains Mono).</string>
     <string name="common_close">Close</string>
     <string name="common_back">Back</string>
     <string name="common_clear">Clear</string>
@@ -441,7 +441,7 @@
     <string name="settings_sound_page_subtitle">Dial acoustic ticks, tactile vibrations &amp; live test</string>
     <string name="settings_sound_silent_notice">Your phone is currently in silent or vibrate mode. Sound effects will stay muted to respect system settings.</string>
     <string name="settings_sound_test_section">Test Feedback</string>
-    <string name="settings_sound_test_desc">Preview how FocusGuard sounds and feels when tuning the focus dial or confirming locks.</string>
+    <string name="settings_sound_test_desc">Preview how BlockAll sounds and feels when tuning the focus dial or confirming locks.</string>
     <string name="settings_sound_test_tick">Test Dial Tick</string>
     <string name="settings_sound_test_confirm">Test Lock Cue</string>
 
@@ -471,7 +471,7 @@
     <string name="overlay_countdown_title">Overlay Countdown</string>
     <string name="overlay_countdown_value">%1$d seconds before auto-close</string>
     <string name="overlay_preview_wallpaper_desc">Selected overlay background preview</string>
-    <string name="overlay_preview_badge">FocusGuard · Preview</string>
+    <string name="overlay_preview_badge">BlockAll · Preview</string>
     <string name="overlay_preview_sample_summary">Distracting app paused to protect your focus.</string>
 
     <!-- Countdown dialogs (kept as modals) -->
@@ -513,7 +513,7 @@
     <string name="mindful_breath_clock">%1$d:%2$02d</string>
     <string name="mindful_pause_continue">Continue for %1$d min</string>
     <string name="mindful_pause_walk_away">Walk away</string>
-    <string name="mindful_confirm_add_message">When you open %1$s, FocusGuard will show a breathing pause before you choose whether to continue.</string>
+    <string name="mindful_confirm_add_message">When you open %1$s, BlockAll will show a breathing pause before you choose whether to continue.</string>
     <string name="mindful_breath_duration">Deep breath duration</string>
     <string name="mindful_breath_range">6 sec–5 min</string>
     <string name="duration_value_seconds">%1$d sec</string>
@@ -535,8 +535,8 @@
     <string name="mindful_session_continue">Continue</string>
 
     <!-- Auth & Mandatory Google Sign-In -->
-    <string name="auth_badge_brand">FOCUSGUARD</string>
-    <string name="auth_welcome_title">Welcome to\nFocusGuard</string>
+    <string name="auth_badge_brand">BLOCKALL</string>
+    <string name="auth_welcome_title">Welcome to\nBlockAll</string>
     <string name="auth_welcome_subtitle">Sign in with Google to protect your focus profile, accountability locks, and recovery access.</string>
     <string name="auth_feature_block">Block distracting apps &amp; feeds</string>
     <string name="auth_feature_limits">Enforce daily time limits</string>
@@ -568,35 +568,70 @@
     <string name="overlay_quote_preview_sample">Starve your distractions. Feed your focus.</string>
     <string name="cloud_restore_summary">Restored %1$d blocked apps and %2$d keywords from cloud backup</string>
 
-    <!-- FocusGuard Pro & Paywall -->
-    <string name="paywall_badge">FOCUSGUARD PRO</string>
-    <string name="paywall_title">Unlock Full Focus Control</string>
-    <string name="paywall_subtitle">Customize your block shield, save inspiring daily quotes, and reinforce your commitment.</string>
-    <string name="paywall_benefit_overlay_title">Custom Overlay Photo, Video &amp; Sound</string>
-    <string name="paywall_benefit_overlay_desc">Personalize your block screen with wallpapers, themes, calming sound, and custom messages.</string>
-    <string name="paywall_benefit_quotes_title">Daily Quotes &amp; Bookmarks</string>
-    <string name="paywall_benefit_quotes_desc">Unlock all quote categories and build your personal Saved affirmations collection.</string>
-    <string name="paywall_benefit_lock_title">Strict Uninstall Lock</string>
-    <string name="paywall_benefit_lock_desc">Reinforce tamper-proof timed locks that keep protections active across reboots.</string>
-    <string name="paywall_cta_continue">Continue</string>
-    <string name="paywall_cta_start_trial">Start Free Trial &amp; Continue</string>
-    <string name="paywall_restore_purchase">Restore Purchase</string>
-    <string name="paywall_legal_note">Cancel anytime in Google Play. Subscription renews automatically unless cancelled before renewal.</string>
-    <string name="paywall_pro_unlocked_title">FocusGuard Pro is Active</string>
-    <string name="paywall_pro_unlocked_cta">Done</string>
-    <string name="paywall_debug_section">QA Debug Override</string>
-    <string name="paywall_debug_sdk">SDK</string>
-    <string name="paywall_debug_free">Force Free</string>
-    <string name="paywall_debug_pro">Force Pro</string>
+    <!-- BlockAll Pro: crown gates -->
+    <string name="pro_crown_cd">Pro feature. Tap to see BlockAll Pro</string>
+    <string name="pro_uninstall_free_hint">Free: 1-day lock. Longer locks are part of Pro.</string>
+    <string name="pro_uninstall_unlock_cta">Unlock %1$d-day lock with Pro</string>
 
-    <!-- Settings Pro Banner & Try Before You Buy -->
-    <string name="settings_pro_banner_title">Upgrade to FocusGuard Pro</string>
-    <string name="settings_pro_banner_subtitle">Unlock custom overlays, all Daily Quotes &amp; Saved bookmarks</string>
-    <string name="settings_pro_active_title">FocusGuard Pro Active</string>
-    <string name="settings_pro_active_subtitle">All custom overlay themes, quotes, and protections unlocked</string>
-    <string name="settings_pro_badge">PRO</string>
-    <string name="overlay_preview_mode_banner">Preview Mode · Try any style here, unlock Pro to save &amp; apply</string>
+    <!-- BlockAll Pro: benefits (screen 1) -->
+    <string name="pro_badge">PRO</string>
+    <string name="pro_close">Close</string>
+    <string name="pro_crest_label">BlockAll Pro</string>
+    <string name="pro_headline">Protect your focus\nwhen it matters most</string>
+    <string name="pro_subheadline">Every blocker stays free. Pro adds locks that hold even in your weakest moment.</string>
+    <string name="pro_feature_uninstall_title">Unbreakable Uninstall Protection</string>
+    <string name="pro_feature_uninstall_desc">Lock BlockAll for days, weeks or months so you can’t uninstall it in a weak moment.</string>
+    <string name="pro_feature_partner_title">Accountability Partner Lock</string>
+    <string name="pro_feature_partner_desc">A trusted partner must approve before protection or rules can be turned off.</string>
+    <string name="pro_feature_tamper_title">Strict Anti-Tamper Shield</string>
+    <string name="pro_feature_tamper_desc">Multi-day locks keep Settings, Device Admin, Force Stop and Play Store uninstall attempts blocked.</string>
+    <string name="pro_feature_typing_title">Strict Unlock Challenges</string>
+    <string name="pro_feature_typing_desc">Require the Typing Pledge instead of the free 24-hour wait before anything unlocks.</string>
+    <string name="pro_feature_free_title">All core focus tools stay free</string>
+    <string name="pro_feature_free_desc">Unlimited app, website &amp; keyword blocks, Reels blocker, Deep Focus and Daily Quotes. Free forever.</string>
+    <string name="pro_free_badge">FREE</string>
+    <string name="pro_cta_card_text">Experience complete digital freedom with unbreakable protection</string>
+    <string name="pro_cta_start">Start Pro</string>
+
+    <!-- BlockAll Pro: checkout (screen 2) -->
+    <string name="paywall_plan_yearly">Yearly</string>
+    <string name="paywall_plan_quarterly">Quarterly</string>
+    <string name="paywall_plan_monthly">Monthly</string>
+    <string name="paywall_price_per_month">%1$s /month</string>
+    <string name="paywall_billed_yearly">%1$s /year</string>
+    <string name="paywall_billed_quarterly">%1$s /3 months</string>
+    <string name="paywall_badge_best_value">BEST VALUE • SAVE %1$d%%</string>
+    <string name="paywall_badge_save">SAVE %1$d%%</string>
+    <string name="paywall_trial_days">%1$d-day free trial</string>
+    <string name="paywall_trial_weeks">%1$d-week free trial</string>
+    <string name="paywall_trial_months">%1$d-month free trial</string>
+    <string name="paywall_trial_years">%1$d-year free trial</string>
+    <string name="paywall_no_trial">No free trial included</string>
+    <string name="paywall_loading_plans">Loading plans from Google Play…</string>
+    <string name="paywall_plans_error_title">Plans couldn’t be loaded</string>
+    <string name="paywall_retry">Retry</string>
+    <string name="paywall_pending">Payment pending. Pro unlocks automatically once Google Play confirms your payment.</string>
+    <string name="paywall_highlights_title">Real focus, zero relapse</string>
+    <string name="paywall_highlight_1_title">Locks that outlast cravings</string>
+    <string name="paywall_highlight_1_body">Multi-day Uninstall Protection keeps your rules in place long after the urge passes.</string>
+    <string name="paywall_highlight_2_title">Someone in your corner</string>
+    <string name="paywall_highlight_2_body">A partner approval step turns a two-second impulse into a real conversation.</string>
+    <string name="paywall_highlight_3_title">Effort before every unlock</string>
+    <string name="paywall_highlight_3_body">The Typing Pledge makes you pause long enough to choose focus again.</string>
+    <string name="paywall_slide_label">Slide to Start Pro</string>
+    <string name="paywall_slide_a11y">Start Pro subscription with Google Play</string>
+    <string name="paywall_restore_purchase">Restore Purchase</string>
+    <string name="paywall_cancel_anytime">Cancel anytime in Google Play Subscriptions</string>
+    <string name="paywall_pro_active_title">BlockAll Pro is active</string>
+    <string name="paywall_pro_active_body">Multi-day locks, Accountability Partner and the Typing Pledge are unlocked.</string>
+    <string name="paywall_done">Done</string>
+    <string name="billing_error_not_ready">Google Play Billing isn’t ready yet. Please try again.</string>
+    <string name="billing_error_network">Can’t reach Google Play. Check your connection and retry.</string>
+    <string name="billing_error_unavailable">Google Play Billing isn’t available on this device or account.</string>
+    <string name="billing_error_products">Subscription plans aren’t available right now.</string>
+    <string name="billing_error_no_active">No active BlockAll Pro subscription was found on this Google account.</string>
+    <string name="billing_error_ack">Google Play is still confirming your purchase. Pro unlocks as soon as it’s confirmed.</string>
+    <string name="billing_error_unknown">Something went wrong with Google Play. Please try again.</string>
     <string name="overlay_save_apply_cta">Save &amp; Apply</string>
-    <string name="overlay_save_apply_pro_cta">Save &amp; Apply (Pro)</string>
     <string name="overlay_saved_toast">Overlay settings saved</string>
 </resources>

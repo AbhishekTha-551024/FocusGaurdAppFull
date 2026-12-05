@@ -19,7 +19,7 @@ sealed interface BatteryRestrictionDecision {
 object BatteryRestrictionPolicy {
 
     const val REASON_BATTERY_RESTRICTION_PROTECTED =
-        "Restricting FocusGuard background battery usage blocked while protection is active"
+        "Restricting BlockAll background battery usage blocked while protection is active"
 
     fun evaluate(
         isUninstallProtectionEnabled: Boolean,

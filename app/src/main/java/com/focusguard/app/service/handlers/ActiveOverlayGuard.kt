@@ -151,7 +151,7 @@ class ActiveOverlayGuard(
                     )
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (target == com.focusguard.app.service.handlers.LauncherTarget.FOCUSGUARD && (now - timestamps.lastBlockTimestamp > Timings.TRANSITION_DEBOUNCE_MS)) {
-                        Log.w(TAG, "Launcher interaction specifically targeting FocusGuard detected during active overlay -> dismissing popup immediately ($pkg)")
+                        Log.w(TAG, "Launcher interaction specifically targeting BlockAll detected during active overlay -> dismissing popup immediately ($pkg)")
                         timestamps.lastBlockTimestamp = now
                         host.sendGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
                     }

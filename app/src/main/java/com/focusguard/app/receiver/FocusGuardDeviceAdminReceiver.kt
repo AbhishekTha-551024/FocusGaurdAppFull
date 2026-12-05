@@ -38,7 +38,7 @@ class FocusGuardDeviceAdminReceiver : DeviceAdminReceiver() {
 
     override fun onEnabled(context: Context, intent: Intent) {
         super.onEnabled(context, intent)
-        Log.i(TAG, "Device Admin activated — FocusGuard protection layer is up.")
+        Log.i(TAG, "Device Admin activated — BlockAll protection layer is up.")
         deviceAdminManager.updateCache(true)
         com.focusguard.app.service.FocusGuardAccessibilityService.updateDeviceAdminCache(true)
 
@@ -180,7 +180,7 @@ class FocusGuardDeviceAdminReceiver : DeviceAdminReceiver() {
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                         try {
                             dpm.setUserControlDisabledPackages(adminComponent, listOf(context.packageName))
-                            Log.i(TAG, "DPC: setUserControlDisabledPackages enforced for FocusGuard.")
+                            Log.i(TAG, "DPC: setUserControlDisabledPackages enforced for BlockAll.")
                         } catch (e: Exception) {
                             Log.w(TAG, "Failed to call setUserControlDisabledPackages: ${e.message}")
                         }

@@ -54,7 +54,7 @@ class NewAppInstallReceiver : BroadcastReceiver() {
         // Never block FocusGuard itself
         if (installedPackageName == context.packageName ||
             installedPackageName.startsWith(BuildConfig.APPLICATION_ID) ||
-            installedPackageName.startsWith("com.focusguard.app")
+            installedPackageName.startsWith("com.blockall.blocker")
         ) {
             Log.d(TAG, "Skipping self-package: $installedPackageName")
             return

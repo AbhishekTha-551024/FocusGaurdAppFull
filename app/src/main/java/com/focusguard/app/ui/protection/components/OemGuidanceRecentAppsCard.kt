@@ -56,7 +56,7 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                         )
                     }
                     Text(
-                        text = "Step 3: Lock FocusGuard in Recent Apps",
+                        text = "Step 3: Lock BlockAll in Recent Apps",
                         color = c.textPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
@@ -91,7 +91,7 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = "How to Lock FocusGuard:",
+                                text = "How to Lock BlockAll:",
                                 color = c.warning,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
@@ -104,7 +104,7 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                             fontSize = 12.sp
                         )
                         Text(
-                            text = "2. Locate the FocusGuard app card.",
+                            text = "2. Locate the BlockAll app card.",
                             color = c.textPrimary,
                             fontSize = 12.sp
                         )
@@ -138,7 +138,7 @@ fun OemGuidanceRecentAppsCard(modifier: Modifier = Modifier) {
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "FocusGuard includes a 15-minute background heartbeat self-check that alerts you with a notification if protection is ever disabled.",
+                    text = "BlockAll includes a 15-minute background heartbeat self-check that alerts you with a notification if protection is ever disabled.",
                     color = c.textSecondary,
                     fontSize = 12.sp,
                     lineHeight = 16.sp

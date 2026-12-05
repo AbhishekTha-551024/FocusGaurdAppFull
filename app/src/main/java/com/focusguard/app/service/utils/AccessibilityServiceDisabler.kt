@@ -40,7 +40,7 @@ object AccessibilityServiceDisabler {
                     shortComponent
                 )
             ) {
-                Log.d(TAG, "FocusGuard is not listed in enabled accessibility services; nothing to remove.")
+                Log.d(TAG, "BlockAll is not listed in enabled accessibility services; nothing to remove.")
                 return
             }
 
@@ -62,7 +62,7 @@ object AccessibilityServiceDisabler {
                     "0"
                 )
             }
-            Log.i(TAG, "Removed FocusGuard from ENABLED_ACCESSIBILITY_SERVICES programmatically")
+            Log.i(TAG, "Removed BlockAll from ENABLED_ACCESSIBILITY_SERVICES programmatically")
         } catch (e: Exception) {
             Log.w(TAG, "Could not remove from Secure.Settings: ${e.message}")
         }

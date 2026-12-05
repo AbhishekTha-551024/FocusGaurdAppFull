@@ -158,6 +158,6 @@ class AccessibilityDisablePolicyTest {
         assertFalse(AccessibilityDisablePolicy.shouldClearPostEnableSettleOnPackage("android", isSettingsOrA11yPackage = false))
         assertFalse(AccessibilityDisablePolicy.shouldClearPostEnableSettleOnPackage("", isSettingsOrA11yPackage = false))
         assertTrue(AccessibilityDisablePolicy.shouldClearPostEnableSettleOnPackage("com.android.launcher3", isSettingsOrA11yPackage = false))
-        assertTrue(AccessibilityDisablePolicy.shouldClearPostEnableSettleOnPackage("com.focusguard.digitalwellbeing", isSettingsOrA11yPackage = false))
+        assertTrue(AccessibilityDisablePolicy.shouldClearPostEnableSettleOnPackage("com.blockall.blocker", isSettingsOrA11yPackage = false))
     }
 }

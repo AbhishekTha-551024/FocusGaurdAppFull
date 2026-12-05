@@ -172,7 +172,7 @@ class BrowserPackageRegistry @Inject constructor() {
      */
     fun isUnsupportedBrowser(pkg: String): Boolean {
         val lower = pkg.lowercase()
-        if (lower.startsWith(BuildConfig.APPLICATION_ID) || lower.startsWith("com.focusguard.app")) return false
+        if (lower.startsWith(BuildConfig.APPLICATION_ID)) return false
         if (VERIFIED_SUPPORTED_BROWSERS.contains(lower)) return false
         if (isYouTubePackage(lower) || isMessagingOrChatPackage(lower)) return false
 

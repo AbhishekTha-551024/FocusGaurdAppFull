@@ -73,7 +73,7 @@ class FocusGuardApplication : Application(), Configuration.Provider {
 
     private fun runPostUnlockStartup() {
         if (!unlockedStartupRan.compareAndSet(false, true)) return
-        billingRepository.get().configureIfReady()
+        billingRepository.get().connectIfReady()
         startCommitmentRestore()
         cloudSyncEngine.get().startSync()
         registerProcessLevelAccessibilityObserver()
@@ -84,7 +84,7 @@ class FocusGuardApplication : Application(), Configuration.Provider {
         // Primary User (Owner) Verification: FocusGuard must not run inside cloned/dual spaces.
         val userId = Process.myUid() / 100000
         if (userId != 0) {
-            Log.e("FocusGuardApp", "FATAL: FocusGuard cannot run inside cloned/dual space (UserId: $userId). Terminating.")
+            Log.e("FocusGuardApp", "FATAL: BlockAll cannot run inside cloned/dual space (UserId: $userId). Terminating.")
             kotlin.system.exitProcess(1)
         }
 

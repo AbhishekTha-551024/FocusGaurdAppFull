@@ -16,10 +16,10 @@ class RulesTest {
         val rule = SelfPackageExclusionRule()
         val snapshot = RulesSnapshot()
 
-        val selfContext = EventContext(packageName = "com.focusguard.app")
+        val selfContext = EventContext(packageName = "com.blockall.blocker")
         assertEquals(BlockDecision.Allow, rule.evaluate(selfContext, snapshot))
 
-        val subContext = EventContext(packageName = "com.focusguard.app.ui.dialog")
+        val subContext = EventContext(packageName = "com.blockall.blocker.ui.dialog")
         assertEquals(BlockDecision.Allow, rule.evaluate(subContext, snapshot))
 
         val otherContext = EventContext(packageName = "com.facebook.katana")

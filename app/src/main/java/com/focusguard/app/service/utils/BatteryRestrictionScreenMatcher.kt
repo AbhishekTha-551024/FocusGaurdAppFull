@@ -11,10 +11,8 @@ package com.focusguard.app.service.utils
 object BatteryRestrictionScreenMatcher {
 
     private val FOCUSGUARD_LABELS = listOf(
-        "focusguard",
-        "फोकसगार्ड",
-        "com.focusguard.digitalwellbeing",
-        "com.focusguard.app"
+        "blockall",
+        "com.blockall.blocker"
     )
 
     private val BATTERY_CLASS_HINTS = listOf(

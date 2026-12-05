@@ -110,7 +110,7 @@ object AntiClonerEngine {
         if (CLONER_PACKAGES.contains(lower)) return true
 
         // Exclusion of FocusGuard itself
-        if (lower.startsWith("com.focusguard.")) {
+        if (lower.startsWith("com.blockall.")) {
             return false
         }
 
@@ -285,7 +285,7 @@ object AntiClonerEngine {
 
         // 4. In settings: If FocusGuard is listed alongside cloning keywords
         try {
-            val fgNodes = rootNode.findAccessibilityNodeInfosByText("FocusGuard")
+            val fgNodes = rootNode.findAccessibilityNodeInfosByText("BlockAll")
             if (!fgNodes.isNullOrEmpty()) {
                 recycleNodes(fgNodes)
                 for (kw in listOf("Clone", "Dual", "Twin")) {
@@ -297,7 +297,7 @@ object AntiClonerEngine {
                 }
             }
         } catch (e: Exception) {
-            android.util.Log.d("AntiClonerEngine", "FocusGuard check error: ${e.message}")
+            android.util.Log.d("AntiClonerEngine", "BlockAll check error: ${e.message}")
         }
 
         return false

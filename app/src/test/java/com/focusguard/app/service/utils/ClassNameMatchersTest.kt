@@ -86,7 +86,7 @@ class ClassNameMatchersTest {
         assertFalse(ClassNameMatchers.isSettingsOrA11yPackage("com.instagram.android"))
         assertFalse(ClassNameMatchers.isSettingsOrA11yPackage("com.google.android.youtube"))
         assertFalse(ClassNameMatchers.isSettingsOrA11yPackage("com.whatsapp"))
-        assertFalse(ClassNameMatchers.isSettingsOrA11yPackage("com.focusguard.app"))
+        assertFalse(ClassNameMatchers.isSettingsOrA11yPackage("com.blockall.blocker"))
     }
 }
 

@@ -68,7 +68,7 @@ fun TimeLimitDialogsHost(
                 state = CapabilityState.NEEDS_ACCESS,
                 title = "Screen Time & Daily Limits",
                 featureName = "App Time Limits",
-                whyNeeded = "To measure your daily app usage and enforce your custom time limits, FocusGuard needs Usage Access.",
+                whyNeeded = "To measure your daily app usage and enforce your custom time limits, BlockAll needs Usage Access.",
                 benefits = listOf(
                     "Track exact minutes spent inside addictive apps",
                     "Automatically block apps when your daily cap is reached",

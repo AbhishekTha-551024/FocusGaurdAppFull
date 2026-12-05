@@ -1,6 +1,5 @@
 package com.focusguard.app.feature.settings.ui
 
-import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,21 +17,19 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Exposes sensory feedback, appearance preferences, and Pro overlay draft helpers
+ * Exposes sensory feedback, appearance preferences, the Pro entitlement, and overlay draft helpers
  * without bloating SettingsViewModel.
  */
 @HiltViewModel
 class SettingsAppearanceViewModel @Inject constructor(
     private val designPreferences: DesignPreferences,
     private val overlayUseCase: SettingsOverlayUseCase,
-    billingRepository: BillingRepository
+    private val billingRepository: BillingRepository
 ) : ViewModel() {
 
     val isPro: StateFlow<Boolean> = billingRepository.state
         .map { it.isPro }
         .stateIn(viewModelScope, SharingStarted.Eagerly, billingRepository.state.value.isPro)
-
-    val previewWallpaper: StateFlow<Bitmap?> = overlayUseCase.previewWallpaper
 
     val dialHapticsEnabled: StateFlow<Boolean> = designPreferences.dialHapticsEnabled.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5000), designPreferences.syncDialHapticsEnabled
@@ -49,6 +46,9 @@ class SettingsAppearanceViewModel @Inject constructor(
     val lastReadNoticeVersion: StateFlow<String> = designPreferences.lastReadNoticeVersion.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5000), designPreferences.syncLastReadNoticeVersion
     )
+
+    /** Re-checks the Pro entitlement with Google Play when the app returns to the foreground (rate-limited). */
+    fun refreshEntitlement() = billingRepository.refreshEntitlement()
 
     fun setDialHaptics(enabled: Boolean) {
         viewModelScope.launch { designPreferences.setDialHapticsEnabled(enabled) }
@@ -68,12 +68,6 @@ class SettingsAppearanceViewModel @Inject constructor(
     fun markNoticesRead(latestVersion: String) {
         viewModelScope.launch { designPreferences.setLastReadNoticeVersion(latestVersion) }
     }
-
-    fun loadPreviewWallpaper(uri: Uri) {
-        viewModelScope.launch { overlayUseCase.loadPreviewWallpaper(uri) }
-    }
-
-    fun clearPreviewWallpaper() = overlayUseCase.clearPreviewWallpaper()
 
     fun previewOverlayDraft(
         presetId: Int,
