@@ -70,8 +70,8 @@ android {
         applicationId = "com.focusguard.digitalwellbeing"
         minSdk = 26              // API 26 (Android 8): covers >95% of active devices
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.0.7"
+        versionCode = 8
+        versionName = "1.0.8"
 
         buildConfigField("String", "SUPPORT_MASTER_SECRET", "\"$supportMasterSecret\"")
     }

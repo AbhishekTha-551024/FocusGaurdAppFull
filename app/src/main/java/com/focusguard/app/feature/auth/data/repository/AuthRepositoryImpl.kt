@@ -2,10 +2,10 @@ package com.focusguard.app.feature.auth.data.repository
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.focusguard.app.R
 import com.focusguard.app.blockers.SessionBlockManager
@@ -25,10 +25,9 @@ import com.focusguard.app.feature.auth.domain.repository.AuthErrorCodes
 import com.focusguard.app.feature.auth.domain.repository.AuthRepository
 import com.focusguard.app.feature.auth.domain.repository.AuthUiHost
 import com.focusguard.app.security.AuthConfig
-import com.focusguard.app.feature.auth.data.GoogleSignInOptionKind
+import com.focusguard.app.feature.auth.data.buildGoogleCredentialRequest
 import com.focusguard.app.feature.auth.data.fetchGoogleCredentialWithFallback
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.focusguard.app.feature.auth.data.prefersSignInWithGoogle
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
@@ -167,17 +166,8 @@ class AuthRepositoryImpl @Inject constructor(
         val firebaseAuth = firebaseAuthLazy.get()
 
         return try {
-            val credential = fetchGoogleCredentialWithFallback { kind ->
-                val option = when (kind) {
-                    GoogleSignInOptionKind.GOOGLE_ID -> GetGoogleIdOption.Builder()
-                        .setFilterByAuthorizedAccounts(false)
-                        .setServerClientId(AuthConfig.GOOGLE_WEB_CLIENT_ID)
-                        .setAutoSelectEnabled(false)
-                        .build()
-                    GoogleSignInOptionKind.SIGN_IN_WITH_GOOGLE ->
-                        GetSignInWithGoogleOption.Builder(AuthConfig.GOOGLE_WEB_CLIENT_ID).build()
-                }
-                val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+            val credential = fetchGoogleCredentialWithFallback(prefersSignInWithGoogle(Build.MANUFACTURER)) { kind ->
+                val request = buildGoogleCredentialRequest(kind, AuthConfig.GOOGLE_WEB_CLIENT_ID)
                 credentialManager.getCredential(context = activityContext, request = request).credential
             }
             if (credential !is CustomCredential ||
