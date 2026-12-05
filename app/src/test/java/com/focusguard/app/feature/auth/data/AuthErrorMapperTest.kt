@@ -29,6 +29,27 @@ class AuthErrorMapperTest {
     }
 
     @Test
+    fun mapsCancellationMaskingReauthFailureToConfigError() {
+        val mapped = AuthErrorMapper.mapSignInError(
+            GetCredentialCancellationException("[16] Account reauth failed.")
+        )
+        assertTrue(mapped is AppError.AuthError)
+        assertEquals(AuthErrorCodes.CONFIG_ERROR, mapped.code)
+    }
+
+    @Test
+    fun mapsCancellationMaskingDeveloperErrorToConfigError() {
+        val mapped = AuthErrorMapper.mapSignInError(GetCredentialCancellationException("[10] Developer console is not set up correctly."))
+        assertEquals(AuthErrorCodes.CONFIG_ERROR, mapped.code)
+    }
+
+    @Test
+    fun cancellationWithUnrelatedCodeStaysCancelled() {
+        val mapped = AuthErrorMapper.mapSignInError(GetCredentialCancellationException("activity is cancelled by the user. [160]"))
+        assertEquals(AuthErrorCodes.CANCELLED, mapped.code)
+    }
+
+    @Test
     fun mapsNoCredentialExceptionToNoAccount() {
         val mapped = AuthErrorMapper.mapSignInError(NoCredentialException("No credentials available"))
         assertTrue(mapped is AppError.AuthError)
