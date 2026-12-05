@@ -125,7 +125,7 @@ class LauncherPopupDetector @Inject constructor(
             seedCenterY = seedY
         )
         if (res.matched && BuildConfig.DEBUG) {
-            Log.d(TAG, "Popup matched FocusGuard (vacated/anchored)")
+            Log.d(TAG, "Popup matched BlockAll (vacated/anchored)")
             DebugTraceLog.d(
                 "Launcher.popupMatch branch=${res.branch} fg=$fgBounds fresh=$isFresh " +
                     "popup=${popupSnapshot.bounds} seed=($seedX,$seedY) slotOcc=${res.slotCheck?.isOccupied}"

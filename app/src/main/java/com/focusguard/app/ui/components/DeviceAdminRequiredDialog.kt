@@ -97,7 +97,7 @@ fun DeviceAdminRequiredDialog(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = "To enable Uninstall Protection and prevent FocusGuard from being force-stopped or deleted during focus sessions, Android Device Administrator privileges must be granted.",
+                                text = "To enable Uninstall Protection and prevent BlockAll from being force-stopped or deleted during focus sessions, Android Device Administrator privileges must be granted.",
                                 color = c.textPrimary,
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp

@@ -85,7 +85,7 @@ class LauncherAttemptCoordinator @Inject constructor(
             service.performGlobalAction(it)
         }
         if (!backSent) {
-            Log.w(TAG, "Launcher BACK was refused; continuing with the FocusGuard protection overlay")
+            Log.w(TAG, "Launcher BACK was refused; continuing with the BlockAll protection overlay")
         }
         val audit = blockReason.safeAuditSummary()
         DebugTraceLog.d("Launcher.handle gen=$generation backSent=$backSent reason=$audit")

@@ -282,7 +282,7 @@ object MultiWindowGuard {
             lower.contains("trebuchet") || lower == OemPackages.BBK_LAUNCHER
 
     private fun isOwnPackage(pkg: String, ownPkg: String): Boolean =
-        pkg == ownPkg || pkg.startsWith(BuildConfig.APPLICATION_ID) || pkg.startsWith("com.focusguard.app")
+        pkg == ownPkg || pkg.startsWith(BuildConfig.APPLICATION_ID)
 
     private fun isSkippableWindowPackage(
         pkg: String,

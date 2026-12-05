@@ -30,7 +30,7 @@ import com.focusguard.app.core.model.AuthUser
  *
  * PURPOSE & RESPONSIBILITIES:
  * 1. App Identity & Status Anchor:
- *    - Renders the primary application logo, title ("FocusGuard"), and shield subtitle.
+ *    - Renders the primary application logo, title ("BlockAll"), and shield subtitle.
  *
  * 2. Deep Focus Session Quick-Trigger:
  *    - Features a high-contrast emerald "Focus" pill button that immediately invokes
@@ -78,7 +78,7 @@ fun HomeHeader(
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "FocusGuard",
+                    text = "BlockAll",
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = c.textPrimary,

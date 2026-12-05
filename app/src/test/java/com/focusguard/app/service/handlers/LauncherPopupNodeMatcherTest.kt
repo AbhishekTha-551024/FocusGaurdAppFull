@@ -23,7 +23,7 @@ class LauncherPopupNodeMatcherTest {
                     viewId = "com.android.launcher3:id/popup_container",
                     bounds = LauncherBounds(80, 580, 620, 880),
                     children = listOf(
-                        LauncherNodeSnapshot(text = "FocusGuard"),
+                        LauncherNodeSnapshot(text = "BlockAll"),
                         LauncherNodeSnapshot(text = "App info"),
                         LauncherNodeSnapshot(text = "Uninstall")
                     )
@@ -49,7 +49,7 @@ class LauncherPopupNodeMatcherTest {
         val root = LauncherNodeSnapshot(
             bounds = LauncherBounds(0, 0, 1080, 2400),
             children = listOf(
-                LauncherNodeSnapshot(text = "FocusGuard", bounds = fgIcon),
+                LauncherNodeSnapshot(text = "BlockAll", bounds = fgIcon),
                 LauncherNodeSnapshot(text = "Chrome", bounds = chromeIcon),
                 LauncherNodeSnapshot(
                     viewId = "com.sec.android.app.launcher:id/quick_option_container",
@@ -113,7 +113,7 @@ class LauncherPopupNodeMatcherTest {
     fun `text-only launcher tree detects FocusGuard uninstall popup`() {
         val root = LauncherNodeSnapshot(
             children = listOf(
-                LauncherNodeSnapshot(text = "FocusGuard"),
+                LauncherNodeSnapshot(text = "BlockAll"),
                 LauncherNodeSnapshot(
                     children = listOf(
                         LauncherNodeSnapshot(text = "App info"),
@@ -142,7 +142,7 @@ class LauncherPopupNodeMatcherTest {
         val root = LauncherNodeSnapshot(
             bounds = LauncherBounds(0, 0, 1080, 2400),
             children = listOf(
-                LauncherNodeSnapshot(text = "FocusGuard", bounds = fgIcon),
+                LauncherNodeSnapshot(text = "BlockAll", bounds = fgIcon),
                 LauncherNodeSnapshot(text = "Chrome", bounds = chromeIcon),
                 LauncherNodeSnapshot(
                     viewId = "com.android.launcher3:id/popup_container",

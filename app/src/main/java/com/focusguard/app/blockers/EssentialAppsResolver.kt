@@ -47,7 +47,7 @@ object EssentialAppsResolver {
         }
 
         // 1. FocusGuard itself
-        addIfPresent(context.packageName, "FocusGuard", "FocusGuard")
+        addIfPresent(context.packageName, "BlockAll", "BlockAll")
 
         // 2. Default dialer / Phone & Emergency
         val dialerPkg = resolveDefaultDialer(context, pm)

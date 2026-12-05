@@ -121,7 +121,7 @@ fun OemGuidanceScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Allow FocusGuard to run in the background without battery restrictions so protection stays active.",
+                                    text = "Allow BlockAll to run in the background without battery restrictions so protection stays active.",
                                     color = c.textSecondary,
                                     fontSize = 12.sp,
                                     lineHeight = 16.sp
@@ -170,7 +170,7 @@ fun OemGuidanceScreen(
                                 )
                             }
                             Text(
-                                text = "Allow FocusGuard to run unrestricted in the background so it never gets paused by Android.",
+                                text = "Allow BlockAll to run unrestricted in the background so it never gets paused by Android.",
                                 color = c.textSecondary,
                                 fontSize = 13.sp,
                                 lineHeight = 18.sp

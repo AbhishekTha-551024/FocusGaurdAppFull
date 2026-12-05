@@ -67,11 +67,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.focusguard.digitalwellbeing"
+        applicationId = "com.blockall.blocker"
         minSdk = 26              // API 26 (Android 8): covers >95% of active devices
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.8"
+        versionCode = 1
+        versionName = "1.0.0"
 
         buildConfigField("String", "SUPPORT_MASTER_SECRET", "\"$supportMasterSecret\"")
     }

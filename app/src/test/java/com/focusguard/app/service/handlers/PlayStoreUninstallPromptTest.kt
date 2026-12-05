@@ -9,7 +9,7 @@ class PlayStoreUninstallPromptTest {
     @Test
     fun `detects Play Store uninstall confirmation dialog targeting FocusGuard`() {
         val detected = PlayStoreUninstallPromptPolicy.isFocusGuardUninstallPrompt(
-            screenText = "FocusGuard Do you want to uninstall this app? Cancel Uninstall",
+            screenText = "BlockAll Do you want to uninstall this app? Cancel Uninstall",
             clickedText = "",
             isClickEvent = false
         )
@@ -19,7 +19,7 @@ class PlayStoreUninstallPromptTest {
     @Test
     fun `detects Play Store uninstall button click when FocusGuard is on screen`() {
         val detected = PlayStoreUninstallPromptPolicy.isFocusGuardUninstallPrompt(
-            screenText = "FocusGuard App Blocker & Screen Time Open Uninstall",
+            screenText = "BlockAll App Blocker & Screen Time Open Uninstall",
             clickedText = "Uninstall",
             isClickEvent = true
         )
@@ -29,7 +29,7 @@ class PlayStoreUninstallPromptTest {
     @Test
     fun `does not trigger when browsing FocusGuard Play Store listing without uninstall prompt or click`() {
         val detected = PlayStoreUninstallPromptPolicy.isFocusGuardUninstallPrompt(
-            screenText = "FocusGuard App Blocker & Screen Time Open Uninstall About this app",
+            screenText = "BlockAll App Blocker & Screen Time Open Uninstall About this app",
             clickedText = "",
             isClickEvent = false
         )

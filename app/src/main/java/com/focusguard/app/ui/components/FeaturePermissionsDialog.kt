@@ -85,7 +85,7 @@ fun FeaturePermissionsDialog(
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "To use $featureName, FocusGuard needs active permissions to detect and display the focus block screen.",
+                            text = "To use $featureName, BlockAll needs active permissions to detect and display the focus block screen.",
                             color = c.textSecondary,
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center,
@@ -177,7 +177,7 @@ fun FeaturePermissionsDialog(
                                             fontSize = 14.sp
                                         )
                                         Text(
-                                            text = "Prevents Android battery savers from stopping FocusGuard in the background",
+                                            text = "Prevents Android battery savers from stopping BlockAll in the background",
                                             color = c.textSecondary,
                                             fontSize = 12.sp
                                         )

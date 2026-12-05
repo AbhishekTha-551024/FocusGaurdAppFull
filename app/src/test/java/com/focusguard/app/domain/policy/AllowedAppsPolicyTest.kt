@@ -19,7 +19,7 @@ class AllowedAppsPolicyTest {
     )
 
     private val installedSet = installedApps.map { it.packageName }.toSet()
-    private val essentialsSet = setOf("com.focusguard.app", "com.google.android.dialer", "com.google.android.inputmethod.latin")
+    private val essentialsSet = setOf("com.blockall.blocker", "com.google.android.dialer", "com.google.android.inputmethod.latin")
 
     @Test
     fun `pruneAndSanitize removes uninstalled tamper and essential packages and never auto-adds new installs`() {

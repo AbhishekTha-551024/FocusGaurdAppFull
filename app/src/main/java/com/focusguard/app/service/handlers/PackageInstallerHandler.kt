@@ -20,7 +20,7 @@ internal object PlayStoreUninstallPromptPolicy {
     private val CONFIRM_PHRASES = listOf(
         "uninstall this app",
         "do you want to uninstall",
-        "uninstall focusguard",
+        "uninstall blockall",
         "are you sure you want to uninstall"
     )
 
@@ -31,8 +31,8 @@ internal object PlayStoreUninstallPromptPolicy {
     ): Boolean {
         val lowerScreen = screenText.lowercase()
         val lowerClicked = clickedText.lowercase()
-        val targetsFocusGuard = SafeNodeUtils.hasText(lowerScreen, "focusguard", "com.focusguard.app") ||
-            SafeNodeUtils.hasText(lowerClicked, "focusguard", "com.focusguard.app")
+        val targetsFocusGuard = SafeNodeUtils.hasText(lowerScreen, "blockall", "com.blockall.blocker") ||
+            SafeNodeUtils.hasText(lowerClicked, "blockall", "com.blockall.blocker")
         if (!targetsFocusGuard) return false
 
         val hasConfirmPrompt = CONFIRM_PHRASES.any { lowerScreen.contains(it) }
@@ -79,12 +79,12 @@ class PackageInstallerHandler @Inject constructor(
 
         val appInfo = TriggerAppInfo(pkg, "Package Installer")
         val eventText = e.text.joinToString(" ")
-        val isFastFgTarget = eventText.contains("FocusGuard", ignoreCase = true) ||
+        val isFastFgTarget = eventText.contains("BlockAll", ignoreCase = true) ||
                 eventText.contains(BuildConfig.APPLICATION_ID, ignoreCase = true) ||
-                eventText.contains("com.focusguard.app", ignoreCase = true)
+                eventText.contains("com.blockall.blocker", ignoreCase = true)
 
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && isFastFgTarget) {
-            Log.w(TAG, "PREEMPTIVE BLOCK: Instant pre-render kill for PackageInstaller targeting FocusGuard ($pkg)")
+            Log.w(TAG, "PREEMPTIVE BLOCK: Instant pre-render kill for PackageInstaller targeting BlockAll ($pkg)")
             onTamperTriggered(
                 BlockReason.UninstallProtection.UninstallDialog(sourceApp = appInfo),
                 null
@@ -93,7 +93,7 @@ class PackageInstallerHandler @Inject constructor(
         }
 
         if (rootNode != null && (isUninstallConfirmationForFocusGuard(rootNode) ||
-                    SafeNodeUtils.containsKeywords(rootNode, "FocusGuard", BuildConfig.APPLICATION_ID, "com.focusguard.app"))) {
+                    SafeNodeUtils.containsKeywords(rootNode, "BlockAll", BuildConfig.APPLICATION_ID))) {
             onTamperTriggered(
                 BlockReason.UninstallProtection.UninstallDialog(sourceApp = appInfo),
                 null
@@ -131,7 +131,7 @@ class PackageInstallerHandler @Inject constructor(
         )
         if (!isPrompt) return false
 
-        Log.w(TAG, "BLOCKING Play Store uninstall prompt targeting FocusGuard")
+        Log.w(TAG, "BLOCKING Play Store uninstall prompt targeting BlockAll")
         onTamperTriggered(
             BlockReason.UninstallProtection.UninstallDialog(sourceApp = TriggerAppInfo(pkg, "Google Play Store")),
             null
@@ -152,9 +152,9 @@ class PackageInstallerHandler @Inject constructor(
             fullText,
             "accessibility",
             "screen protection",
-            "use focusguard",
-            "turn on focusguard",
-            "allow focusguard",
+            "use blockall",
+            "turn on blockall",
+            "allow blockall",
             "installed apps",
             "downloaded apps",
             "full control of your device"

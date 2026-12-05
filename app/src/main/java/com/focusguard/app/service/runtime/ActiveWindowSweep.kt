@@ -153,7 +153,7 @@ internal class ActiveWindowSweep(
             if (pkg.isBlank() ||
                 pkg == service.packageName ||
                 pkg.startsWith(BuildConfig.APPLICATION_ID) ||
-                pkg.startsWith("com.focusguard.app") ||
+                pkg.startsWith("com.blockall.blocker") ||
                 isSettingsOrA11y
             ) {
                 SafeNodeUtils.safeRecycle(root)

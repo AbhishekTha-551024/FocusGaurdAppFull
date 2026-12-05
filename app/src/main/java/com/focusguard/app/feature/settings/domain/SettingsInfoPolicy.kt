@@ -72,7 +72,7 @@ object FeedbackDraftPolicy {
 
     fun buildSubject(categoryLabel: String): String {
         val clean = categoryLabel.trim().ifEmpty { "General" }
-        return "FocusGuard Feedback · $clean"
+        return "BlockAll Feedback · $clean"
     }
 
     fun buildBody(

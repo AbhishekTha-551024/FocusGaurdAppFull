@@ -94,13 +94,11 @@ object SafeNodeUtils {
      * Canonical package ID and known localized app labels for FocusGuard.
      */
     const val FOCUSGUARD_PACKAGE_ID = BuildConfig.APPLICATION_ID
-    private const val LEGACY_FOCUSGUARD_PACKAGE_ID = "com.focusguard.app"
 
     private fun matchesPackageToken(lowerText: String, packageName: String): Boolean =
-        lowerText.contains(packageName.lowercase()) || (packageName == FOCUSGUARD_PACKAGE_ID && lowerText.contains(LEGACY_FOCUSGUARD_PACKAGE_ID))
+        lowerText.contains(packageName.lowercase())
     val FOCUSGUARD_APP_LABELS: List<String> = listOf(
-        "FocusGuard",
-        "फोकसगार्ड"
+        "BlockAll"
     )
 
     /**

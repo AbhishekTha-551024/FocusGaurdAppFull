@@ -59,7 +59,7 @@ class OemScanWindowPolicyTest {
             "com.android.launcher3",
             "com.bbk.launcher2",
             "com.google.android.apps.nexuslauncher",
-            "com.focusguard.app",          // FocusGuard app screens
+            "com.blockall.blocker",          // FocusGuard app screens
             "com.google.android.youtube",
             "com.android.systemui"
         )) {

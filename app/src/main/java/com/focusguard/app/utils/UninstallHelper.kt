@@ -29,7 +29,7 @@ private const val TAG = "UninstallHelper"
 object UninstallHelper {
 
     fun performCleanUninstall(context: Context) {
-        Log.i(TAG, "Starting clean uninstall sequence for FocusGuard...")
+        Log.i(TAG, "Starting clean uninstall sequence for BlockAll...")
 
         // Step 1: Remove Device Admin privileges (clears OS-level uninstall block)
         try {

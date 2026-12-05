@@ -15,7 +15,7 @@ sealed interface AccessibilityDisableDecision {
  */
 object AccessibilityDisablePolicy {
 
-    const val REASON_ACCESSIBILITY_PROTECTED = "FocusGuard Accessibility detail screen blocked"
+    const val REASON_ACCESSIBILITY_PROTECTED = "BlockAll Accessibility detail screen blocked"
     const val DETAIL_BLOCK_DEBOUNCE_MS = 2_000L
 
     fun evaluate(

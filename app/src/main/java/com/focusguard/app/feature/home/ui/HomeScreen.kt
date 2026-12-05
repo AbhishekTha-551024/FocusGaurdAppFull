@@ -124,7 +124,7 @@ fun HomeScreen(
             putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, comp)
             putExtra(
                 DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                "Activate FocusGuard Device Admin to enable Uninstall Protection."
+                "Activate BlockAll Device Admin to enable Uninstall Protection."
             )
         }
         try {

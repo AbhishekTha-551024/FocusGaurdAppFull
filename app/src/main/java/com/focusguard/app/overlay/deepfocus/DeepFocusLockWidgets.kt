@@ -142,7 +142,7 @@ fun DeepFocusAllowedSlots(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Only Calls, Alarms, Keyboard & FocusGuard allowed",
+                    text = "Only Calls, Alarms, Keyboard & BlockAll allowed",
                     color = c.textMuted,
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center,

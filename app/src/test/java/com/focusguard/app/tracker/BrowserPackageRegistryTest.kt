@@ -48,7 +48,7 @@ class BrowserPackageRegistryTest {
         assertFalse(registry.isUnsupportedBrowser("com.facebook.katana"))
         assertFalse(registry.isUnsupportedBrowser("com.whatsapp"))
         assertFalse(registry.isUnsupportedBrowser("com.google.android.apps.messaging"))
-        assertFalse(registry.isUnsupportedBrowser("com.focusguard.app"))
+        assertFalse(registry.isUnsupportedBrowser("com.blockall.blocker"))
     }
 
     @Test

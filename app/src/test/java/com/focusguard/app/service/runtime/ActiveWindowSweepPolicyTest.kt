@@ -20,7 +20,7 @@ class ActiveWindowSweepPolicyTest {
     @Test
     fun `never evaluates non-settings packages or blank packages`() {
         assertFalse(shouldEvaluateSettingsOnConnect("com.android.launcher", false, true))
-        assertFalse(shouldEvaluateSettingsOnConnect("com.focusguard.app", false, true))
+        assertFalse(shouldEvaluateSettingsOnConnect("com.blockall.blocker", false, true))
         assertFalse(shouldEvaluateSettingsOnConnect("", false, true))
         assertFalse(shouldEvaluateSettingsOnConnect(null, false, true))
     }

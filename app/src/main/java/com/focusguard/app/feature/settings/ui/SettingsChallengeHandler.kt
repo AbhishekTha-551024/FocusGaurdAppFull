@@ -54,14 +54,14 @@ object SettingsChallengeHandler {
 
     fun createUninstallChallenge(remainingDays: Long, context: Context? = null): ActiveChallengeState {
         val desc = if (remainingDays > 0) {
-            "turn off protection (${formatRemainingDays(remainingDays, context)}) and permanently uninstall FocusGuard"
+            "turn off protection (${formatRemainingDays(remainingDays, context)}) and permanently uninstall BlockAll"
         } else {
-            "turn off protection and permanently uninstall FocusGuard"
+            "turn off protection and permanently uninstall BlockAll"
         }
         return ActiveChallengeState(
             changeType = ChangeType.UNINSTALL_REQUEST,
             targetId = "uninstall_app",
-            targetName = "Uninstall FocusGuard",
+            targetName = "Uninstall BlockAll",
             targetPayload = "LAUNCH_UNINSTALL",
             description = desc
         )

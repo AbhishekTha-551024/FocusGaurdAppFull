@@ -35,9 +35,8 @@ object AccessibilityServiceScreenMatcher {
     )
 
     private val DEFAULT_SERVICE_LABELS = listOf(
-        "FocusGuard Screen Protection",
-        "FocusGuard",
-        "फोकसगार्ड",
+        "BlockAll Screen Protection",
+        "BlockAll",
         SafeNodeUtils.FOCUSGUARD_PACKAGE_ID
     )
 
@@ -105,10 +104,10 @@ object AccessibilityServiceScreenMatcher {
 
     private val DETAIL_CONTEXT_CUES = listOf(
         "use service",
-        "use focusguard",
+        "use blockall",
         "shortcut",
-        "more focusguard",
-        "stop focusguard",
+        "more blockall",
+        "stop blockall",
         "options",
         "app info",
         "शॉर्टकट",
@@ -156,7 +155,7 @@ object AccessibilityServiceScreenMatcher {
         val normalizedLabels = serviceLabels.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
         if (!hasDetailClassHint && countOtherAppSwitches(snapshot, normalizedLabels) >= 2) return false
 
-        // Page must explicitly identify FocusGuard (header/toolbar, switch row title, or "Use <FocusGuard>" text).
+        // Page must explicitly identify FocusGuard (header/toolbar, switch row title, or "Use <BlockAll>" text).
         val headerMatchesFocusGuard = combinedHeaders.any { header ->
             normalizedLabels.any { label -> header.contains(label) }
         }
@@ -166,7 +165,7 @@ object AccessibilityServiceScreenMatcher {
         }
         val usePhraseMatchesFocusGuard = normalizedLabels.any { label ->
             lowerFull.contains("use $label") || lowerFull.contains(label)
-        } && (combinedHeaders.any { it.contains("focusguard") || it.contains("screen protection") } ||
+        } && (combinedHeaders.any { it.contains("blockall") || it.contains("screen protection") } ||
             snapshot.switchNodes.isNotEmpty() ||
             hasDetailClassHint)
 

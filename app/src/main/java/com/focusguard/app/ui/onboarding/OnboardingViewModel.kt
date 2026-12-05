@@ -103,7 +103,7 @@ class OnboardingViewModel @Inject constructor(
             putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
             putExtra(
                 DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                "FocusGuard uses Device Administrator to prevent unauthorized uninstallation."
+                "BlockAll uses Device Administrator to prevent unauthorized uninstallation."
             )
         }
     }

@@ -8,7 +8,7 @@ import org.junit.Test
 
 class OemCompatibilityTest {
 
-    private val testPkg = "com.focusguard.app"
+    private val testPkg = "com.blockall.blocker"
 
     @Test
     fun `all major OEM brands classify cleanly and resolve candidate then fallback`() {

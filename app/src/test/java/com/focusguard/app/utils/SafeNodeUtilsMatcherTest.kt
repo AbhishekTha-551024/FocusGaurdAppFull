@@ -18,7 +18,7 @@ class SafeNodeUtilsMatcherTest {
         for (targetId in idVariants) {
             val detected = SafeNodeUtils.matchesFocusGuardAppDetails(
                 findNodesByViewId = { id ->
-                    if (id == targetId) listOf("FocusGuard" to null) else emptyList()
+                    if (id == targetId) listOf("BlockAll" to null) else emptyList()
                 },
                 fullScreenText = "app info uninstall force stop"
             )
@@ -30,7 +30,7 @@ class SafeNodeUtilsMatcherTest {
     fun `app details matcher detects contentDescription-only header nodes`() {
         val detected = SafeNodeUtils.matchesFocusGuardAppDetails(
             findNodesByViewId = { id ->
-                if (id == ":id/entity_header_title") listOf(null to "FocusGuard") else emptyList()
+                if (id == ":id/entity_header_title") listOf(null to "BlockAll") else emptyList()
             },
             fullScreenText = ""
         )
@@ -45,7 +45,7 @@ class SafeNodeUtilsMatcherTest {
             "Text-only tree with English App Info context should match",
             SafeNodeUtils.matchesFocusGuardAppDetails(
                 findNodesByViewId = noIds,
-                fullScreenText = "App info FocusGuard Uninstall Force stop Storage & cache"
+                fullScreenText = "App info BlockAll Uninstall Force stop Storage & cache"
             )
         )
 
@@ -53,7 +53,7 @@ class SafeNodeUtilsMatcherTest {
             "Text-only tree with package id should match even when app label differs",
             SafeNodeUtils.matchesFocusGuardAppDetails(
                 findNodesByViewId = noIds,
-                fullScreenText = "Version 1.0.0 com.focusguard.app Permissions Battery"
+                fullScreenText = "Version 1.0.0 com.blockall.blocker Permissions Battery"
             )
         )
 
@@ -61,8 +61,8 @@ class SafeNodeUtilsMatcherTest {
             "Localized Hindi label and App Info keywords should match in text-only tree",
             SafeNodeUtils.matchesFocusGuardAppDetails(
                 findNodesByViewId = noIds,
-                fullScreenText = "ऐप जानकारी फोकसगार्ड अनइंस्टॉल फ़ोर्स स्टॉप",
-                appLabels = listOf("FocusGuard", "फोकसगार्ड")
+                fullScreenText = "ऐप जानकारी BlockAll अनइंस्टॉल फ़ोर्स स्टॉप",
+                appLabels = listOf("BlockAll")
             )
         )
     }
@@ -79,10 +79,10 @@ class SafeNodeUtilsMatcherTest {
 
         val detectedAllAppsList = SafeNodeUtils.matchesFocusGuardAppDetails(
             findNodesByViewId = { emptyList() },
-            fullScreenText = "Downloaded apps Chrome FocusGuard Instagram Settings YouTube"
+            fullScreenText = "Downloaded apps Chrome BlockAll Instagram Settings YouTube"
         )
         assertFalse(
-            "All-apps list mentioning FocusGuard without App Info context must not false-trigger",
+            "All-apps list mentioning BlockAll without App Info context must not false-trigger",
             detectedAllAppsList
         )
     }
@@ -93,7 +93,7 @@ class SafeNodeUtilsMatcherTest {
             SafeNodeUtils.matchesUninstallDialog(
                 findNodesByViewId = { id ->
                     if (id == "com.google.android.packageinstaller:id/app_name") {
-                        listOf("FocusGuard" to null)
+                        listOf("BlockAll" to null)
                     } else {
                         emptyList()
                     }
@@ -105,7 +105,7 @@ class SafeNodeUtilsMatcherTest {
         assertTrue(
             SafeNodeUtils.matchesUninstallDialog(
                 findNodesByViewId = { emptyList() },
-                fullScreenText = "क्या आप फोकसगार्ड को अनइंस्टॉल करना चाहते हैं? रद्द करें अनइंस्टॉल"
+                fullScreenText = "क्या आप BlockAll को अनइंस्टॉल करना चाहते हैं? रद्द करें अनइंस्टॉल"
             )
         )
 

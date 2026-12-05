@@ -79,7 +79,7 @@ class DateTimeSettingsScreenMatcherTest {
             className = "com.android.settings.accessibility.AccessibilitySettings",
             headerTexts = listOf("Accessibility"),
             switchNodes = emptyList(),
-            fullScreenText = "accessibility downloaded apps talkback select to speak timing controls focusguard"
+            fullScreenText = "accessibility downloaded apps talkback select to speak timing controls blockall"
         )
         assertFalse(DateTimeSettingsScreenMatcher.isDateTimeSettingsScreen(accessibilityList))
 

@@ -150,9 +150,9 @@ class LauncherTargetResolver @Inject constructor() {
     }
 
     private fun isFocusGuardLabelMatch(text: String, desc: String): Boolean =
-        text.equals("FocusGuard", ignoreCase = true) ||
-            desc.equals("FocusGuard", ignoreCase = true) ||
-            desc.startsWith("FocusGuard,", ignoreCase = true)
+        text.equals("BlockAll", ignoreCase = true) ||
+            desc.equals("BlockAll", ignoreCase = true) ||
+            desc.startsWith("BlockAll,", ignoreCase = true)
 
     internal fun isFocusGuardSlotCurrentlyOccupied(rootSnapshot: LauncherNodeSnapshot?, density: Float = 1f): Boolean {
         val icon = lastFocusGuardIconBounds ?: return false
@@ -202,9 +202,9 @@ class LauncherTargetResolver @Inject constructor() {
 
         if (iconNode != null) {
             val extractedText = extractNodeTextUpToDepth(iconNode, 2).trim().lowercase()
-            if (extractedText.contains("focusguard") ||
+            if (extractedText.contains("blockall") ||
                 extractedText.contains(BuildConfig.APPLICATION_ID) ||
-                extractedText.contains("com.focusguard.app")
+                extractedText.contains("com.blockall.blocker")
             ) {
                 recycleNodeRefs(iconNode, curr, sourceNode)
                 return LauncherTarget.FOCUSGUARD
@@ -227,14 +227,14 @@ class LauncherTargetResolver @Inject constructor() {
         SafeNodeUtils.safeRecycle(sourceNode)
 
         val hasFgText = eventTexts.any {
-            it == "focusguard" || it.contains(BuildConfig.APPLICATION_ID) || it.contains("com.focusguard.app")
-        } || eventDesc == "focusguard" ||
+            it == "blockall" || it.contains(BuildConfig.APPLICATION_ID)
+        } || eventDesc == "blockall" ||
             eventDesc.contains(BuildConfig.APPLICATION_ID) ||
-            eventDesc.contains("com.focusguard.app")
+            eventDesc.contains("com.blockall.blocker")
         if (hasFgText) return LauncherTarget.FOCUSGUARD
 
-        val hasOtherText = eventTexts.any { it.isNotBlank() && !it.contains("focusguard") } ||
-            (eventDesc.isNotBlank() && !eventDesc.contains("focusguard"))
+        val hasOtherText = eventTexts.any { it.isNotBlank() && !it.contains("blockall") } ||
+            (eventDesc.isNotBlank() && !eventDesc.contains("blockall"))
         return if (hasOtherText) LauncherTarget.OTHER else LauncherTarget.UNKNOWN
     }
 
