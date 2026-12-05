@@ -16,8 +16,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -38,6 +42,8 @@ import com.focusguard.app.feature.settings.ui.subpages.SettingsSubPage
 import com.focusguard.app.feature.settings.ui.subpages.SettingsSubPageHost
 import com.focusguard.app.feature.timelimits.ui.TimeLimitViewModel
 import com.focusguard.app.sync.RestoreSummary
+import com.focusguard.app.ui.pro.LocalProAccess
+import com.focusguard.app.ui.pro.ProAccess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -71,6 +77,14 @@ fun MainShellContent(
     onRequireSignIn: (String, () -> Unit) -> Unit
 ) {
     val reducedMotion = rememberReducedMotion()
+    val isPro by appearanceViewModel.isPro.collectAsStateWithLifecycle()
+    val storedChallengeType by settingsViewModel.uiState.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        appearanceViewModel.refreshEntitlement()
+        onPauseOrDispose { }
+    }
+    val proAccess = ProAccess(isPro = isPro, openUpgrade = onOpenPaywall, currentChallengeType = storedChallengeType.challengeType)
+    CompositionLocalProvider(LocalProAccess provides proAccess) {
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(restoreSummaryEvents) {
@@ -105,7 +119,6 @@ fun MainShellContent(
                 subPage = subPage,
                 settingsViewModel = settingsViewModel,
                 appearanceViewModel = appearanceViewModel,
-                onOpenPaywall = onOpenPaywall,
                 onBack = { onSetActiveSettingsSubPage(null) }
             )
         } else {
@@ -149,11 +162,11 @@ fun MainShellContent(
                             coroutineScope.launch { mainPagerState.scrollToPage(MainTab.SETTINGS.ordinal) }
                         },
                         onOpenSettingsSubPage = { page -> onSetActiveSettingsSubPage(page) },
-                        onOpenPaywall = onOpenPaywall,
                         onRequireSignIn = onRequireSignIn
                     )
                 }
             }
         }
+    }
     }
 }

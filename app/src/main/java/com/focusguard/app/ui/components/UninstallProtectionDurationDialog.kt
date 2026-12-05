@@ -22,6 +22,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.focusguard.app.core.designsystem.theme.*
+import com.focusguard.app.core.designsystem.components.ProCrownBadge
+import com.focusguard.app.domain.policy.ProFeatureGatePolicy
+import com.focusguard.app.ui.pro.LocalProAccess
+import androidx.compose.ui.res.stringResource
+import com.focusguard.app.R
 
 @Composable
 fun UninstallProtectionDurationDialog(
@@ -29,12 +34,15 @@ fun UninstallProtectionDurationDialog(
     onDismiss: () -> Unit
 ) {
     val c = FocusTheme.colors
+    val pro = LocalProAccess.current
     var daysText by remember { mutableStateOf("") }
     val parsedDays = daysText.toIntOrNull()
     val validation = if (parsedDays != null) {
         com.focusguard.app.core.common.validator.InputValidator.validateUninstallDays(parsedDays)
     } else null
     val isValid = validation is com.focusguard.app.core.common.validator.ValidationResult.Valid
+    // Only a valid duration can be upsold: values above the global maximum stay invalid for Pro too.
+    val needsPro = isValid && parsedDays != null && ProFeatureGatePolicy.requiresProForUninstallDays(pro.isPro, parsedDays)
     val errorMessage = when (validation) {
         is com.focusguard.app.core.common.validator.ValidationResult.Invalid -> validation.error.message
         else -> null
@@ -119,6 +127,12 @@ fun UninstallProtectionDurationDialog(
                                 errorBorderColor = c.warning
                             )
                         )
+                        if (!pro.isPro) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(start = 4.dp)) {
+                                ProCrownBadge(size = 14.dp)
+                                Text(stringResource(R.string.pro_uninstall_free_hint), color = c.textSecondary, fontSize = 11.5.sp)
+                            }
+                        }
                         if (daysText.isNotEmpty() && errorMessage != null) {
                             Text(
                                 text = errorMessage,
@@ -137,7 +151,9 @@ fun UninstallProtectionDurationDialog(
                         LaunchedEffect(daysText) { isSubmitting = false }
                         Button(
                             onClick = {
-                                if (!isSubmitting) {
+                                if (needsPro) {
+                                    onDismiss(); pro.openUpgrade()
+                                } else if (!isSubmitting) {
                                     isSubmitting = true
                                     parsedDays?.let { onConfirm(it) }
                                 }
@@ -154,14 +170,18 @@ fun UninstallProtectionDurationDialog(
                                 .fillMaxWidth()
                                 .height(48.dp)
                         ) {
-                            Icon(
+                            if (needsPro) ProCrownBadge(size = 17.dp) else Icon(
                                 painter = painterResource(id = FgIcons.Lock),
                                 contentDescription = null,
                                 modifier = Modifier.size(17.dp)
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = if (isValid) "Lock for $parsedDays Days" else "Enter Days",
+                                text = when {
+                                    needsPro -> stringResource(R.string.pro_uninstall_unlock_cta, parsedDays ?: 0)
+                                    isValid -> "Lock for $parsedDays Days"
+                                    else -> "Enter Days"
+                                },
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )

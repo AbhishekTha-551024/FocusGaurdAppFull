@@ -568,35 +568,70 @@
     <string name="overlay_quote_preview_sample">Starve your distractions. Feed your focus.</string>
     <string name="cloud_restore_summary">Restored %1$d blocked apps and %2$d keywords from cloud backup</string>
 
-    <!-- FocusGuard Pro & Paywall -->
-    <string name="paywall_badge">FOCUSGUARD PRO</string>
-    <string name="paywall_title">Unlock Full Focus Control</string>
-    <string name="paywall_subtitle">Customize your block shield, save inspiring daily quotes, and reinforce your commitment.</string>
-    <string name="paywall_benefit_overlay_title">Custom Overlay Photo, Video &amp; Sound</string>
-    <string name="paywall_benefit_overlay_desc">Personalize your block screen with wallpapers, themes, calming sound, and custom messages.</string>
-    <string name="paywall_benefit_quotes_title">Daily Quotes &amp; Bookmarks</string>
-    <string name="paywall_benefit_quotes_desc">Unlock all quote categories and build your personal Saved affirmations collection.</string>
-    <string name="paywall_benefit_lock_title">Strict Uninstall Lock</string>
-    <string name="paywall_benefit_lock_desc">Reinforce tamper-proof timed locks that keep protections active across reboots.</string>
-    <string name="paywall_cta_continue">Continue</string>
-    <string name="paywall_cta_start_trial">Start Free Trial &amp; Continue</string>
-    <string name="paywall_restore_purchase">Restore Purchase</string>
-    <string name="paywall_legal_note">Cancel anytime in Google Play. Subscription renews automatically unless cancelled before renewal.</string>
-    <string name="paywall_pro_unlocked_title">FocusGuard Pro is Active</string>
-    <string name="paywall_pro_unlocked_cta">Done</string>
-    <string name="paywall_debug_section">QA Debug Override</string>
-    <string name="paywall_debug_sdk">SDK</string>
-    <string name="paywall_debug_free">Force Free</string>
-    <string name="paywall_debug_pro">Force Pro</string>
+    <!-- FocusGuard Pro: crown gates -->
+    <string name="pro_crown_cd">Pro feature. Tap to see FocusGuard Pro</string>
+    <string name="pro_uninstall_free_hint">Free: 1-day lock. Longer locks are part of Pro.</string>
+    <string name="pro_uninstall_unlock_cta">Unlock %1$d-day lock with Pro</string>
 
-    <!-- Settings Pro Banner & Try Before You Buy -->
-    <string name="settings_pro_banner_title">Upgrade to FocusGuard Pro</string>
-    <string name="settings_pro_banner_subtitle">Unlock custom overlays, all Daily Quotes &amp; Saved bookmarks</string>
-    <string name="settings_pro_active_title">FocusGuard Pro Active</string>
-    <string name="settings_pro_active_subtitle">All custom overlay themes, quotes, and protections unlocked</string>
-    <string name="settings_pro_badge">PRO</string>
-    <string name="overlay_preview_mode_banner">Preview Mode · Try any style here, unlock Pro to save &amp; apply</string>
+    <!-- FocusGuard Pro: benefits (screen 1) -->
+    <string name="pro_badge">PRO</string>
+    <string name="pro_close">Close</string>
+    <string name="pro_crest_label">FocusGuard Pro</string>
+    <string name="pro_headline">Protect your focus\nwhen it matters most</string>
+    <string name="pro_subheadline">Every blocker stays free. Pro adds locks that hold even in your weakest moment.</string>
+    <string name="pro_feature_uninstall_title">Unbreakable Uninstall Protection</string>
+    <string name="pro_feature_uninstall_desc">Lock FocusGuard for days, weeks or months so you can’t uninstall it in a weak moment.</string>
+    <string name="pro_feature_partner_title">Accountability Partner Lock</string>
+    <string name="pro_feature_partner_desc">A trusted partner must approve before protection or rules can be turned off.</string>
+    <string name="pro_feature_tamper_title">Strict Anti-Tamper Shield</string>
+    <string name="pro_feature_tamper_desc">Multi-day locks keep Settings, Device Admin, Force Stop and Play Store uninstall attempts blocked.</string>
+    <string name="pro_feature_typing_title">Strict Unlock Challenges</string>
+    <string name="pro_feature_typing_desc">Require the Typing Pledge instead of the free 24-hour wait before anything unlocks.</string>
+    <string name="pro_feature_free_title">All core focus tools stay free</string>
+    <string name="pro_feature_free_desc">Unlimited app, website &amp; keyword blocks, Reels blocker, Deep Focus and Daily Quotes. Free forever.</string>
+    <string name="pro_free_badge">FREE</string>
+    <string name="pro_cta_card_text">Experience complete digital freedom with unbreakable protection</string>
+    <string name="pro_cta_start">Start Pro</string>
+
+    <!-- FocusGuard Pro: checkout (screen 2) -->
+    <string name="paywall_plan_yearly">Yearly</string>
+    <string name="paywall_plan_quarterly">Quarterly</string>
+    <string name="paywall_plan_monthly">Monthly</string>
+    <string name="paywall_price_per_month">%1$s /month</string>
+    <string name="paywall_billed_yearly">%1$s /year</string>
+    <string name="paywall_billed_quarterly">%1$s /3 months</string>
+    <string name="paywall_badge_best_value">BEST VALUE • SAVE %1$d%%</string>
+    <string name="paywall_badge_save">SAVE %1$d%%</string>
+    <string name="paywall_trial_days">%1$d-day free trial</string>
+    <string name="paywall_trial_weeks">%1$d-week free trial</string>
+    <string name="paywall_trial_months">%1$d-month free trial</string>
+    <string name="paywall_trial_years">%1$d-year free trial</string>
+    <string name="paywall_no_trial">No free trial included</string>
+    <string name="paywall_loading_plans">Loading plans from Google Play…</string>
+    <string name="paywall_plans_error_title">Plans couldn’t be loaded</string>
+    <string name="paywall_retry">Retry</string>
+    <string name="paywall_pending">Payment pending. Pro unlocks automatically once Google Play confirms your payment.</string>
+    <string name="paywall_highlights_title">Real focus, zero relapse</string>
+    <string name="paywall_highlight_1_title">Locks that outlast cravings</string>
+    <string name="paywall_highlight_1_body">Multi-day Uninstall Protection keeps your rules in place long after the urge passes.</string>
+    <string name="paywall_highlight_2_title">Someone in your corner</string>
+    <string name="paywall_highlight_2_body">A partner approval step turns a two-second impulse into a real conversation.</string>
+    <string name="paywall_highlight_3_title">Effort before every unlock</string>
+    <string name="paywall_highlight_3_body">The Typing Pledge makes you pause long enough to choose focus again.</string>
+    <string name="paywall_slide_label">Slide to Start Pro</string>
+    <string name="paywall_slide_a11y">Start Pro subscription with Google Play</string>
+    <string name="paywall_restore_purchase">Restore Purchase</string>
+    <string name="paywall_cancel_anytime">Cancel anytime in Google Play Subscriptions</string>
+    <string name="paywall_pro_active_title">FocusGuard Pro is active</string>
+    <string name="paywall_pro_active_body">Multi-day locks, Accountability Partner and the Typing Pledge are unlocked.</string>
+    <string name="paywall_done">Done</string>
+    <string name="billing_error_not_ready">Google Play Billing isn’t ready yet. Please try again.</string>
+    <string name="billing_error_network">Can’t reach Google Play. Check your connection and retry.</string>
+    <string name="billing_error_unavailable">Google Play Billing isn’t available on this device or account.</string>
+    <string name="billing_error_products">Subscription plans aren’t available right now.</string>
+    <string name="billing_error_no_active">No active FocusGuard Pro subscription was found on this Google account.</string>
+    <string name="billing_error_ack">Google Play is still confirming your purchase. Pro unlocks as soon as it’s confirmed.</string>
+    <string name="billing_error_unknown">Something went wrong with Google Play. Please try again.</string>
     <string name="overlay_save_apply_cta">Save &amp; Apply</string>
-    <string name="overlay_save_apply_pro_cta">Save &amp; Apply (Pro)</string>
     <string name="overlay_saved_toast">Overlay settings saved</string>
 </resources>

@@ -20,6 +20,8 @@ import com.focusguard.app.core.database.entity.PartnershipEntity
 import com.focusguard.app.core.designsystem.theme.FocusTheme
 import com.focusguard.app.core.model.ChallengeType
 import com.focusguard.app.domain.policy.DelayChallengePolicy
+import com.focusguard.app.domain.policy.ProFeatureGatePolicy
+import com.focusguard.app.ui.pro.LocalProAccess
 
 @Composable
 fun ChangeChallengeTypeDialog(
@@ -39,8 +41,14 @@ fun ChangeChallengeTypeDialog(
     onConfirmChange: (ChallengeType, String, Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val pro = LocalProAccess.current
+    // The globally stored type is authoritative for grandfathering; feature UiStates default to TYPING before loading.
+    val storedType = pro.currentChallengeType ?: currentType
+    fun isLocked(type: ChallengeType) = ProFeatureGatePolicy.requiresProForChallenge(pro.isPro, type, storedType)
+    fun openUpgrade() { onDismiss(); pro.openUpgrade() }
     var selectedType by remember {
-        mutableStateOf(if (currentType == ChallengeType.PARTNER && !isUserLoggedIn) ChallengeType.TYPING else currentType)
+        val fallback = if (isLocked(ChallengeType.TYPING)) ChallengeType.DELAY else ChallengeType.TYPING
+        mutableStateOf(if (currentType == ChallengeType.PARTNER && !isUserLoggedIn) fallback else currentType)
     }
     var sentence by remember {
         mutableStateOf(
@@ -89,7 +97,8 @@ fun ChangeChallengeTypeDialog(
                     description = "Requires typing a random 500+ character text with complex symbols [-, ;, ', etc.] to prevent impulse bypass.",
                     accentColor = c.accent,
                     accentSoftColor = c.accentSoft,
-                    onClick = { selectedType = ChallengeType.TYPING }
+                    proLocked = isLocked(ChallengeType.TYPING),
+                    onClick = { if (isLocked(ChallengeType.TYPING)) openUpgrade() else selectedType = ChallengeType.TYPING }
                 )
 
                 ChallengeModeOptionCard(
@@ -112,8 +121,11 @@ fun ChangeChallengeTypeDialog(
                     accentSoftColor = c.warningSoft,
                     badgeTextColor = if (!isUserLoggedIn) c.danger else c.warning,
                     badgeBackgroundColor = if (!isUserLoggedIn) c.dangerSoft else c.warningSoft,
+                    proLocked = isLocked(ChallengeType.PARTNER),
                     onClick = {
-                        if (isUserLoggedIn) {
+                        if (isLocked(ChallengeType.PARTNER)) {
+                            openUpgrade()
+                        } else if (isUserLoggedIn) {
                             selectedType = ChallengeType.PARTNER
                         } else {
                             onSignInWithGoogle()

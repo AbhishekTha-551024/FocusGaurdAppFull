@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Fast-read cache keys for the timed uninstall lock (CE snapshot + DE mirror share these names). */
 internal const val KEY_TIMED_LOCK_ENABLED = "uninstall_protection_enabled"
@@ -27,6 +29,7 @@ class ProtectionPreferences @Inject constructor(
     private val unlockedData = core.unlockedData
     private val syncPrefs get() = core.syncPrefs
     private val context = core.context
+    private val challengeTypeMutex = Mutex()
 
     val isUninstallProtectionEnabled: Flow<Boolean> = unlockedData.map {
         it[PreferenceKeys.UNINSTALL_PROTECTION_ENABLED] ?: false
@@ -242,7 +245,15 @@ class ProtectionPreferences @Inject constructor(
         uptimeLedger.clearProtectionArmedAt()
     }
 
-    suspend fun setChallengeType(type: ChallengeType) {
+    /** Writes [type] only when no challenge type was ever stored (fresh install); stored choices are kept. */
+    suspend fun seedChallengeTypeIfUnset(type: ChallengeType) = challengeTypeMutex.withLock {
+        if (!syncPrefs.contains("challenge_type")) writeChallengeType(type)
+    }
+
+    /** Serialized with [seedChallengeTypeIfUnset] so the sync cache and DataStore never disagree. */
+    suspend fun setChallengeType(type: ChallengeType) = challengeTypeMutex.withLock { writeChallengeType(type) }
+
+    private suspend fun writeChallengeType(type: ChallengeType) {
         syncPrefs.edit().putString("challenge_type", type.name).apply()
         dataStore.edit { it[PreferenceKeys.CHALLENGE_TYPE] = type.name }
     }

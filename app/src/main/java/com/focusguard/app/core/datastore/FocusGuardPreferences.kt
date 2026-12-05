@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.focusguard.app.domain.policy.ProFeatureGatePolicy
 
 private val mindfulBreathKey = intPreferencesKey("mindful_breath_seconds")
 
@@ -181,7 +182,13 @@ class FocusGuardPreferences @Inject constructor(
     fun clearSessionLockSync() = session.clearSessionLockSync()
 
     // ── Suspend Methods ──
-    suspend fun setOnboardingComplete(complete: Boolean) = onboarding.setOnboardingComplete(complete)
+    suspend fun setOnboardingComplete(complete: Boolean) {
+        // Fresh installs start on the free 24-hour wait challenge; already-onboarded users keep theirs.
+        if (complete && !onboarding.isOnboardingCompleteSync) {
+            protection.seedChallengeTypeIfUnset(ProFeatureGatePolicy.FREE_CHALLENGE_TYPE)
+        }
+        onboarding.setOnboardingComplete(complete)
+    }
     suspend fun setChallengeType(type: ChallengeType) = protection.setChallengeType(type)
     suspend fun setCommitmentSentence(sentence: String) = protection.setCommitmentSentence(sentence)
     suspend fun setTimeDelayHours(hours: Int) = protection.setTimeDelayHours(hours)

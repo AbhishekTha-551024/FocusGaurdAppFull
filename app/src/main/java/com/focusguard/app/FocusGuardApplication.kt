@@ -73,7 +73,7 @@ class FocusGuardApplication : Application(), Configuration.Provider {
 
     private fun runPostUnlockStartup() {
         if (!unlockedStartupRan.compareAndSet(false, true)) return
-        billingRepository.get().configureIfReady()
+        billingRepository.get().connectIfReady()
         startCommitmentRestore()
         cloudSyncEngine.get().startSync()
         registerProcessLevelAccessibilityObserver()
